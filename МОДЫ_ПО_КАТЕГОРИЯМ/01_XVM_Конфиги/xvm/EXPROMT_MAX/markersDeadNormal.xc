@@ -1,0 +1,147 @@
+/**
+ * Options for dead without Alt markers.
+ * Настройки маркеров для трупов без Alt.
+ */
+{
+          "damageText": {                     // всплывающий урон
+            "enabled": true,                  //   false - не отображать
+            "x": 0,                           //   положение по оси X
+            "y": -70,                         //   положение по оси Y
+            "alpha": 100,                     //   прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
+            "color": null,                    //   цвет (допускается использование динамического цвета, см. readme-ru.txt)
+            "font": {                         //   параметры шрифта
+              "name": "Tahoma",           //     название
+              "size": 14,                     //     размер
+              "align": "center",              //     выравнивание текста (left, center, right)
+              "bold": false,                    //     обычный (false) или жирный (true)
+              "italic": false                 //     обычный (false) или курсив (true)
+            },
+            "shadow": {                       //   параметры тени
+              "alpha": 100,                   //     прозрачность
+              "color": "0x000000",            //     цвет
+              "angle": 45,                    //     угол смещения
+              "strength": 517,                //     интенсивность
+              "distance": 0,                  //     дистанция смещение
+              "size": 6                       //     размер
+            },
+            "speed": 3,                       //   время отображения отлетающего урона
+            "maxRange": 50,                   //   расстояние, на которое отлетает урон
+      "damageMessage": "<font face='Tahoma' size='12'><font face='Tahoma' size='30'>+</font>-{{dmg}}\n Олень !</font>",       //   текст при обычном уроне (см. описание макросов в readme-ru.txt)
+      "blowupMessage": "<font face='Tahoma' size='12'>БК!<font face='Tahoma' size='28'>,</font>-{{dmg}}\n Олень !</font>"      //   текст при взрыве боеукладки (см. описание макросов в readme-ru.txt)
+  },
+  "ally": {
+          "healthBar": {                      // индикатор здоровья
+            "enabled": false,                  //   false - не отображать
+            "x": -31,                         //   положение по оси X
+            "y": -37,                         //   положение по оси Y
+            "alpha": 100,                     //   прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
+            "color": null,                    //   цвет основной (допускается использование динамического цвета, см. readme-ru.txt)
+            "lcolor": null,                   //   цвет дополнительный (для градиента)
+            "width": 100,                      //   ширина полосы здоровья
+            "height": 8,                     //   высота полосы здоровья
+            "border": {                       //   параметры подложки и рамки
+              "alpha": 80,                    //     прозрачность
+              "color": "0x000000",            //     цвет
+              "size": 1                       //     размер рамки
+            },
+            "fill": {                         //   параметры оставшегося здоровья
+              "alpha": 90                     //     прозрачность
+            },                                //
+            "damage": {                       //   параметры анимации отнимаемого здоровья
+              "alpha": 80,                    //     прозрачность
+              "color": "0xFFFFFF",                  //     цвет
+              "fade": 1                       //     время затухания в секундах
+            }
+          },
+          "vehicleIcon": {                    // иконка типа танка (тт/ст/лт/пт/арта)
+            "enabled": false,                  //   false - не отображать
+            "showSpeaker": false,             //   true - Показывать спикер даже если visible=false
+            "x": 0,                           //   положение по оси X
+            "y": -16,                         //   положение по оси Y
+            "alpha": 100,                     //   прозрачность
+            "color": null,                    //   цвет (в данный момент не используется)
+            "maxScale": 130,
+            "offsetX": 0,
+            "offsetY": 16,
+            "shadow": {                       //   параметры тени
+              "alpha": 100,                   //     прозрачность
+              "color": "0x000000",            //     цвет
+              "angle": 45,                    //     угол смещения
+              "strength": 120,                //     интенсивность
+              "distance": 0,                  //     дистанция смещение
+              "size": 1                       //     размер
+            }
+          },
+          "contourIcon": {
+            "enabled": false,
+            "x": 6,
+            "y": -65,
+            "alpha": 100,
+            "color": "0x6FA86F",
+            "amount": 0
+          },
+          "clanIcon": {                       // Иконка игрока/клана
+            "enabled": false,                 //   false - не отображать
+            "x": 0,                           //   положение по оси X
+            "y": -67,                         //   положение по оси Y
+            "w": 16,                          //   ширина
+            "h": 16,                          //   высота
+            "alpha": 100                      //   прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
+          },
+          "actionMarker": {                   // маркеры "Нужна помощь" и "Атакую"
+            "enabled": true,                  //   false - не отображать
+            "x": 0,                           //   положение по оси X
+            "y": -100,                         //   положение по оси Y
+            "alpha": 100                      //   прозрачность
+          },
+          "levelIcon": {                      // уровень танка
+            "enabled": false,                 //   false - не отображать
+            "x": 0,                           //   положение по оси X
+            "y": -21,                         //   положение по оси Y
+            "alpha": 100                      //   прозрачность
+          },
+          "damageText": {
+            "$ref": {"path":"damageText"},
+            "damageMessage": "<font face='xvm' size='30' color='#DDDDDD'>&#x77;</font>\n<font face='Arial Black' size='22' color='#DDDDDD'>-{{dmg}}</font>\n<font face='Arial Black' size='20' color='#FF4444'>ОЛЕНЬ!</font>",
+            "blowupMessage": "<font face='xvm' size='30' color='#FF6633'>&#x77;</font>\n<font face='Arial Black' size='22' color='#DDDDDD'>-{{dmg}} БК!</font>\n<font face='Arial Black' size='20' color='#FF4444'>ОЛЕНЬ!</font>"
+          },
+          "damageTextPlayer": {
+            "$ref": {"path":"damageText"},
+            "damageMessage": "<font face='xvm' size='30' color='#DDDDDD'>&#x77;</font>\n<font face='Arial Black' size='22' color='#DDDDDD'>-{{dmg}}</font>\n<font face='Arial Black' size='20' color='#FF4444'>ОЛЕНЬ!</font>",
+            "blowupMessage": "<font face='xvm' size='30' color='#FF6633'>&#x77;</font>\n<font face='Arial Black' size='22' color='#DDDDDD'>-{{dmg}} БК!</font>\n<font face='Arial Black' size='20' color='#FF4444'>ОЛЕНЬ!</font>"
+          },
+          "damageTextSquadman": {
+            "$ref": {"path":"damageText"},
+            "damageMessage": "<font face='xvm' size='30' color='#DDDDDD'>&#x77;</font>\n<font face='Arial Black' size='22' color='#DDDDDD'>-{{dmg}}</font>\n<font face='Arial Black' size='20' color='#FF4444'>ОЛЕНЬ!</font>",
+            "blowupMessage": "<font face='xvm' size='30' color='#FF6633'>&#x77;</font>\n<font face='Arial Black' size='22' color='#DDDDDD'>-{{dmg}} БК!</font>\n<font face='Arial Black' size='20' color='#FF4444'>ОЛЕНЬ!</font>"
+          },
+          // Без постоянных полей — «ОЛЕНЬ!» всплывает через damageMessage и улетает вверх
+          "textFields": []
+        },
+  "enemy": {
+            "$ref": { "path": "ally" },
+          "contourIcon": {
+            "enabled": false,
+            "x": 6,
+            "y": -65,
+            "alpha": 100,
+            "color": "0xC06060",
+            "amount": 0
+          },
+          "damageText": {
+            "$ref": {"path":"damageText"},
+            "damageMessage": "<font face='xvm' size='30' color='#FFC800'>&#x77;</font>\n<font face='Arial Black' size='22' color='#FFC800'>-{{dmg}}</font>\n<font face='Arial Black' size='20' color='#FFC800'>В АНГАР!</font>",
+            "blowupMessage": "<font face='xvm' size='30' color='#FF6633'>&#x77;</font>\n<font face='Arial Black' size='22' color='#FFC800'>-{{dmg}} БК!</font>\n<font face='Arial Black' size='20' color='#FFC800'>В АНГАР!</font>"
+          },
+          "damageTextPlayer": {
+            "$ref": {"path":"damageText"},
+            "damageMessage": "<font face='xvm' size='30' color='#FFC800'>&#x77;</font>\n<font face='Arial Black' size='22' color='#FFC800'>-{{dmg}}</font>\n<font face='Arial Black' size='20' color='#FFC800'>В АНГАР!</font>",
+            "blowupMessage": "<font face='xvm' size='30' color='#FF6633'>&#x77;</font>\n<font face='Arial Black' size='22' color='#FFC800'>-{{dmg}} БК!</font>\n<font face='Arial Black' size='20' color='#FFC800'>В АНГАР!</font>"
+          },
+          "damageTextSquadman": {
+            "$ref": {"path":"damageText"},
+            "damageMessage": "<font face='xvm' size='30' color='#FFC800'>&#x77;</font>\n<font face='Arial Black' size='22' color='#FFC800'>-{{dmg}}</font>\n<font face='Arial Black' size='20' color='#FFC800'>В АНГАР!</font>",
+            "blowupMessage": "<font face='xvm' size='30' color='#FF6633'>&#x77;</font>\n<font face='Arial Black' size='22' color='#FFC800'>-{{dmg}} БК!</font>\n<font face='Arial Black' size='20' color='#FFC800'>В АНГАР!</font>"
+          }
+        }
+}

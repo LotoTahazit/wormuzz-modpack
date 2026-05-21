@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ФРАГМЕНТ для ВРУЧНУЮ вставки в ОРИГИНАЛЬНЫЙ fontconfig.xml из клиента
+  (предварительно извлечённый из res\packages\gui*.pkg), а НЕ вместо всего файла.
+
+  1) Скопируйте ExpromtMAX_ui.ttf в эту же папку: gui\flash\ExpromtMAX_ui.ttf
+  2) Откройте ваш существующий <fontconfig> (или <fonts>) и добавьте по структуре
+     вашей версии клиента ссылку на новый TrueType. Имена алиасов
+     (FieldFont, $FieldFont, verdana) зависят от версии — сверяйтесь с оригиналом.
+
+  ПРИМЕР (идея, не копируйте слепо, если ваша ветка использует другой DTD):
+  <font>
+    <name>ExpromtMAX_ui</name>
+    <file>ExpromtMAX_ui.ttf</file>
+  </font>
+  и далее <alias> / <map> / <include> согласно вашему fontconfig.
+
+  Если ваша версия WoT требует регистрации через <addfontfile path="..."/>,
+  используйте путь АНАЛОГИЧНО соседним шрифтам в том же файле.
+-->
+<expromt_font_stub>
+  <info>
+    <description>Expromt MAX: жирный читаемый UI — подключайте TTF в основной fontconfig</description>
+  </info>
+</expromt_font_stub>

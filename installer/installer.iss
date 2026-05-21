@@ -1,0 +1,685 @@
+; =========================
+; WoT Mod Installer (FINAL CLEAN)
+; =========================
+; 1) mod_random_vehicle_filtered.wotmod; Wintik\ (configs); Винтик\mods\payload\; xvm\mods\payload\; …/mods\payload\; boot_xvm.xc; EXPROMT_MAX\
+; 2) ISCC. Обновить конфиг: sync_expromt.cmd
+; 3) iscustom: сразу страница чекбоксов компонентов; все галочки отмечены по умолчанию (см. [Code]);
+;    под списком — TLabel с подробным описанием выделенного мода (обновляется по клику).
+
+#define ConfigSource "EXPROMT_MAX"
+#define WotModFile "mod_random_vehicle_filtered.wotmod"
+; Версия модпака (см. #define ModPackVersion).
+; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
+;   2.0.x — линейка EXPROMT_MAX; 2.1.0, 2.2.0 — без «глобальной» новой линейки.
+#define ModPackVersion "2.1.0"
+; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве (везде mods\payload\).
+#define WotClientVersion "2.2.1.2"
+
+; ── Автопроверка сборки модпака (утилита modpack_tools\update_check\) ──
+; Страница скачивания WGMods для пользователя
+#define WGModsDownloadPage "https://wgmods.net/7651/"
+; Raw semver: файл modpack_latest_version.txt в корне GitHub (короче чем installer/… )
+#define RemoteModpackSemverURL "https://raw.githubusercontent.com/wormus74/mod_pak_ot_expromt_max_dlya_world_of_tanks/main/modpack_latest_version.txt"
+
+[Setup]
+AppId={{C4E2B8A1-3F0D-4A6E-9C12-1B2D3E4F5A6B}
+AppName=wormuZZ's ModPack
+AppVersion={#ModPackVersion}
+AppVerName=wormuZZ's ModPack {#ModPackVersion}
+AppPublisher=wormuZZ
+AppContact=wormus74@gmail.com
+AppSupportURL=mailto:wormus74@gmail.com
+DefaultDirName={code:GetWoTPath|}
+DisableDirPage=no
+DisableProgramGroupPage=yes
+OutputBaseFilename=wormuZZ_ModPack_v{#ModPackVersion}_Installer
+OutputDir=Output
+Compression=lzma2/ultra64
+SolidCompression=yes
+PrivilegesRequired=lowest
+ArchitecturesInstallIn64BitMode=x64
+WizardStyle=modern
+WizardSizePercent=150
+WizardImageFile=branding\wizard_image.png
+WizardSmallImageFile=branding\wizard_small.png
+SetupIconFile=branding\modpack.ico
+ShowLanguageDialog=no
+
+; Версия в свойствах setup.exe (четырёхзначная для Windows) и в «Программы и компоненты».
+; четырёхзначная строка для PE VERSIONINFO (нельзя оставить «2.0» одной строкой)
+VersionInfoVersion=2.1.0.0
+VersionInfoProductName=wormuZZ's ModPack
+VersionInfoProductVersion=2.1.0.0
+UninstallDisplayName=wormuZZ's ModPack {#ModPackVersion}
+UninstallDisplayIcon={app}\WorldOfTanks.exe
+UninstallFilesDir={app}\modpack_uninstall
+
+[Languages]
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
+
+; Один тип + iscustom → на шаге компонентов только чекбоксы (без выпадающего списка типов).
+; Все компоненты включаются по умолчанию через WizardSelectComponents в [Code].
+[Types]
+Name: "custom"; Description: "Компоненты"; Flags: iscustom
+
+[Components]
+Name: "rvf"; Description: "▶ Игровые моды"; Types: custom
+Name: "rvf\core"; Description: "  • F10 — рандомный танк (wormuZZ)"; Types: custom
+Name: "rvf\wintik"; Description: "  • Винтик / Wintik (Spoter, WGMods)"; Types: custom
+Name: "rvf\traffic"; Description: "  • Опасный светофор (ProTanki / Yusha)"; Types: custom
+Name: "rvf\gunmarks"; Description: "  • Отметки на ствол (LeBwa)"; Types: custom
+Name: "rvf\spotted"; Description: "  • Светлячок (WGMods)"; Types: custom
+Name: "xvm"; Description: "▶ Интерфейс (XVM, EXPROMT_MAX, адаптация wormuZZ)"; Types: custom
+Name: "xvm\tachometer"; Description: "  • Тащометр (wormuZZ)"; Types: custom
+
+[Files]
+Source: "{#WotModFile}"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: ignoreversion
+; EXPROMT_MAX целиком (вкл. hitLog/damageLog) — иначе @xvm.xc не собирается и XVM падает в default
+Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: recursesubdirs ignoreversion
+; Движок XVM: ресурсы, py_macro, default; в комплекте configs\xvm\xvm.xc → EXPROMT_MAX
+Source: "xvm\res_mods\*"; DestDir: "{app}\res_mods"; Components: xvm; Flags: recursesubdirs ignoreversion; Excludes: "wormuzz_tach.py"
+; XVM .wotmod + зависимости: репо xvm\mods\payload\ → в игру mods\<версия из version.xml>
+Source: "xvm\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "Тащометр\wormuzz_tach.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
+Source: "Тащометр\battleLabels.xc"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
+; Перезапись точки входа (тот же include, без зависимости от пордка копирования)
+Source: "boot_xvm.xc"; DestDir: "{app}\res_mods\configs\xvm"; DestName: "xvm.xc"; Components: xvm; Flags: ignoreversion
+; Винтик (быстрый ремонт): Spoter / WGMods; json в Wintik\, .wotmod в Винтик\mods\payload\
+Source: "Wintik\mods\configs\protanki\*"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "Винтик\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion
+; Опасный светофор (Enemy Announcer, ProTanki / Yusha)
+Source: "Светофор\mods\configs\protanki\*"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\traffic"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "Светофор\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\traffic"; Flags: recursesubdirs createallsubdirs ignoreversion
+; Отметки на ствол (LeBwa): Отметки на ствол\mods\payload\
+Source: "Отметки на ствол\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion
+; Светлячок (WGMods): Светлячок\mods\payload\
+Source: "Светлячок\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\spotted"; Flags: recursesubdirs createallsubdirs ignoreversion
+; Утилита проверки обновления (всегда; отдельного компонента в мастере нет)
+Source: "ModPackUpdateChecker\wormuZZ_check_update.cmd"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
+Source: "ModPackUpdateChecker\wormuZZ_check_update.ps1"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
+
+[Icons]
+Name: "{userprograms}\wormuZZ ModPack\Проверка обновления модпака"; Filename: "{app}\modpack_tools\update_check\wormuZZ_check_update.cmd"; WorkingDir: "{app}\modpack_tools\update_check"; Comment: "Сравнивает версию сборки со строкой в GitHub и при наличии новее предлагает WGMods."
+
+[UninstallDelete]
+Type: files; Name: "{code:GetModsDirForUninstall}\mod_random_vehicle_filtered.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\tv.lebwa.gunmarks_1.3.07.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.spotted.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.modssettingsapi_1.7.0.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\me.poliroid.modslistapi_1.7.8.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\net.openwg.gameface_1.1.5.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\com.modxvm.xvm_*.wotmod"
+Type: filesandordirs; Name: "{code:GetModsDirForUninstall}\com.modxvm.xfw"
+Type: filesandordirs; Name: "{code:GetModsDirForUninstall}\net.openwg"
+Type: files; Name: "{app}\mods\configs\protanki\smartRepair.json"
+Type: files; Name: "{app}\mods\configs\protanki\enemyAnnouncer.json"
+Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.enemyannouncer_3.4.08.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.smartequipment_8.0.02.wotmod"
+Type: files; Name: "{app}\res_mods\configs\xvm\xvm.xc"
+Type: filesandordirs; Name: "{app}\res_mods\configs\xvm\EXPROMT_MAX"
+Type: filesandordirs; Name: "{app}\res_mods\configs\xvm\default"
+Type: filesandordirs; Name: "{app}\res_mods\configs\xvm\py_macro"
+Type: filesandordirs; Name: "{app}\res_mods\mods\shared_resources\xvm"
+Type: files; Name: "{code:GetModsDirForUninstall}\armor.modsFW_*.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\armor.multiLogin.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.loginMemory*.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\accounts_manager_*.wotmod"
+
+[Code]
+var
+  CompDescLabel: TNewStaticText;
+  ContactLabel: TNewStaticText;
+
+procedure UpdateComponentDescription(Sender: TObject);
+var
+  Idx: Integer;
+  Txt: String;
+begin
+  Idx := WizardForm.ComponentsList.ItemIndex;
+  Txt := '';
+  case Idx of
+    0: Txt := 'Группа клиентских модов в mods\<версия>\: исполняемая логика игры, не задевает интерфейс XVM.';
+    1: Txt := 'F10 — выбор случайного танка из ангара с учётом всех фильтров (нация/уровень/тип/премиум и т.д.). Автор — wormuZZ.';
+    2: Txt := 'Винтик / Wintik: авто-ремонт и лечение экипажа по одной кнопке (SPACE). smartRepair.json: приоритет ходовая → орудие → башня → боеукладка → двигатель → экипаж. Авторы — Spoter, WGMods (не путать с ProTanki).';
+    3: Txt := 'Опасный светофор (Enemy Announcer): прямая видимость врага, звуки, опция на миникарте. ProTanki / Yusha.';
+    4: Txt := 'Отметки на ствол: прогресс к отметкам (% до 1/2/3) в ангаре и в бою. LeBwa.';
+    5: Txt := 'Светлячок: засвет и дамаг по засвету. WGMods.';
+    6: Txt := 'Сборка EXPROMT_MAX (линейка модпака 2.0.x), адаптация wormuZZ: уши WN8, миникарта, лог урона и т.д. Тащометр — подпункт ниже.';
+    7: Txt := 'Тащометр: «шкаляр» боя (урон, фраги, захват, ассисты, танкование).';
+  end;
+  CompDescLabel.Caption := Txt;
+end;
+
+procedure InitializeWizard;
+var
+  ReservedH, ContactH: Integer;
+begin
+  WizardForm.Caption := 'v{#ModPackVersion} — ' + WizardForm.Caption;
+  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\gunmarks,rvf\spotted,xvm,xvm\tachometer');
+
+  ReservedH := ScaleY(116);
+  ContactH := ScaleY(16);
+  WizardForm.ComponentsList.Height := WizardForm.ComponentsList.Height - ReservedH;
+
+  CompDescLabel := TNewStaticText.Create(WizardForm);
+  CompDescLabel.Parent := WizardForm.SelectComponentsPage;
+  CompDescLabel.Left := WizardForm.ComponentsList.Left;
+  CompDescLabel.Top := WizardForm.ComponentsList.Top + WizardForm.ComponentsList.Height + ScaleY(6);
+  CompDescLabel.Width := WizardForm.ComponentsList.Width;
+  CompDescLabel.Height := ReservedH - ContactH - ScaleY(10);
+  CompDescLabel.AutoSize := False;
+  CompDescLabel.WordWrap := True;
+  CompDescLabel.ShowAccelChar := False;
+  CompDescLabel.Caption := 'Кликни компонент в списке выше, чтобы увидеть описание.';
+
+  ContactLabel := TNewStaticText.Create(WizardForm);
+  ContactLabel.Parent := WizardForm.SelectComponentsPage;
+  ContactLabel.Left := WizardForm.ComponentsList.Left;
+  ContactLabel.Top := CompDescLabel.Top + CompDescLabel.Height + ScaleY(2);
+  ContactLabel.Width := WizardForm.ComponentsList.Width;
+  ContactLabel.Height := ContactH;
+  ContactLabel.AutoSize := False;
+  ContactLabel.ShowAccelChar := False;
+  ContactLabel.Caption := 'Связь с автором: wormus74@gmail.com';
+  ContactLabel.Font.Style := [fsItalic];
+
+  WizardForm.ComponentsList.OnClick := @UpdateComponentDescription;
+  WizardForm.ComponentsList.OnClickCheck := @UpdateComponentDescription;
+end;
+
+function WotClientRunning: Boolean;
+var
+  Locator, Svc, List: Variant;
+  Tmp: String;
+  T: AnsiString;
+  C: Longint;
+begin
+  Result := False;
+  try
+    Locator := CreateOleObject('WBEMScripting.SWBEMLocator');
+    Svc := Locator.ConnectServer('', 'root\CIMV2');
+    List := Svc.ExecQuery('SELECT Name FROM Win32_Process WHERE Name=''WorldOfTanks.exe''');
+    Result := (Integer(List.Count) > 0);
+  except
+  end;
+  if Result then
+    Exit;
+  Tmp := ExpandConstant('{tmp}\wot_tl.txt');
+  if Exec(ExpandConstant('{sys}\cmd.exe'),
+    '/c tasklist /FI "IMAGENAME eq WorldOfTanks.exe" /FO LIST > "' + Tmp + '"',
+    '', SW_HIDE, ewWaitUntilTerminated, C) and (C = 0) then
+  begin
+    if LoadStringFromFile(Tmp, T) then
+      Result := Pos('WorldOfTanks.exe', String(T)) > 0;
+  end;
+end;
+
+function TryCloseWotClient: Boolean;
+var
+  C, N: Longint;
+begin
+  for N := 1 to 4 do
+  begin
+    if not WotClientRunning then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM WorldOfTanks.exe /T', '', SW_HIDE, ewWaitUntilTerminated, C);
+    Sleep(800);
+  end;
+  Result := not WotClientRunning;
+end;
+
+function IsWoTFolder(const Path: String): Boolean;
+var
+  Base: String;
+begin
+  Base := AddBackslash(Path);
+  Result :=
+    (FileExists(Base + 'WorldOfTanks.exe') or
+     FileExists(Base + 'win64\WorldOfTanks.exe'))
+    and
+    (DirExists(Base + 'res') or
+     DirExists(Base + 'res_mods'));
+end;
+
+function GetWoTPath(Param: String): String;
+begin
+  if IsWoTFolder('C:\Games\World_of_Tanks_EU') then
+  begin
+    Result := 'C:\Games\World_of_Tanks_EU';
+    Exit;
+  end;
+  if IsWoTFolder('C:\Games\World_of_Tanks') then
+  begin
+    Result := 'C:\Games\World_of_Tanks';
+    Exit;
+  end;
+  Result := ExpandConstant('{pf}\World_of_Tanks');
+end;
+
+function GetWoTVersionFromFile(const APath: String): String;
+var
+  T: AnsiString;
+  L: String;
+  p1, p2: Integer;
+begin
+  Result := '';
+  if (APath = '') or not FileExists(APath) then
+    Exit;
+  if not LoadStringFromFile(APath, T) then
+    Exit;
+  L := LowerCase(String(T));
+  p1 := Pos('<version>', L);
+  p2 := Pos('</version>', L);
+  if (p1 > 0) and (p2 > p1) then
+    Result := Trim(Copy(String(T), p1 + 9, p2 - p1 - 9));
+end;
+
+{ Убирает v. … #build из <version> — имя папки mods\<x.x.x.x>, не mods\v.x.x.x.x #… }
+function SanitizeVersionForModsPath(const Raw: String): String;
+var
+  I, P, L: Integer;
+  S, OutS: String;
+begin
+  OutS := '';
+  S := Trim(Raw);
+  if S = '' then
+  begin
+    Result := '';
+    Exit;
+  end;
+  if (Length(S) > 1) and ((S[1] = 'v') or (S[1] = 'V')) and (S[2] = '.') then
+    S := Trim(Copy(S, 3, Length(S) - 2));
+  P := Pos(' #', S);
+  if P > 0 then
+    S := Trim(Copy(S, 1, P - 1));
+  P := Pos(#9, S);
+  if P > 0 then
+    S := Trim(Copy(S, 1, P - 1));
+  L := Length(S);
+  for I := 1 to L do
+  begin
+    if (((S[I] >= '0') and (S[I] <= '9')) or (S[I] = '.')) then
+      OutS := OutS + Copy(S, I, 1);
+  end;
+  if (Length(OutS) = 0) or (Pos('.', OutS) = 0) then
+    Result := ''
+  else
+    Result := OutS;
+end;
+
+function GetWoTVersion: String;
+var
+  T, U: String;
+begin
+  T := GetWoTVersionFromFile(AddBackslash(ExpandConstant('{app}')) + 'version.xml');
+  if T = '' then
+    T := GetWoTVersionFromFile(AddBackslash(ExpandConstant('{app}')) + 'win64\version.xml');
+  if T = '' then
+    T := GetWoTVersionFromFile(AddBackslash(ExpandConstant('{app}')) + 'win32\version.xml');
+  U := SanitizeVersionForModsPath(T);
+  if U <> '' then
+    Result := U
+  else
+    Result := '';
+end;
+
+function IsVersionDirName(const S: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := (Length(S) > 0) and (Pos('.', S) > 0);
+  if not Result then
+    Exit;
+  for I := 1 to Length(S) do
+    if not (((S[I] >= '0') and (S[I] <= '9')) or (S[I] = '.')) then
+    begin
+      Result := False;
+      Exit;
+    end;
+end;
+
+function StrSegToInt(const Sub: String): Integer;
+var
+  J, C: Integer;
+begin
+  Result := 0;
+  if Sub = '' then
+    Exit;
+  for J := 1 to Length(Sub) do
+  begin
+    C := Ord(Sub[J]) - Ord('0');
+    if (C < 0) or (C > 9) then
+    begin
+      Result := 0;
+      Exit;
+    end;
+    Result := Result * 10 + C;
+  end;
+end;
+
+function GetVersionSegment(const Ver: String; const N: Integer): Integer;
+var
+  I, P, Start: Integer;
+  Sub: String;
+  Len: Integer;
+begin
+  Result := 0;
+  Start := 1;
+  Len := Length(Ver);
+  for I := 1 to N - 1 do
+  begin
+    P := Pos('.', Copy(Ver, Start, Len - Start + 1));
+    if P = 0 then
+      Exit;
+    Start := Start + P;
+  end;
+  P := Pos('.', Copy(Ver, Start, Len - Start + 1));
+  if P > 0 then
+    Sub := Copy(Ver, Start, P - 1)
+  else
+    Sub := Copy(Ver, Start, Len - Start + 1);
+  Result := StrSegToInt(Trim(Sub));
+end;
+
+function VersionIsGreater(const A, B: String): Boolean;
+var
+  I, Sa, Sb: Integer;
+begin
+  Result := False;
+  for I := 1 to 8 do
+  begin
+    Sa := GetVersionSegment(A, I);
+    Sb := GetVersionSegment(B, I);
+    if Sa > Sb then
+    begin
+      Result := True;
+      Exit;
+    end;
+    if Sa < Sb then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+end;
+
+function GetLatestModsSubdir: String;
+var
+  Mods, Pat, Best: String;
+  F: TFindRec;
+begin
+  Result := '';
+  Best := '';
+  Mods := AddBackslash(ExpandConstant('{app}\mods'));
+  if not DirExists(Mods) then
+    Exit;
+  Pat := Mods + '*';
+  if not FindFirst(Pat, F) then
+    Exit;
+  try
+    repeat
+      if (F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+        if (F.Name <> '.') and (F.Name <> '..') then
+          if IsVersionDirName(F.Name) then
+            if (Best = '') or VersionIsGreater(F.Name, Best) then
+              Best := F.Name;
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+  Result := Best;
+end;
+
+function GetResolvedModsVersion: String;
+begin
+  Result := GetWoTVersion;
+  if Result = '' then
+    Result := GetLatestModsSubdir;
+  if Result = '' then
+    Result := '{#WotClientVersion}';
+end;
+
+function GetModsDirCore(const AllowCreate: Boolean): String;
+var
+  Base: String;
+begin
+  Base := AddBackslash(ExpandConstant('{app}\mods')) + GetResolvedModsVersion;
+  if AllowCreate then
+    if not ForceDirectories(Base) then
+      RaiseException('Не удалось создать: ' + Base);
+  Result := Base;
+end;
+
+function GetModsDir(Param: String): String;
+begin
+  Result := GetModsDirCore(True);
+end;
+
+function GetResModsDir(Param: String): String;
+var
+  Base: String;
+begin
+  Base := AddBackslash(ExpandConstant('{app}\res_mods')) + GetResolvedModsVersion;
+  if not ForceDirectories(Base) then
+    RaiseException('Не удалось создать: ' + Base);
+  Result := Base;
+end;
+
+procedure SaveModpackUpdateCheckerArtifacts;
+var
+  Dir, IniTxt: String;
+begin
+  Dir := AddBackslash(ExpandConstant('{app}')) + 'modpack_tools\update_check';
+  if not ForceDirectories(Dir) then
+    RaiseException('Не удалось создать каталог утилиты обновления: ' + Dir);
+  SaveStringToFile(AddBackslash(Dir) + 'wormuzz_installed_pack_semver.txt',
+    Trim(ExpandConstant('{#ModPackVersion}')) + #13#10, False);
+  IniTxt :=
+    '[URLs]' + #13#10 +
+    'RemoteSemverURL=' + Trim(ExpandConstant('{#RemoteModpackSemverURL}')) + #13#10 +
+    'DownloadPageURL=' + Trim(ExpandConstant('{#WGModsDownloadPage}')) + #13#10;
+  SaveStringToFile(AddBackslash(Dir) + 'wormuzz_update_urls.ini', IniTxt, False);
+end;
+
+procedure SaveInstalledModsVersionMarker;
+var
+  P: String;
+begin
+  P := AddBackslash(ExpandConstant('{app}\modpack_uninstall'));
+  ForceDirectories(P);
+  SaveStringToFile(P + 'wormuzz_mods_version.txt', GetResolvedModsVersion + #13#10, False);
+end;
+
+function GetModsDirForUninstall(Param: String): String;
+var
+  Path, Line: String;
+  T: AnsiString;
+begin
+  Result := '';
+  Path := AddBackslash(ExpandConstant('{app}\modpack_uninstall')) + 'wormuzz_mods_version.txt';
+  if LoadStringFromFile(Path, T) then
+  begin
+    Line := Trim(String(T));
+    if IsVersionDirName(Line) then
+      Result := AddBackslash(ExpandConstant('{app}\mods')) + Line;
+  end;
+  if Result = '' then
+    Result := GetModsDirCore(False);
+end;
+
+function GetResModsDirForUninstall(Param: String): String;
+var
+  Path, Line: String;
+  T: AnsiString;
+begin
+  Result := '';
+  Path := AddBackslash(ExpandConstant('{app}\modpack_uninstall')) + 'wormuzz_mods_version.txt';
+  if LoadStringFromFile(Path, T) then
+  begin
+    Line := Trim(String(T));
+    if IsVersionDirName(Line) then
+      Result := AddBackslash(ExpandConstant('{app}\res_mods')) + Line;
+  end;
+  if Result = '' then
+    Result := AddBackslash(ExpandConstant('{app}\res_mods')) + GetResolvedModsVersion;
+end;
+
+// ── Тихая очистка от прошлых установок (A + C) ─────────────────────────────
+// A — silent run uninstaller прошлой версии модпака.
+// C — прямое удаление наших известных файлов по маскам в mods\<v>\ и res_mods\<v>\.
+procedure DeleteRel(const RelPath: String);
+var
+  FullPath: String;
+begin
+  FullPath := AddBackslash(ExpandConstant('{app}')) + RelPath;
+  if FileExists(FullPath) then
+    DeleteFile(FullPath)
+  else if DirExists(FullPath) then
+    DelTree(FullPath, True, True, True);
+end;
+
+procedure DeleteMaskInRel(const RelDir, Mask: String);
+var
+  F: TFindRec;
+  Dir, Pat: String;
+begin
+  Dir := AddBackslash(ExpandConstant('{app}')) + RelDir;
+  if not DirExists(Dir) then
+    Exit;
+  Pat := AddBackslash(Dir) + Mask;
+  if FindFirst(Pat, F) then
+  try
+    repeat
+      if (F.Name <> '.') and (F.Name <> '..') then
+        DeleteRel(AddBackslash(RelDir) + F.Name);
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+end;
+
+procedure RunSilentUninstaller;
+var
+  Unins: String;
+  C: Longint;
+begin
+  Unins := AddBackslash(ExpandConstant('{app}\modpack_uninstall')) + 'unins000.exe';
+  if not FileExists(Unins) then
+    Exit;
+  { Inno-аплоадер копирует себя в %TEMP% и фактически отрабатывает асинхронно;
+    Wait не покрывает реальный конец удаления — поэтому ниже идёт CleanupKnownArtifacts,
+    дублирующий снос на случай, если что-то ещё осталось. }
+  Exec(Unins, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE,
+    ewWaitUntilTerminated, C);
+end;
+
+procedure CleanupKnownArtifacts;
+var
+  ModsRel, ResModsRel: String;
+begin
+  ModsRel := 'mods\' + GetResolvedModsVersion;
+  DeleteMaskInRel(ModsRel, 'mod_random_vehicle*.wotmod');
+  DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.wotmod');
+  DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.wotmod');
+  DeleteMaskInRel(ModsRel, 'tv.protanki.enemyannouncer_*.wotmod');
+  DeleteMaskInRel(ModsRel, 'tv.lebwa.gunmarks_*.wotmod');
+  DeleteMaskInRel(ModsRel, 'izeberg.modssettingsapi_*.wotmod');
+  DeleteMaskInRel(ModsRel, 'izeberg.spotted*.wotmod');
+  DeleteMaskInRel(ModsRel, 'me.poliroid.modslistapi_*.wotmod');
+  DeleteMaskInRel(ModsRel, 'net.openwg.gameface_*.wotmod');
+  DeleteMaskInRel(ModsRel, 'armor.modsFW_*.wotmod');
+  DeleteMaskInRel(ModsRel, 'armor.multiLogin*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.loginMemory*.wotmod');
+  DeleteMaskInRel(ModsRel, 'accounts_manager_*.wotmod');
+  DeleteRel(ModsRel + '\com.modxvm.xfw');
+  DeleteRel(ModsRel + '\net.openwg');
+  // Подчистка мёртвого Region Editor 0.9.7-эпохи (если кто-то ставил предыдущую сборку модпака).
+  ResModsRel := 'res_mods\' + GetResolvedModsVersion + '\scripts\client\mods';
+  DeleteMaskInRel(ResModsRel, 'wotrc.pyc');
+  DeleteMaskInRel(ResModsRel, 'wotrc.json');
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if CurPageID = wpSelectDir then
+  begin
+    if not IsWoTFolder(WizardDirValue) then
+    begin
+      if MsgBox('Папка не похожа на World of Tanks. Продолжить?',
+        mbConfirmation, MB_YESNO) = IDNO then
+      begin
+        Result := False;
+        Exit;
+      end;
+    end;
+    { Ранняя проверка: не гонять юзера через компоненты, если клиент запущен. }
+    if WotClientRunning then
+    begin
+      case MsgBox('World of Tanks запущен. Закрыть клиент сейчас?'#13#10'(Да — taskkill WorldOfTanks.exe, Нет — вернуться и закрыть вручную)',
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON1) of
+        IDYES:
+          if not TryCloseWotClient then
+          begin
+            MsgBox('Не удалось завершить WorldOfTanks.exe. Закройте игру вручную и нажмите «Далее» снова.',
+              mbError, MB_OK);
+            Result := False;
+          end;
+        IDNO:
+          Result := False;
+      end;
+    end;
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if WotClientRunning then
+  begin
+    case MsgBox('World of Tanks запущен. Закрыть клиент перед копированием файлов?'#13#10'(Да — taskkill WorldOfTanks.exe, Нет / Отмена — прервать установку)',
+      mbConfirmation, MB_YESNOCANCEL or MB_DEFBUTTON1) of
+      IDYES:
+        if not TryCloseWotClient then
+        begin
+          Result := 'Не удалось завершить WorldOfTanks.exe. Закройте игру вручную и повторите установку.';
+          Exit;
+        end;
+      IDNO, IDCANCEL:
+        begin
+          Result := 'Закройте World of Tanks и запустите установщик снова.';
+          Exit;
+        end;
+    end;
+  end;
+  // A + C — молча: тихий uninstaller прошлой установки, потом прямое удаление
+  // наших известных старых файлов по маскам.
+  RunSilentUninstaller;
+  CleanupKnownArtifacts;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    SaveInstalledModsVersionMarker;
+    SaveModpackUpdateCheckerArtifacts;
+  end;
+
+  if CurStep <> ssInstall then
+    Exit;
+  { Без вопроса никого не убиваем: детект срабатывал не всегда в Prepare; раньше тут был silent taskkill. }
+  if not WotClientRunning then
+    Exit;
+  case MsgBox('World of Tanks запущен. Закрыть клиент перед копированием файлов?'#13#10'(Да — taskkill WorldOfTanks.exe, Нет / Отмена — прервать установку)',
+    mbConfirmation, MB_YESNOCANCEL or MB_DEFBUTTON1) of
+    IDYES:
+      if not TryCloseWotClient then
+        RaiseException('Не удалось завершить WorldOfTanks.exe. Закройте игру вручную и повторите установку.');
+    IDNO, IDCANCEL:
+      RaiseException('Закройте World of Tanks и запустите установщик снова.');
+  end;
+end;

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EXPROMT MAX: пресет «часов в ангаре» (ШАБЛОН)
+     Использование:
+       1) Установите отдельно обновлённый .wotmod «часы/калькулятор в ангаре»
+          (тот, что читает config из mods\configs\AntonVK\).
+       2) Откройте оригинальный configHangarClock.xml из того мода.
+       3) Перенесите рабочие теги отсюда: время в формате %H:%M:%S, положение
+          «верх/центр» — цифрами x/y, цвет, размер, имя шрифта = ExpromtMAX_ui
+          (если зарегистрировали в fontconfig).
+
+     Ниже — УСЛОВНЫЕ поля. Реальные имена в вашем wotmod могут отличаться:
+     сравните 1-в-1 с дефолтом из архива мода! -->
+<!-- Креатив: если ваш мод позволяет вторую строку, добавьте сюда по его тегу
+     короткую подпись «EXPROMT MAX» мелким кеглем под часами. -->
+<expromt_template>
+  <digital>
+    <format_time>%H:%M:%S</format_time>
+    <position_x_from_screen_center>0</position_x_from_screen_center>
+    <position_y_from_top>8</position_y_from_top>
+    <font>ExpromtMAX_ui</font>
+    <size>20</size>
+    <bold>true</bold>
+    <text_color>0xF0E8D8</text_color>
+    <drop_shadow>1</drop_shadow>
+  </digital>
+</expromt_template>

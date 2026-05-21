@@ -1,0 +1,668 @@
+# -*- coding: utf-8 -*-
+"""
+F10 Random Vehicle (wormuZZ) — Lesta MT edition. v2.2.1
+
+Пул для F10:
+  1) **CarouselFilter** клиента: у Lesta модуль лежит в Scaleform
+     `gui.Scaleform...vehicle_carousel.carousel_filter` (не `gui.filters.*`).
+  2) Пересечение с снапшотом data provider (CF∩DP), если DP есть.
+  3) Fallback: DP / инвентарь.
+
+Исходник терпим к Py2/Py3; .pyc для МТ — только **CPython 2.7** (installer\\_pack_f10.py).
+"""
+import random
+
+import BigWorld
+import Keys
+
+
+MOD_NAME = '[wormuzz.random_vehicle]'
+HOTKEY = Keys.KEY_F10
+
+_initialized = False
+_carousel_ids = None  # Снапшот отфильтрованных invID из карусели
+_hangar_view = None  # текущий экземпляр Hangar (для чтения dataProvider на F10)
+_last_f10_switch = 0.0  # антидребезг при нескольких хуках сразу
+_poll_prev_down = False
+_xfw_keys_registered = False
+
+
+def _hangar_ok():
+    """Только лобби/ангар: не боевая сцена и (по возможности) пространство ангара."""
+    if not _in_hangar():
+        return False
+    try:
+        from gui.app_loader import g_appLoader
+        fn = getattr(g_appLoader, 'getActiveSpaceName', None)
+        if callable(fn):
+            name = fn()
+            if name:
+                nl = name.lower()
+                # Разные билды: hangar / HangarComponent / Lobby + карусель
+                if 'hangar' in nl or 'carousel' in nl:
+                    return True
+                if 'lobby' in nl or 'prb' in nl:
+                    return True
+                if 'battle' in nl or 'loading' in nl:
+                    return False
+    except Exception:
+        pass
+    return True
+
+
+def _key_from_event(event, gmod):
+    # Сначала convertKeyEvent — на Py3 / новых билдах надёжнее, чем event.isKeyDown().
+    try:
+        t = gmod.convertKeyEvent(event)
+        if t and len(t) >= 4:
+            return t[0], t[1]
+        if t and len(t) >= 2:
+            return t[0], t[1]
+    except Exception:
+        pass
+    try:
+        return event.isKeyDown(), event.key
+    except Exception:
+        pass
+    return False, None
+
+
+def _f10_handler_logic(event, gmod):
+    if not _hangar_ok():
+        return None
+    is_down, key = _key_from_event(event, gmod)
+    if is_down and key == HOTKEY:
+        _switch_random()
+        return True
+    return None
+
+
+def _in_hangar():
+    """True в лобби (не в бою). F10 в бою не трогаем."""
+    try:
+        from Avatar import PlayerAvatar
+        p = BigWorld.player()
+        if p is None:
+            return True
+        return not isinstance(p, PlayerAvatar)
+    except Exception:
+        return True
+
+
+def _log(msg):
+    try:
+        print('%s %s' % (MOD_NAME, msg))
+    except Exception:
+        pass
+
+
+# ─── Инвентарь (fallback) ────────────────────────────────────────────────────
+def _iter_inventory_ids():
+    try:
+        from helpers import dependency
+        from skeletons.gui.shared import IItemsCache
+        from gui.shared.utils.requesters.ItemsRequester import REQ_CRITERIA
+    except Exception as e:
+        _log('imports(items) err: %s' % e)
+        return []
+    try:
+        items = dependency.instance(IItemsCache).items
+        bag = items.getVehicles(REQ_CRITERIA.INVENTORY)
+        try:
+            vals = bag.values()
+        except AttributeError:
+            vals = bag.itervalues()
+        out = []
+        for v in vals:
+            iv = getattr(v, 'invID', None)
+            if iv is not None:
+                out.append(int(iv))
+        return out
+    except Exception as e:
+        _log('inventory err: %s' % e)
+        return []
+
+
+def _import_req_criteria():
+    try:
+        from gui.shared.utils.requesters import REQ_CRITERIA
+        return REQ_CRITERIA
+    except Exception:
+        from gui.shared.utils.requesters.ItemsRequester import REQ_CRITERIA
+        return REQ_CRITERIA
+
+
+def _carousel_filter_class():
+    """МТ (Lesta): `gui.filters.carousel_filter` в pkg нет — фильтр в Scaleform vehicle_carousel."""
+    modules = (
+        'gui.Scaleform.daapi.view.common.vehicle_carousel.carousel_filter',
+        'gui.filters.carousel_filter',
+        'gui.impl.common.vehicle_carousel.carousel_filter',
+    )
+    for mod in modules:
+        try:
+            m = __import__(mod, fromlist=['CarouselFilter'])
+        except Exception:
+            continue
+        for clsname in ('CarouselFilter', 'TankCarouselFilter'):
+            cls = getattr(m, clsname, None)
+            if cls is not None:
+                return cls
+    return None
+
+
+def _ids_via_game_carousel_filter():
+    """Совпадает с фильтрами карусели (AccountSettings + apply). None = модуль/кэш недоступны."""
+    try:
+        CF = _carousel_filter_class()
+        if CF is None:
+            _log('CarouselFilter: class not found (Scaleform path missing?)')
+            return None
+        from helpers import dependency
+        from skeletons.gui.shared import IItemsCache
+        cache = dependency.instance(IItemsCache)
+        if cache is None:
+            return None
+        isy = getattr(cache, 'isSynced', None)
+        if callable(isy) and not isy():
+            _log('CarouselFilter: items !synced, trying anyway')
+        REQ_CRITERIA = _import_req_criteria()
+        crit = REQ_CRITERIA.INVENTORY
+        try:
+            crit |= REQ_CRITERIA.VEHICLE.ACTIVE_IN_NATION_GROUP
+        except Exception:
+            pass
+        bag = cache.items.getVehicles(crit)
+        cf = CF()
+        cf.load()
+        for fn_name in ('update', 'sync', 'invalidate'):
+            fn = getattr(cf, fn_name, None)
+            if callable(fn):
+                try:
+                    fn()
+                except Exception:
+                    pass
+                break
+        ids = []
+        try:
+            vals = bag.itervalues()
+        except AttributeError:
+            vals = bag.values()
+        for v in vals:
+            if not getattr(v, 'isInInventory', True):
+                continue
+            try:
+                if not cf.apply(v):
+                    continue
+            except Exception:
+                continue
+            iv = getattr(v, 'invID', None)
+            if iv is not None:
+                ids.append(int(iv))
+        return ids
+    except Exception as e:
+        _log('CarouselFilter err: %s' % e)
+        return None
+
+
+# ─── Снапшот карусели (в т.ч. после фильтров нации/типа/уровня) ─────────────
+_CAROUSEL_ITEM_ATTRS = (
+    '_carouselVehicleItems', '_filteredVehicleItems', 'filteredCollection',
+    '_filteredCollection', '_filteredItems', 'filteredItems',
+    '_displayedVehicles', 'displayedVehicles',
+    'vehicleItems', '_vehicleItems', '_vehicles', 'vehicles',
+    'collection', '_collection', 'items', '_items',
+)
+_CALLABLE_SEQUENCE = (
+    'getFilteredVehicles', 'getFilteredItems', 'getFilteredVehicleItems',
+    'getVehicles', 'getVehicleItems', 'getItems', 'getCollection',
+)
+_CAROUSEL_OBJ_ATTRS = (
+    'vehicleCarousel', 'tankCarousel', 'carousel', '_vehicleCarousel',
+    '_tankCarousel', 'hangarCarousel', '_carousel',
+)
+_DP_ATTRS = (
+    'dataProvider', '_dataProvider', 'carouselDataProvider',
+    '_carouselDataProvider', 'dp', '_dp',
+)
+
+
+def _extract_inv_id(item):
+    """Из элемента карусели (dict или value-object) достаёт invID."""
+    if item is None:
+        return None
+    if isinstance(item, dict):
+        for key in ('vehInvID', 'invID', 'inventoryID', 'vehicleID', 'id'):
+            v = item.get(key)
+            if v is not None:
+                try:
+                    return int(v)
+                except (TypeError, ValueError):
+                    continue
+        return None
+    for key in ('invID', 'vehInvID', 'inventoryID', 'vehicleID'):
+        v = getattr(item, key, None)
+        if v is not None:
+            try:
+                return int(v)
+            except (TypeError, ValueError):
+                continue
+    return None
+
+
+def _normalize_iterable(raw):
+    if raw is None:
+        return None
+    if isinstance(raw, dict):
+        try:
+            raw = raw.itervalues()
+        except AttributeError:
+            raw = raw.values()
+    if not hasattr(raw, '__iter__'):
+        return None
+    return raw
+
+
+def _ids_from_sequence(seq):
+    ids = []
+    try:
+        for itm in seq:
+            iv = _extract_inv_id(itm)
+            if iv is not None:
+                ids.append(iv)
+    except Exception:
+        return []
+    return ids
+
+
+def _try_callable_sequences(provider):
+    for name in _CALLABLE_SEQUENCE:
+        fn = getattr(provider, name, None)
+        if not callable(fn):
+            continue
+        try:
+            raw = fn()
+        except Exception:
+            continue
+        seq = _normalize_iterable(raw)
+        if seq is None:
+            continue
+        ids = _ids_from_sequence(seq)
+        if ids:
+            return ids
+    return None
+
+
+def _snapshot_provider(provider):
+    """Сохраняет invID: сначала явно «filtered»/items, иначе collection (часто без фильтра)."""
+    global _carousel_ids
+    try:
+        got = _try_callable_sequences(provider)
+        if got:
+            _carousel_ids = got
+            return
+        for name in _CAROUSEL_ITEM_ATTRS:
+            raw = getattr(provider, name, None)
+            if raw is None:
+                continue
+            seq = _normalize_iterable(raw)
+            if seq is None:
+                continue
+            ids = _ids_from_sequence(seq)
+            if ids:
+                _carousel_ids = ids
+                return
+    except Exception as e:
+        _log('snapshot err: %s' % e)
+
+
+def _provider_from_hangar(hangar):
+    if hangar is None:
+        return None
+    candidates = [hangar]
+    for an in _CAROUSEL_OBJ_ATTRS:
+        o = getattr(hangar, an, None)
+        if o is not None:
+            candidates.append(o)
+    for o in candidates:
+        for dn in _DP_ATTRS:
+            dp = getattr(o, dn, None)
+            if dp is not None:
+                return dp
+        g = getattr(o, 'getDataProvider', None)
+        if callable(g):
+            try:
+                dp = g()
+                if dp is not None:
+                    return dp
+            except Exception:
+                pass
+    return None
+
+
+def _refresh_carousel_ids_from_ui():
+    """Перед F10: актуальный dataProvider с ангара (после смены фильтров)."""
+    try:
+        dp = _provider_from_hangar(_hangar_view)
+        if dp is not None:
+            _snapshot_provider(dp)
+    except Exception as e:
+        _log('refresh UI err: %s' % e)
+
+
+def _hook_carousel_classes():
+    """Ищет все *CarouselDataProvider* классы в типовых модулях и оборачивает методы
+    пересбора списка, чтобы делать снапшот."""
+    candidates = (
+        'gui.Scaleform.daapi.view.common.vehicle_carousel.carousel_data_provider',
+        'gui.Scaleform.daapi.view.lobby.hangar.carousels.carousel_data_provider',
+        'gui.Scaleform.daapi.view.lobby.hangar.carousels.basic_carousel_data_provider',
+        'gui.Scaleform.daapi.view.lobby.hangar.carousel_data_provider',
+        'gui.Scaleform.daapi.view.lobby.hangar.basic_carousel_data_provider',
+        'gui.impl.lobby.hangar.carousels.carousel_data_provider',
+        'gui.impl.lobby.hangar.carousels.basic_carousel_data_provider',
+    )
+    target_methods = (
+        'buildList', '_buildList', '_buildVehicleItems',
+        '_updateVehicleItems', 'rebuildList',
+        '_updateFilter', 'updateFilter', '_applyFilters', 'applyFilters',
+        'updateFilters', '_invalidateFilter', 'invalidateItems',
+        'updateCarouselFilter', '_updateCarouselFilter',
+    )
+    hooked_any = False
+    for mod_name in candidates:
+        try:
+            mod = __import__(mod_name, fromlist=['*'])
+        except Exception:
+            continue
+        for attr in dir(mod):
+            if 'CarouselDataProvider' not in attr:
+                continue
+            cls = getattr(mod, attr, None)
+            if not isinstance(cls, type):
+                continue
+            if getattr(cls, '_wormuzz_patched', False):
+                continue
+            for mname in target_methods:
+                method = getattr(cls, mname, None)
+                if method is None:
+                    continue
+                def _make(orig):
+                    def _wrapped(self, *args, **kwargs):
+                        res = orig(self, *args, **kwargs)
+                        _snapshot_provider(self)
+                        return res
+                    return _wrapped
+                try:
+                    setattr(cls, mname, _make(method))
+                    hooked_any = True
+                except Exception as e:
+                    _log('patch %s.%s err: %s' % (attr, mname, e))
+            cls._wormuzz_patched = True
+            _log('hooked %s.%s' % (mod_name, attr))
+    if not hooked_any:
+        _log('carousel data-provider not found (will fallback to inventory)')
+
+
+# ─── Выбор случайного танка ──────────────────────────────────────────────────
+def _switch_random():
+    global _last_f10_switch
+    if not _hangar_ok():
+        return
+    try:
+        import time
+        now = time.time()
+        if now - _last_f10_switch < 0.35:
+            return
+        _last_f10_switch = now
+    except Exception:
+        pass
+    try:
+        from CurrentVehicle import g_currentVehicle
+    except Exception as e:
+        _log('CurrentVehicle err: %s' % e)
+        return
+
+    cur = None
+    try:
+        if g_currentVehicle.isPresent():
+            cur = int(g_currentVehicle.invID)
+    except Exception:
+        pass
+
+    _refresh_carousel_ids_from_ui()
+
+    cf_ids = _ids_via_game_carousel_filter()
+    dp_ids = list(_carousel_ids) if _carousel_ids else []
+    ids = None
+
+    if cf_ids is not None and dp_ids:
+        inter = list(set(cf_ids) & set(dp_ids))
+        if inter:
+            ids = inter
+            _log('pool CF∩DP %d (CF=%d DP=%d)' % (len(ids), len(cf_ids), len(dp_ids)))
+        else:
+            ids = list(cf_ids)
+            _log('pool CF only %d (no DP overlap)' % len(ids))
+    elif cf_ids is not None:
+        ids = list(cf_ids)
+        if not ids:
+            _log('CarouselFilter: empty pool (filters?)')
+            return
+        _log('pool CF %d' % len(ids))
+    elif dp_ids:
+        ids = dp_ids
+        _log('pool DP %d' % len(ids))
+    else:
+        ids = _iter_inventory_ids()
+        _log('pool inventory %d' % len(ids))
+
+    if not ids:
+        _log('nothing to choose from')
+        return
+
+    pool = [i for i in ids if i != cur]
+    if not pool:
+        pool = ids
+
+    pick = random.choice(pool)
+    try:
+        g_currentVehicle.selectVehicle(pick)
+        _log('selected invID=%s' % pick)
+    except TypeError:
+        try:
+            g_currentVehicle.selectVehicle(pick, True)
+            _log('selected invID=%s (2-arg)' % pick)
+        except Exception as e2:
+            _log('selectVehicle err: %s' % e2)
+    except Exception as e:
+        _log('selectVehicle err: %s' % e)
+
+
+def _try_xfw_register_keys():
+    """Цепочка xfw: иначе после XVM перезаписывается game.handleKeyEvent и F10 не доходит."""
+    global _xfw_keys_registered
+    if _xfw_keys_registered:
+        return True
+    try:
+        import game as gmod
+    except Exception as e:
+        _log('xfw hook: game import err: %s' % e)
+        return False
+    reg = None
+    for modname in ('xfw.events', 'xfw'):
+        try:
+            m = __import__(modname, fromlist=['registerEvent'])
+            reg = getattr(m, 'registerEvent', None)
+            if callable(reg):
+                break
+        except Exception:
+            continue
+    if reg is None:
+        return False
+
+    @reg(gmod, 'handleKeyEvent')
+    def _wormuzz_f10_xfw(event):
+        try:
+            ret = _f10_handler_logic(event, gmod)
+            if ret is True:
+                return True
+        except Exception as e:
+            _log('xfw hke err: %s' % e)
+        return None
+
+    _log('xfw registerEvent(game.handleKeyEvent) OK')
+    _xfw_keys_registered = True
+    return True
+
+
+def _poll_f10_loop():
+    global _poll_prev_down
+    try:
+        down = BigWorld.isKeyDown(HOTKEY)
+    except Exception:
+        down = False
+    if down and not _poll_prev_down and _hangar_ok():
+        _switch_random()
+    _poll_prev_down = down
+    BigWorld.callback(0.05, _poll_f10_loop)
+
+
+def _start_poll_f10():
+    try:
+        BigWorld.callback(0.05, _poll_f10_loop)
+        _log('F10 poll (BigWorld.isKeyDown) started')
+    except Exception as e:
+        _log('poll start err: %s' % e)
+
+
+# ─── Хоткей F10 в ангаре ─────────────────────────────────────────────────────
+def _wire_keys_in_hangar():
+    try:
+        from gui.Scaleform.daapi.view.lobby.hangar.Hangar import Hangar
+    except Exception as e:
+        _log('Hangar import err: %s' % e)
+        return
+
+    if getattr(Hangar, '_wormuzz_patched', False):
+        return
+    _orig_populate = Hangar._populate
+
+    def _populate(self):
+        _orig_populate(self)
+        global _hangar_view
+        _hangar_view = self
+        try:
+            if hasattr(self, '_wormuzz_keys_attached'):
+                return
+            self._wormuzz_keys_attached = True
+            _orig_hke = getattr(self, 'handleKeyEvent', None)
+
+            def _hke(event, _orig=_orig_hke):
+                try:
+                    import game as gmod
+                    ret = _f10_handler_logic(event, gmod)
+                    if ret is True:
+                        return True
+                except Exception as e:
+                    _log('hke err: %s' % e)
+                if _orig is not None:
+                    return _orig(event)
+                return False
+
+            self.handleKeyEvent = _hke
+            # Повторная попытка зацепить data-provider — после первого открытия ангара
+            # классы карусели гарантированно импортированы.
+            _hook_carousel_classes()
+            _log('keys wired on hangar instance')
+        except Exception as e:
+            _log('populate-hook err: %s' % e)
+
+    Hangar._populate = _populate
+    Hangar._wormuzz_patched = True
+    _log('Hangar._populate hook installed')
+
+
+def _wire_game_keys():
+    """Вешаем наш обработчик снаружи цепочки: XVM/другие моды могут позже подменить handleKeyEvent."""
+    try:
+        import game as gmod
+    except Exception as e:
+        _log('game import err: %s' % e)
+        return
+    _orig = getattr(gmod, 'handleKeyEvent', None)
+    if _orig is None:
+        _log('game.handleKeyEvent missing')
+        return
+    if getattr(_orig, '_wormuzz_wrapped', False):
+        return
+
+    def _wrapped(event):
+        try:
+            ret = _f10_handler_logic(event, gmod)
+            if ret is True:
+                return True
+        except Exception as e:
+            _log('game key err: %s' % e)
+        return _orig(event)
+
+    _wrapped._wormuzz_wrapped = True
+    gmod.handleKeyEvent = _wrapped
+    _log('game.handleKeyEvent hooked (outer)')
+
+
+def _ensure_outermost_game_keys():
+    """Повторно оборачиваем, если другой мод перезаписал handleKeyEvent после нашего init."""
+    try:
+        import game as gmod
+    except Exception:
+        return
+    fn = getattr(gmod, 'handleKeyEvent', None)
+    if fn is None or getattr(fn, '_wormuzz_wrapped', False):
+        return
+    _orig = fn
+
+    def _wrapped(event):
+        try:
+            ret = _f10_handler_logic(event, gmod)
+            if ret is True:
+                return True
+        except Exception:
+            pass
+        return _orig(event)
+
+    _wrapped._wormuzz_wrapped = True
+    gmod.handleKeyEvent = _wrapped
+    _log('game.handleKeyEvent re-hooked (outermost)')
+
+
+# ─── Точка входа ─────────────────────────────────────────────────────────────
+def init():
+    global _initialized
+    if _initialized:
+        return
+    _initialized = True
+    _log('init v2.2.1 (Lesta CarouselFilter scaleform path)')
+    if not _try_xfw_register_keys():
+        _log('xfw N/A — game.handleKeyEvent only')
+    _wire_game_keys()
+    # Ранний хук — может пройти, может нет (модуль карусели ещё не импортирован).
+    _hook_carousel_classes()
+    _wire_keys_in_hangar()
+    _start_poll_f10()
+
+    def _late_hook():
+        _hook_carousel_classes()
+        if not _xfw_keys_registered:
+            _try_xfw_register_keys()
+        _ensure_outermost_game_keys()
+
+    BigWorld.callback(0.5, _ensure_outermost_game_keys)
+    BigWorld.callback(1.0, _late_hook)
+    BigWorld.callback(2.0, _ensure_outermost_game_keys)
+    BigWorld.callback(3.0, _hook_carousel_classes)
+    BigWorld.callback(5.0, _ensure_outermost_game_keys)
+
+
+def fini():
+    _log('unloaded')

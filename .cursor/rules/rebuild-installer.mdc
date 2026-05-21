@@ -1,0 +1,10 @@
+---
+description: After project changes, rebuild the WoT mod installer unless user opts out
+alwaysApply: true
+---
+
+# Installer rebuild
+
+After **any** edit to this repo that affects the mod pack or installer (`installer/`, `МОДЫ_ПО_КАТЕГОРИЯМ/.../EXPROMT_MAX/`, `installer.iss`, etc.), **run** `installer\build_installer.cmd` so `installer\Output\wormuZZ_ModPack_v<ModPackVersion>_Installer.exe` stays current (see `#define ModPackVersion` in `installer.iss`).
+
+**Do not** skip the build after such changes unless the user **explicitly** asks not to rebuild (e.g. "только код, без сборки").

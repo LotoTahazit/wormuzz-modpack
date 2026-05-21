@@ -1,0 +1,55 @@
+---
+description: Текущая эталонная схема wormuZZ ModPack (2.0.x) — структура, staging, XVM, тащометр, сборка
+alwaysApply: true
+---
+
+# ModPack — эталон (фиксируем как основу)
+
+Актуальная линейка: **`#define ModPackVersion`** в `installer\installer.iss` (сейчас **2.1.0**). Имя инсталлятора: **`installer\Output\wormuZZ_ModPack_v<версия>_Installer.exe`** (World of Tanks / WG). Отдельно для клиента **«Мир танков» (Lesta)**: **`installer\installer_mirtanks.iss`**, сборка **`installer\build_installer_mirtanks.cmd`** → **`installer\Output\wormuZZ_ModPack_MirTanks_v<версия>_Installer.exe`** (свой **AppId**; автопуть только из реестра по `WorldOfTanks.exe` / `win64\…`, без угадывания имени папки на диске; без вопроса «похожа ли папка на клиент»).
+
+## Staging `.wotmod` (единая логика)
+
+В репозитории **не** привязывать каталог к номеру патча клиента. Все бинарники лежат в **`…\mods\payload\`**:
+
+| Компонент | Путь в `installer\` |
+|-----------|----------------------|
+| XVM + openwg | `xvm\mods\payload\` |
+| Винтик | `Винтик\mods\payload\` (+ `Wintik\mods\configs\protanki\`) |
+| Опасный светофор | `Светофор\mods\payload\` (+ `Светофор\mods\configs\protanki\`) |
+| Отметки | `Отметки на ствол\mods\payload\` |
+| Светлячок | `Светлячок\mods\payload\` |
+
+В игру установщик копирует в **`mods\<папка из version.xml>`** через **`{code:GetModsDir}`**.  
+`define WotClientVersion` в `.iss` — **только fallback**, если нет `version.xml`, не путь к файлам в дистрибутиве.
+
+## Компоненты установщика (rvf / xvm)
+
+- **`rvf\core`** — F10 рандомный танк  
+- **`rvf\wintik`** — Винтик (**Spoter, WGMods**; не путать с ProTanki)  
+- **`rvf\traffic`** — Опасный светофор (**ProTanki / Yusha**, Enemy Announcer)  
+- **`rvf\gunmarks`**, **`rvf\spotted`** — LeBwa / WGMods  
+- **`xvm`** — движок + **`installer\EXPROMT_MAX\`** (конфиг EXPROMT_MAX)  
+- **`xvm\tachometer`** — `installer\Тащометр\wormuzz_tach.py` → `py_macro`; **`installer\Тащометр\battleLabels.xc`** подменяет список лейблов (добавляет `def.battleScore`)
+
+## EXPROMT_MAX — источник правды
+
+1. Редактировать **`МОДЫ_ПО_КАТЕГОРИЯМ\01_XVM_Конфиги\xvm\EXPROMT_MAX\`** (в т.ч. `battleLabelsTemplates.xc` — блок **`def.battleScore`** для тащометра).  
+2. Перед компиляцией Inno: **`installer\sync_expromt.cmd`** → копирование в **`installer\EXPROMT_MAX\`**.  
+3. Не править только `installer\EXPROMT_MAX\` без синхронизации с `МОДЫ_…` — иначе sync затрёт изменения.
+
+**Мир танков (Lesta):** `installer_mirtanks.iss` ставит **`com.modxvm.xvm_*.mtmod`** из **`installer\mir_tanki_mods\xvm\lesta\mods\payload\`** и **`res_mods`** из **`installer\mir_tanki_mods\xvm\lesta\res_mods\`**, плюс **`EXPROMT_MAX\`** после sync. На диске игры моды попадают в **`mods\<версия>`** через `{code:GetModsDir}` (читается `version.xml` / самая свежая `mods\*`). В `.mtmod` — **билд XVM под Lesta** под патч клиента. Конфиги ProTanki для винтика/светофора — те же файлы, что у WG: **`installer\Wintik\mods\configs\protanki\`**, **`installer\Светофор\mods\configs\protanki\`** → `{app}\mods\configs\protanki\`.
+
+Уши и точка засвета — по-прежнему **`.cursor\rules\expromt-baseline.mdc`**.
+
+## Тащометр (работающая версия)
+
+- **`installer\Тащометр\wormuzz_tach.py`**: шкала **словами** (слабо → великолепно), плавный градиент цвета; **перетаскивание**: при наличии **`stageX`/`stageY`** — абсолютная привязка к сцене (без рывков); иначе fallback на дельты `x`/`y`. **`userprefs`**: ключ `wormuzz/tach`. Событие **`ON_TACH_MOVE`**.  
+- **`battleLabelsTemplates.xc`**, `def.battleScore`: `x`/`y` → **`{{py:wormuzz.tach_x}}`**, **`{{py:wormuzz.tach_y}}`**, `mouseEvents`, **`mouseEnabled`**, **`selectable: false`**, `updateEvent` включает **`PY(ON_TACH_MOVE)`**.
+
+## Сборка
+
+После изменений модпака / установщика: **`installer\build_installer.cmd`**. См. **`.cursor\rules\rebuild-installer.mdc`**.
+
+## Состав и лицензии
+
+**`installer\THIRD_PARTY_NOTICES.txt`** — сторонние компоненты и ссылки.
