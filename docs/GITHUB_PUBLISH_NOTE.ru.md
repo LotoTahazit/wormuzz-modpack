@@ -1,4 +1,7 @@
-# wormuZZ ModPack на GitHub (ветка текущего оформления)
+# wormuZZ ModPack на GitHub
+
+**Исходники:** [LotoTahazit/wormuzz-mod](https://github.com/LotoTahazit/wormuzz-mod)  
+**Releases (exe, updater API):** [LotoTahazit/wormuzz-modpack](https://github.com/LotoTahazit/wormuzz-modpack/releases)
 
 ## Bootstrap: репозиторий без первого коммита
 
