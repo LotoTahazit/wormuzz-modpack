@@ -1,7 +1,6 @@
 <#
   wormuZZ ModPack — сравнивает semver установленной сборки с текстом из RemoteSemverURL.
-  Если в сети новее → предлагаем открыть страницу скачивания (WGMods).
-  Если актуально — выход без окон.
+  Если в сети новее → предлагаем открыть страницу скачивания (wormuzz-modpack.org).
 
   Запуск: wormuZZ_check_update.cmd
 #>
@@ -68,7 +67,7 @@ $loc = Parse-Ver (Get-Content -LiteralPath $semverFile -TotalCount 1 -Encoding U
 
 if ([string]::IsNullOrWhiteSpace($urlRemote)) {
   $r = [System.Windows.Forms.MessageBox]::Show(
-    ("Не настроена автопроверка (RemoteSemverURL). Локально: {0}`r`n`r`nОткрыть WGMods со страницей модпака?" -f $loc),
+    ("Не настроена автопроверка (RemoteSemverURL). Локально: {0}`r`n`r`nОткрыть страницу скачивания модпака?" -f $loc),
     "wormuZZ ModPack",
     [System.Windows.Forms.MessageBoxButtons]::YesNo,
     [System.Windows.Forms.MessageBoxIcon]::Question)
@@ -79,6 +78,9 @@ if ([string]::IsNullOrWhiteSpace($urlRemote)) {
 try {
   $wc = New-Object System.Net.WebClient
   $wc.Headers.Add("User-Agent", "wormuzz_modpack_updater/1")
+  if ($urlRemote -match 'api\.github\.com/.*/releases/latest') {
+    [void]$wc.Headers.Add("Accept", "application/vnd.github+json")
+  }
   $raw = $wc.DownloadString($urlRemote)
   [void]$wc.Dispose()
 }
@@ -92,12 +94,24 @@ catch {
   exit 4
 }
 
-$line = ""
-foreach ($fragment in (($raw.Trim() -split "[\r\n]+"))) {
-  $tfrag = $fragment.Trim()
-  if ($tfrag) {
-    $line = $tfrag
-    break
+$line = $null
+$t = $raw.Trim()
+if (($urlRemote -match 'api\.github\.com/.*/releases/latest') -and ($t.StartsWith('{'))) {
+  try {
+    $j = ConvertFrom-Json $raw
+    if ($j.tag_name) {
+      $line = [string]$j.tag_name.TrimStart('v')
+    }
+  }
+  catch { }
+}
+if (-not $line) {
+  foreach ($fragment in (($raw.Trim() -split "[\r\n]+"))) {
+    $tfrag = $fragment.Trim()
+    if ($tfrag) {
+      $line = $tfrag
+      break
+    }
   }
 }
 if (-not $line) { throw "Файл версии без строки semver" }
@@ -107,7 +121,7 @@ try {
 }
 catch {
   $r = [System.Windows.Forms.MessageBox]::Show(
-    ("Сервер вернул непонятную строку версии:`r`n{0}`r`n`r`n{1}`r`n`r`nОткрыть WGMods и проверить вручную?" -f $line, $_),
+    ("Сервер вернул непонятную строку версии:`r`n{0}`r`n`r`n{1}`r`n`r`nОткрыть страницу скачивания и проверить вручную?" -f $line, $_),
     "wormuZZ ModPack",
     [System.Windows.Forms.MessageBoxButtons]::YesNo,
     [System.Windows.Forms.MessageBoxIcon]::Warning)
@@ -117,7 +131,7 @@ catch {
 
 if ($rem -gt $loc) {
   $r = [System.Windows.Forms.MessageBox]::Show(
-    ("Доступна новая сборка модпака: {0}`r`nУстановлено сейчас: {1}`r`n`r`nОткрыть страницу скачивания WGMods?" -f $rem, $loc),
+    ("Доступна новая сборка модпака: {0}`r`nУстановлено сейчас: {1}`r`n`r`nОткрыть страницу скачивания?" -f $rem, $loc),
     "wormuZZ ModPack",
     [System.Windows.Forms.MessageBoxButtons]::YesNo,
     [System.Windows.Forms.MessageBoxIcon]::Information)

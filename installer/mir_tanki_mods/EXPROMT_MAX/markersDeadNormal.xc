@@ -1,10 +1,10 @@
-﻿/**
+/**
  * Options for dead without Alt markers.
  * Настройки маркеров для трупов без Alt.
  */
 {
           "damageText": {                     // всплывающий урон
-            "visible": true,                  //   false - не отображать
+            "enabled": true,                  //   false - не отображать
             "x": 0,                           //   положение по оси X
             "y": -70,                         //   положение по оси Y
             "alpha": 100,                     //   прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
@@ -31,7 +31,7 @@
   },
   "ally": {
           "healthBar": {                      // индикатор здоровья
-            "visible": false,                  //   false - не отображать
+            "enabled": false,                  //   false - не отображать
             "x": -31,                         //   положение по оси X
             "y": -37,                         //   положение по оси Y
             "alpha": 100,                     //   прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
@@ -54,15 +54,15 @@
             }
           },
           "vehicleIcon": {                    // иконка типа танка (тт/ст/лт/пт/арта)
-            "visible": false,                  //   false - не отображать
+            "enabled": false,                  //   false - не отображать
             "showSpeaker": false,             //   true - Показывать спикер даже если visible=false
             "x": 0,                           //   положение по оси X
             "y": -16,                         //   положение по оси Y
             "alpha": 100,                     //   прозрачность
             "color": null,                    //   цвет (в данный момент не используется)
-            "maxScale": 130,                  //   максимальный масштаб (~1.3 от базы)
-            "scaleX": 0,                      //   смещение по оси X (?)
-            "scaleY": 16,                     //   смещение по оси Y (?)
+            "maxScale": 130,
+            "offsetX": 0,
+            "offsetY": 16,
             "shadow": {                       //   параметры тени
               "alpha": 100,                   //     прозрачность
               "color": "0x000000",            //     цвет
@@ -73,15 +73,15 @@
             }
           },
           "contourIcon": {
-            "visible": true,
+            "enabled": false,
             "x": 6,
             "y": -65,
             "alpha": 100,
             "color": "0x6FA86F",
-            "amount": 44
+            "amount": 0
           },
           "clanIcon": {                       // Иконка игрока/клана
-            "visible": false,                 //   false - не отображать
+            "enabled": false,                 //   false - не отображать
             "x": 0,                           //   положение по оси X
             "y": -67,                         //   положение по оси Y
             "w": 16,                          //   ширина
@@ -89,13 +89,13 @@
             "alpha": 100                      //   прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
           },
           "actionMarker": {                   // маркеры "Нужна помощь" и "Атакую"
-            "visible": true,                  //   false - не отображать
+            "enabled": true,                  //   false - не отображать
             "x": 0,                           //   положение по оси X
             "y": -100,                         //   положение по оси Y
             "alpha": 100                      //   прозрачность
           },
           "levelIcon": {                      // уровень танка
-            "visible": false,                 //   false - не отображать
+            "enabled": false,                 //   false - не отображать
             "x": 0,                           //   положение по оси X
             "y": -21,                         //   положение по оси Y
             "alpha": 100                      //   прозрачность
@@ -121,12 +121,12 @@
   "enemy": {
             "$ref": { "path": "ally" },
           "contourIcon": {
-            "visible": true,
+            "enabled": false,
             "x": 6,
             "y": -65,
             "alpha": 100,
             "color": "0xC06060",
-            "amount": 44
+            "amount": 0
           },
           "damageText": {
             "$ref": {"path":"damageText"},

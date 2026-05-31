@@ -8,7 +8,9 @@
 ; В дистрибутиве разработчика .mtmod лежат в mods\payload\ (без номера патча в пути).
 ; Сборка: build_installer_mirtanks.cmd (не трогает wormuZZ_ModPack_v*_Installer.exe для WoT).
 
-#define ModPackVersion "2.1.0"
+#define ModPackVersion "2.1.4"
+#define ModpackDownloadPage "https://wormuzz-modpack.org/"
+#define RemoteModpackSemverURL "https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest"
 
 [Setup]
 AppId={{E5A3D1C2-6F4B-7E8D-9A0B-1C2D3E4F5A6B}
@@ -35,9 +37,9 @@ WizardSmallImageFile=branding\wizard_small.png
 SetupIconFile=branding\modpack.ico
 ShowLanguageDialog=no
 
-VersionInfoVersion=2.1.0.0
+VersionInfoVersion=2.1.4.0
 VersionInfoProductName=wormuZZ's ModPack (Мир танков)
-VersionInfoProductVersion=2.1.0.0
+VersionInfoProductVersion=2.1.4.0
 UninstallDisplayName=wormuZZ's ModPack (Мир танков) {#ModPackVersion}
 UninstallDisplayIcon={app}\Tanki.exe
 UninstallFilesDir={app}\modpack_uninstall
@@ -65,7 +67,13 @@ Source: "mir_tanki_mods\Рандомный танк\mods\payload\*"; DestDir: "{
 ; ── XVM МТ: полный com.modxvm.xvm_*.mtmod (сборка Lesta) — из payload; в игру → mods\<версия из клиента> ──
 Source: "mir_tanki_mods\xvm\lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
 ; ── XVM res_mods (конфиги, py_macro, shared_resources, l10n) — только дерево lesta ──
-Source: "mir_tanki_mods\xvm\lesta\res_mods\*"; DestDir: "{app}\res_mods"; Excludes: "xvm.xc.sample"; Components: xvm; Flags: recursesubdirs ignoreversion
+Source: "mir_tanki_mods\xvm\lesta\res_mods\*"; DestDir: "{app}\res_mods"; Excludes: "xvm.xc.sample;__pycache__;*.pyc"; Components: xvm; Flags: recursesubdirs ignoreversion
+; Явная копия updater'а (рекурсия может не подхватить файл в .exe при отсутствии на диске у компилятора).
+Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
+Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
+Source: "Прицел Леста\reticle_preset_lesta.xml"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
+Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
+Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 ; xvm.xc — из sample, только если у пользователя ещё нет своего
 Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\xvm.xc.sample"; DestDir: "{app}\res_mods\configs\xvm"; DestName: "xvm.xc"; Components: xvm; Flags: onlyifdoesntexist
 ; ── Винтик: .mtmod Lesta из mir_tanki_mods + тот же smartRepair.json, что у WoT WG (общая папка Wintik\) ──
@@ -84,6 +92,12 @@ Source: "boot_xvm.xc"; DestDir: "{app}\res_mods\configs\xvm"; DestName: "xvm.xc"
 ; ── Тащометр ──
 Source: "mir_tanki_mods\Тащометр\wormuzz_tach.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: "xvm\tachometer"; Flags: ignoreversion
 Source: "mir_tanki_mods\Тащометр\battleLabels.xc"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: "xvm\tachometer"; Flags: ignoreversion
+; Утилита проверки обновления (как у WG — тот же сайт загрузки)
+Source: "ModPackUpdateChecker\wormuZZ_check_update.cmd"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
+Source: "ModPackUpdateChecker\wormuZZ_check_update.ps1"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
+
+[Icons]
+Name: "{userprograms}\wormuZZ ModPack (Мир танков)\Проверка обновления модпака"; Filename: "{app}\modpack_tools\update_check\wormuZZ_check_update.cmd"; WorkingDir: "{app}\modpack_tools\update_check"; Comment: "Сравнивает semver с Raw GitHub; если новее — открывает wormuzz-modpack.org для скачивания."
 
 [UninstallDelete]
 ; Все наши .mtmod лежат в одной папке mods\<версия> (из маркера)
@@ -572,6 +586,22 @@ begin
   Result := GetModsDirCore(True);
 end;
 
+procedure SaveModpackUpdateCheckerArtifacts;
+var
+  Dir, IniTxt: String;
+begin
+  Dir := AddBackslash(ExpandConstant('{app}')) + 'modpack_tools\update_check';
+  if not ForceDirectories(Dir) then
+    RaiseException('Не удалось создать каталог утилиты обновления: ' + Dir);
+  SaveStringToFile(AddBackslash(Dir) + 'wormuzz_installed_pack_semver.txt',
+    Trim(ExpandConstant('{#ModPackVersion}')) + #13#10, False);
+  IniTxt :=
+    '[URLs]' + #13#10 +
+    'RemoteSemverURL=' + Trim(ExpandConstant('{#RemoteModpackSemverURL}')) + #13#10 +
+    'DownloadPageURL=' + Trim(ExpandConstant('{#ModpackDownloadPage}')) + #13#10;
+  SaveStringToFile(AddBackslash(Dir) + 'wormuzz_update_urls.ini', IniTxt, False);
+end;
+
 procedure SaveInstalledModsVersionMarker;
 var
   P: String;
@@ -705,10 +735,32 @@ begin
   CleanupKnownArtifacts;
 end;
 
+procedure ApplyReticlePresetIfNaked;
+var
+  Cmd, Args: String;
+  Code: Integer;
+begin
+  if not IsComponentSelected('xvm') then
+    Exit;
+  Cmd := ExpandConstant('{app}\modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd');
+  if not FileExists(Cmd) then
+    Exit;
+  Args := 'Lesta Install';
+  if Exec(Cmd, Args, ExpandConstant('{app}\modpack_tools\reticle_preset'),
+    SW_HIDE, ewWaitUntilTerminated, Code) then
+    { ignore exit code — prefs may be missing or already customized }
+  else
+    { silent }
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
+  begin
     SaveInstalledModsVersionMarker;
+    SaveModpackUpdateCheckerArtifacts;
+    ApplyReticlePresetIfNaked;
+  end;
 
   if CurStep <> ssInstall then
     Exit;

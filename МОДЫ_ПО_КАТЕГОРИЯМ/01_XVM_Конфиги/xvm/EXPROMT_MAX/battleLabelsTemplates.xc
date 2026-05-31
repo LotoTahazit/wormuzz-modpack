@@ -19,9 +19,9 @@
       "layer": "top",
       "screenHAlign": "left",
       "screenVAlign": "top",
-      "textFormat": { "color": "0xE8E4DC", "size": 14 },
-      "format": "{{py:xvm.totalDamage=0?<font face='Tahoma' size='13' color='#AAAAAA'>Пробитий: <font color='#FF6666'>0</font>  x <font color='#55EE99'>0</font>  Последн.: 0</font>|<font face='Tahoma' size='13'>Пробитий: <font color='#FF5555'>#{{py:xvm.numberHitsDealt}}</font>  x <font color='#55EE99'><b>{{py:xvm.totalDamage}}</b></font>  Последн.: <font color='#FFBB66'><b>{{py:xvm.dmg}}</b></font></font>}}",
-      "shadow": { "distance": 1, "angle": 90, "alpha": 70, "blur": 3, "strength": 1.2 }
+      "textFormat": { "color": "0xE8E4DC", "size": 13 },
+      "format": "{{py:xvm.totalDamage=0?<font face='Tahoma' size='13' color='#E8E4DC'>Проб:<font color='#FFFFFF'>0</font> x <font color='#FFFFFF'>0</font> Посл:<font color='#FFFFFF'>0</font></font>|<font face='Tahoma' size='13' color='#E8E4DC'>Проб:<font color='#FF5555'><b>#{{py:xvm.numberHitsDealt}}</b></font> x <font color='{{py:xvm.totalDamageColor}}'><b>{{py:xvm.totalDamage}}</b></font> Посл:<font color='{{py:xvm.dmgKindColor}}'><b>{{py:xvm.dmg}}</b></font></font>}}",
+      "shadow": { "distance": 1, "angle": 90, "color": "0x000000", "alpha": 92, "blur": 5, "strength": 2.2 }
     },
     // Нанесённый: только format={{py:xvm.hitLog.log}}; строки в hitLog.xc. Не отключать — иначе лог не рисуется.
     "hitLogBody": {
@@ -29,12 +29,13 @@
       "updateEvent": "PY(ON_HIT_LOG), ON_PANEL_MODE_CHANGED",
       "x": "{{pp.mode=0?{{battletype-key=epic_battle?100|{{py:sum({{pp.widthLeft}}, 110)}}}}|{{py:sum({{pp.widthLeft}}, 110)}}}}",
       "y": 154,
-      "width": 620,
+      "width": 480,
       "height": 300,
       "layer": "top",
       "screenHAlign": "left",
       "screenVAlign": "top",
-      "textFormat": { "color": "0xE8E4DC", "size": 14 },
+      "textFormat": { "color": "0xE8E4DC", "size": 13 },
+      "shadow": { "distance": 1, "angle": 90, "color": "0x000000", "alpha": 92, "blur": 5, "strength": 2.2 },
       "format": "{{py:xvm.hitLog.log}}",
       "mouseEvents": {
         "mouseDown": "hitLog_mouseDown",
@@ -57,10 +58,11 @@
       "updateEvent": "PY(ON_TOTAL_EFFICIENCY), ON_PANEL_MODE_CHANGED",
       "x": "{{pp.mode=0?{{battletype-key=epic_battle?240|5}}|{{py:sum({{pp.widthLeft}},96)}}}}",
       "y": "{{pp.mode=0?{{battletype-key=epic_battle?55|65}}|48}}",
-      "width": "{{py:xvm.isStuns?420|320}}",
+      "width": "{{py:xvm.isStuns?390|300}}",
       "height": 24,
-      "textFormat": { "size": 16 },
-      "format": "<textformat tabstops='[65,130,196,261,326]' leading='-2'><img src='xvm://res/icons/Efficiency/damage.png' vspace='-2'> <font color='{{py:xvm.totalDamage>0?{{py:xvm.totalDamageColor}}}}'>{{py:xvm.totalDamage}}</font><tab><img src='xvm://res/icons/Efficiency/assist.png' vspace='-2'> {{py:xvm.totalAssist}}<tab><img src='xvm://res/icons/Efficiency/reflect.png' vspace='-2'> {{py:xvm.totalBlocked}}<tab><img src='xvm://res/icons/Efficiency/discover.png' vspace='-2'> {{py:xvm.detection}}<tab><img src='xvm://res/icons/Efficiency/stun.png' vspace='-2'> {{py:xvm.totalStun}}<tab><font size='16' color='{{c:wn8}}'>{{wn8}}</font></textformat>"
+      "textFormat": { "size": 15, "bold": true },
+      "shadow": { "distance": 1, "angle": 90, "color": "0x000000", "alpha": 92, "blur": 5, "strength": 2.2 },
+      "format": "<textformat tabstops='[50,98,146,194,242]' leading='-3'><img src='xvm://res/icons/Efficiency/damage.png' vspace='-2'> <font color='{{py:xvm.totalDamageColor}}'><b>{{py:xvm.totalDamage}}</b></font><tab><img src='xvm://res/icons/Efficiency/assist.png' vspace='-2'> <font color='{{py:xvm.totalAssistColor}}'><b>{{py:xvm.totalAssist}}</b></font><tab><img src='xvm://res/icons/Efficiency/reflect.png' vspace='-2'> <font color='{{py:xvm.totalBlockedColor}}'><b>{{py:xvm.totalBlocked}}</b></font><tab><img src='xvm://res/icons/Efficiency/discover.png' vspace='-2'> <font color='{{py:xvm.detectionColor}}'><b>{{py:xvm.detection}}</b></font><tab><img src='xvm://res/icons/Efficiency/stun.png' vspace='-2'> <font color='{{py:xvm.totalStunColor}}'><b>{{py:xvm.totalStun}}</b></font><tab><font size='15' color='{{c:wn8}}'><b>{{wn8}}</b></font></textformat>"
     },
     // Total hp indicator.
     // Индикатор общего HP команд.

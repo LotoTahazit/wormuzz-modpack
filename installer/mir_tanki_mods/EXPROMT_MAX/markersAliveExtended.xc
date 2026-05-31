@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Options for alive with Alt markers.
  * Настройки маркеров для живых с Alt.
  */
@@ -9,7 +9,7 @@
         // Текстовое поле ника
             {
               "name": "Ник",             // название текстового поля, ни на что не влияет
-              "visible": true,                // false - не отображать
+              "enabled": true,                // false - не отображать
               "x": 0,                         // положение по оси X
               "y": "{{xvm-stat?-55|-37}}",                       // положение по оси Y
               "alpha": 100,                   // прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
@@ -34,7 +34,7 @@
         // Текстовое поле общей инфы
             {
               "name": "Инфа общая",             // название текстового поля, ни на что не влияет
-              "visible": true,                // false - не отображать
+              "enabled": true,                // false - не отображать
               "x": 0,                         // положение по оси X
               "y": -36,                       // положение по оси Y
               "alpha": 100,                   // прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
@@ -59,7 +59,7 @@
             // Текстовое поле инфы по танку
             {
               "name": "Инфа по танку",             // название текстового поля, ни на что не влияет
-              "visible": true,                // false - не отображать
+              "enabled": true,                // false - не отображать
               "x": 0,                         // положение по оси X
               "y":-5,                       // положение по оси Y
               "alpha": 100,                   // прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
@@ -84,7 +84,7 @@
         ]
  },
   "damageText": {                     // всплывающий урон — off: дубль с hit/damage log
-            "visible": false,                  //   false - не отображать
+            "enabled": false,                  //   false - не отображать
             "x": 0,                           //   положение по оси X
             "y": -70,                         //   положение по оси Y
             "alpha": 100,                     //   прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
@@ -109,58 +109,58 @@
             "damageMessage":"-{{dmg}}"      //   текст при уроне (см. описание макросов в readme-ru.txt)
   },
   "ally": {
-          "healthBar": {                      // индикатор здоровья
-            "visible": true,                  //   false - не отображать
-            "x": -41,                         //   положение по оси X
-            "y": -29,                         //   положение по оси Y
-            "alpha": 100,                     //   прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
-            "color": null,                    //   цвет основной (допускается использование динамического цвета, см. readme-ru.txt)
-            "lcolor": null,                   //   цвет дополнительный (для градиента)
-            "width": 120,                      //   ширина полосы здоровья
-            "height": 10,                     //   высота полосы здоровья
-            "border": {                       //   параметры подложки и рамки
-              "alpha": 80,                    //     прозрачность
-              "color": "0x000000",            //     цвет
-              "size": 1                       //     размер рамки
-            },
-            "fill": {                         //   параметры оставшегося здоровья
-              "alpha": 90                     //     прозрачность
-            },                                //
-            "damage": {                       //   параметры анимации отнимаемого здоровья
-              "alpha": 80,                    //     прозрачность
-              "color": "0xFFFFFF",                  //     цвет
-              "fade": 1                       //     время затухания в секундах
+          "vehicleIcon": {                    // иконка типа танка (тт/ст/лт/пт/арта)
+            "enabled": false,
+            "showSpeaker": false,
+            "x": 0,
+            "y": -16,
+            "alpha": 100,
+            "color": null,
+            "maxScale": 130,
+            "offsetX": 0,
+            "offsetY": 16,
+            "shadow": {
+              "alpha": 100,
+              "color": "0x000000",
+              "angle": 45,
+              "strength": 120,
+              "distance": 0,
+              "size": 1
             }
           },
-          "vehicleIcon": {                    // иконка типа танка (тт/ст/лт/пт/арта)
-            "visible": false,                  //   false - не отображать
-            "showSpeaker": false,             //   true - Показывать спикер даже если visible=false
-            "x": 0,                           //   положение по оси X
-            "y": -16,                         //   положение по оси Y
-            "alpha": 100,                     //   прозрачность
-            "color": null,                    //   цвет (в данный момент не используется)
-            "maxScale": 130,                  //   максимальный масштаб (~1.3 от базы)
-            "scaleX": 0,                      //   смещение по оси X (?)
-            "scaleY": 16,                     //   смещение по оси Y (?)
-            "shadow": {                       //   параметры тени
-              "alpha": 100,                   //     прозрачность
-              "color": "0x000000",            //     цвет
-              "angle": 45,                    //     угол смещения
-              "strength": 120,                //     интенсивность
-              "distance": 0,                  //     дистанция смещение
-              "size": 1                       //     размер
+          "healthBar": {
+            "enabled": true,
+            "x": -41,
+            "y": -29,
+            "alpha": 100,
+            "color": "{{c:hp-ratio}}",
+            "lcolor": "{{c:hp-ratio}}",
+            "width": 120,
+            "height": 10,
+            "border": {
+              "alpha": 80,
+              "color": "0x000000",
+              "size": 1
+            },
+            "fill": {
+              "alpha": 90
+            },
+            "damage": {
+              "alpha": 80,
+              "color": "0xFFFFFF",
+              "fade": 1
             }
           },
           "contourIcon": {
-            "visible": true,
+            "enabled": false,
             "x": 6,
             "y": -65,
             "alpha": 100,
             "color": "0x6FA86F",
-            "amount": 52
+            "amount": 0
           },
           "clanIcon": {                       // Иконка игрока/клана
-            "visible": false,                 //   false - не отображать
+            "enabled": false,                 //   false - не отображать
             "x": 0,                           //   положение по оси X
             "y": -67,                         //   положение по оси Y
             "w": 16,                          //   ширина
@@ -168,13 +168,13 @@
             "alpha": 100                      //   прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
           },
           "actionMarker": {                   // маркеры "Нужна помощь" и "Атакую"
-            "visible": true,                  //   false - не отображать
+            "enabled": true,                  //   false - не отображать
             "x": 0,                           //   положение по оси X
             "y": -100,                         //   положение по оси Y
             "alpha": 100                      //   прозрачность
           },
           "levelIcon": {                      // уровень танка
-            "visible": false,                 //   false - не отображать
+            "enabled": false,                 //   false - не отображать
             "x": 0,                           //   положение по оси X
             "y": -21,                         //   положение по оси Y
             "alpha": 100                      //   прозрачность
@@ -188,6 +188,54 @@
           "damageTextSquadman": {
             "$ref": {"path":"damageText"}
           },
+          "vehicleDist": {
+            "enabled": false,
+            "x": 0,
+            "y": -66,
+            "alpha": 100,
+            "align": "center",
+            "textFormat": {
+              "font": "$FieldFont",
+              "size": 13,
+              "color": null,
+              "bold": false,
+              "italic": false
+            },
+            "shadow": {
+              "enabled": true,
+              "distance": 0,
+              "angle": 45,
+              "color": "0x000000",
+              "alpha": 100,
+              "blur": 6,
+              "strength": 2
+            }
+          },
+          "hoverMarker": {
+            "enabled": true,
+            "x": 0,
+            "y": -88,
+            "alpha": 100,
+            "glow": {
+              "enabled": true,
+              "x": 0,
+              "y": 85,
+              "alpha": 50
+            }
+          },
+          "vehicleStatusMarker": {
+            "enabled": true,
+            "x": 0,
+            "y": -92,
+            "alpha": 100
+          },
+          "damageIndicator": {
+            "enabled": true,
+            "showText": true,
+            "x": 53,
+            "y": -27,
+            "alpha": 100
+          },
           // Блок текстовых полей
   "textFields": 
             ${"def.textFields"}
@@ -195,12 +243,12 @@
   "enemy": {
             "$ref": { "path": "ally" },
           "contourIcon": {
-            "visible": true,
+            "enabled": false,
             "x": 6,
             "y": -65,
             "alpha": 100,
             "color": "0xC06060",
-            "amount": 52
+            "amount": 0
           }
         }
 }

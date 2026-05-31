@@ -5,7 +5,7 @@ alwaysApply: true
 
 # ModPack — эталон (фиксируем как основу)
 
-Актуальная линейка: **`#define ModPackVersion`** в `installer\installer.iss` (сейчас **2.1.0**). Имя инсталлятора: **`installer\Output\wormuZZ_ModPack_v<версия>_Installer.exe`** (World of Tanks / WG). Отдельно для клиента **«Мир танков» (Lesta)**: **`installer\installer_mirtanks.iss`**, сборка **`installer\build_installer_mirtanks.cmd`** → **`installer\Output\wormuZZ_ModPack_MirTanks_v<версия>_Installer.exe`** (свой **AppId**; автопуть только из реестра по `WorldOfTanks.exe` / `win64\…`, без угадывания имени папки на диске; без вопроса «похожа ли папка на клиент»).
+Актуальная линейка: **`#define ModPackVersion`** в `installer\installer.iss` (сейчас **2.1.2**). Имя инсталлятора: **`installer\Output\wormuZZ_ModPack_v<версия>_Installer.exe`** (World of Tanks / WG). Отдельно для клиента **«Мир танков» (Lesta)**: **`installer\installer_mirtanks.iss`**, сборка **`installer\build_installer_mirtanks.cmd`** → **`installer\Output\wormuZZ_ModPack_MirTanks_v<версия>_Installer.exe`** (свой **AppId**; автопуть только из реестра по `WorldOfTanks.exe` / `win64\…`, без угадывания имени папки на диске; без вопроса «похожа ли папка на клиент»).
 
 ## Staging `.wotmod` (единая логика)
 
@@ -48,7 +48,7 @@ alwaysApply: true
 
 ## Сборка
 
-После изменений модпака / установщика: **`installer\build_installer.cmd`**. См. **`.cursor\rules\rebuild-installer.mdc`**.
+После изменений модпака / установщика см. **`.cursor\rules\rebuild-installer.mdc`**: собирать **только** тот exe, артефакты которого реально поменялись (WG, Мир танков или оба — если общий слой затронули обе сборки).
 
 ## Состав и лицензии
 

@@ -10,16 +10,16 @@
 #define WotModFile "mod_random_vehicle_filtered.wotmod"
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
-;   2.0.x — линейка EXPROMT_MAX; 2.1.0, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.1.0"
+;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
+#define ModPackVersion "2.1.4"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве (везде mods\payload\).
 #define WotClientVersion "2.2.1.2"
 
 ; ── Автопроверка сборки модпака (утилита modpack_tools\update_check\) ──
-; Страница скачивания WGMods для пользователя
-#define WGModsDownloadPage "https://wgmods.net/7651/"
-; Raw semver: файл modpack_latest_version.txt в корне GitHub (короче чем installer/… )
-#define RemoteModpackSemverURL "https://raw.githubusercontent.com/wormus74/mod_pak_ot_expromt_max_dlya_world_of_tanks/main/modpack_latest_version.txt"
+; Страница скачивания (общая для WG и Лесты)
+#define ModpackDownloadPage "https://wormuzz-modpack.org/"
+; Последний релиз на GitHub (tag_name → semver); страница сборки см. ModpackDownloadPage
+#define RemoteModpackSemverURL "https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest"
 
 [Setup]
 AppId={{C4E2B8A1-3F0D-4A6E-9C12-1B2D3E4F5A6B}
@@ -31,6 +31,8 @@ AppContact=wormus74@gmail.com
 AppSupportURL=mailto:wormus74@gmail.com
 DefaultDirName={code:GetWoTPath|}
 DisableDirPage=no
+; По умолчанию DirExistsWarning=yes → лишний вопрос «папка уже существует» (у WoT установка всегда в уже существующий клиент).
+DirExistsWarning=no
 DisableProgramGroupPage=yes
 OutputBaseFilename=wormuZZ_ModPack_v{#ModPackVersion}_Installer
 OutputDir=Output
@@ -47,9 +49,9 @@ ShowLanguageDialog=no
 
 ; Версия в свойствах setup.exe (четырёхзначная для Windows) и в «Программы и компоненты».
 ; четырёхзначная строка для PE VERSIONINFO (нельзя оставить «2.0» одной строкой)
-VersionInfoVersion=2.1.0.0
+VersionInfoVersion=2.1.4.0
 VersionInfoProductName=wormuZZ's ModPack
-VersionInfoProductVersion=2.1.0.0
+VersionInfoProductVersion=2.1.4.0
 UninstallDisplayName=wormuZZ's ModPack {#ModPackVersion}
 UninstallDisplayIcon={app}\WorldOfTanks.exe
 UninstallFilesDir={app}\modpack_uninstall
@@ -77,7 +79,13 @@ Source: "{#WotModFile}"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; F
 ; EXPROMT_MAX целиком (вкл. hitLog/damageLog) — иначе @xvm.xc не собирается и XVM падает в default
 Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: recursesubdirs ignoreversion
 ; Движок XVM: ресурсы, py_macro, default; в комплекте configs\xvm\xvm.xc → EXPROMT_MAX
-Source: "xvm\res_mods\*"; DestDir: "{app}\res_mods"; Components: xvm; Flags: recursesubdirs ignoreversion; Excludes: "wormuzz_tach.py"
+Source: "xvm\res_mods\*"; DestDir: "{app}\res_mods"; Components: xvm; Flags: recursesubdirs ignoreversion; Excludes: "wormuzz_tach.py;__pycache__;*.pyc"
+; Явно: при компиляции без этого файла на диске рекурсия молча не включит скрипт в .exe (чистый clone / CI).
+Source: "xvm\res_mods\configs\xvm\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
+Source: "xvm\res_mods\configs\xvm\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
+Source: "Прицел\reticle_preset_wg.xml"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
+Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
+Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 ; XVM .wotmod + зависимости: репо xvm\mods\payload\ → в игру mods\<версия из version.xml>
 Source: "xvm\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "Тащометр\wormuzz_tach.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
@@ -99,7 +107,7 @@ Source: "ModPackUpdateChecker\wormuZZ_check_update.cmd"; DestDir: "{app}\modpack
 Source: "ModPackUpdateChecker\wormuZZ_check_update.ps1"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\wormuZZ ModPack\Проверка обновления модпака"; Filename: "{app}\modpack_tools\update_check\wormuZZ_check_update.cmd"; WorkingDir: "{app}\modpack_tools\update_check"; Comment: "Сравнивает версию сборки со строкой в GitHub и при наличии новее предлагает WGMods."
+Name: "{userprograms}\wormuZZ ModPack\Проверка обновления модпака"; Filename: "{app}\modpack_tools\update_check\wormuZZ_check_update.cmd"; WorkingDir: "{app}\modpack_tools\update_check"; Comment: "Сравнивает semver с Raw GitHub; если новее — открывает wormuzz-modpack.org для скачивания."
 
 [UninstallDelete]
 Type: files; Name: "{code:GetModsDirForUninstall}\mod_random_vehicle_filtered.wotmod"
@@ -480,7 +488,7 @@ begin
   IniTxt :=
     '[URLs]' + #13#10 +
     'RemoteSemverURL=' + Trim(ExpandConstant('{#RemoteModpackSemverURL}')) + #13#10 +
-    'DownloadPageURL=' + Trim(ExpandConstant('{#WGModsDownloadPage}')) + #13#10;
+    'DownloadPageURL=' + Trim(ExpandConstant('{#ModpackDownloadPage}')) + #13#10;
   SaveStringToFile(AddBackslash(Dir) + 'wormuzz_update_urls.ini', IniTxt, False);
 end;
 
@@ -576,10 +584,67 @@ begin
     ewWaitUntilTerminated, C);
 end;
 
+{ Удаление net.openwg.common_2.0.* без шаблонов FindFirst (надёжнее чем * в маске на части кластеров/путей). }
+procedure DeleteLegacyOpenwg20FilesInDir(const AbsDir: String);
+var
+  F: TFindRec;
+  Pat, FullPath: String;
+begin
+  if not DirExists(AbsDir) then
+    Exit;
+  Pat := AbsDir + '\*';
+  if not FindFirst(Pat, F) then
+    Exit;
+  try
+    repeat
+      if (F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+        Continue;
+      if Pos('common_2.0.', F.Name) > 0 then
+      begin
+        FullPath := AbsDir + '\' + F.Name;
+        if FileExists(FullPath) then
+          DeleteFile(FullPath);
+      end;
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+end;
+
+{ net.openwg.common_2.0.* оставляет дубль с 2.1.x при несовпадении Cleanup по одной версии (version.xml ≠ фактические mods\*). Удалить во всех mods\<патч>\net.openwg\. }
+procedure DeleteOpenWgLegacyCommonAllModsVersions;
+var
+  ModRoot, Pat, RelNw: String;
+  AbsNw: String;
+  F: TFindRec;
+begin
+  ModRoot := AddBackslash(ExpandConstant('{app}\mods'));
+  if not DirExists(ModRoot) then
+    Exit;
+  Pat := ModRoot + '*';
+  if not FindFirst(Pat, F) then
+    Exit;
+  try
+    repeat
+      if ((F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and
+         (F.Name <> '.') and (F.Name <> '..') and
+         IsVersionDirName(F.Name) then
+      begin
+        RelNw := 'mods\' + F.Name + '\net.openwg';
+        AbsNw := AddBackslash(ExpandConstant('{app}')) + RelNw;
+        DeleteLegacyOpenwg20FilesInDir(AbsNw);
+      end;
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+end;
+
 procedure CleanupKnownArtifacts;
 var
   ModsRel, ResModsRel: String;
 begin
+  DeleteOpenWgLegacyCommonAllModsVersions;
   ModsRel := 'mods\' + GetResolvedModsVersion;
   DeleteMaskInRel(ModsRel, 'mod_random_vehicle*.wotmod');
   DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.wotmod');
@@ -590,6 +655,7 @@ begin
   DeleteMaskInRel(ModsRel, 'izeberg.spotted*.wotmod');
   DeleteMaskInRel(ModsRel, 'me.poliroid.modslistapi_*.wotmod');
   DeleteMaskInRel(ModsRel, 'net.openwg.gameface_*.wotmod');
+  DeleteLegacyOpenwg20FilesInDir(AddBackslash(ExpandConstant('{app}')) + ModsRel + '\net.openwg');
   DeleteMaskInRel(ModsRel, 'armor.modsFW_*.wotmod');
   DeleteMaskInRel(ModsRel, 'armor.multiLogin*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.loginMemory*.wotmod');
@@ -661,12 +727,32 @@ begin
   CleanupKnownArtifacts;
 end;
 
+procedure ApplyReticlePresetIfNaked;
+var
+  Cmd, Args: String;
+  Code: Integer;
+begin
+  if not IsComponentSelected('xvm') then
+    Exit;
+  Cmd := ExpandConstant('{app}\modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd');
+  if not FileExists(Cmd) then
+    Exit;
+  Args := 'WG Install';
+  if Exec(Cmd, Args, ExpandConstant('{app}\modpack_tools\reticle_preset'),
+    SW_HIDE, ewWaitUntilTerminated, Code) then
+    { ignore }
+  else
+    { silent }
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
     SaveInstalledModsVersionMarker;
     SaveModpackUpdateCheckerArtifacts;
+    ApplyReticlePresetIfNaked;
+    DeleteOpenWgLegacyCommonAllModsVersions;
   end;
 
   if CurStep <> ssInstall then

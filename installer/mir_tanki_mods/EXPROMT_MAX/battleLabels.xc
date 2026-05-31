@@ -1,4 +1,4 @@
-﻿/**
+/**
  * List of battle interface labels.
  * Список текстовых полей боевого интерфейса.
  * Масштаб шрифта/HP в бою: playersPanel.xc, markers*.xc (не этот файл — здесь только ссылки на шаблоны).
@@ -12,6 +12,7 @@
     // * кастомные поля можно отдельно отключать и включать с помощью "enabled" в их настройках.
     // * поддерживается расширенный формат, см. extra-field_ru.txt
     "formats": [
+      ${"battleLabelsTemplates.xc":"def.attachHpStripe"},
       ${"battleLabelsTemplates.xc":"def.hitLogBackground"},
       ${"battleLabelsTemplates.xc":"def.hitLogBody"},
       ${"battleLabelsTemplates.xc":"def.hitLogHeader"},

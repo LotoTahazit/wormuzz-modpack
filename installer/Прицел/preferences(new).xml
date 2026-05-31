@@ -1,0 +1,897 @@
+<root>
+	<graphicsPreferences>
+		<graphicsSettingsVersion> 5 </graphicsSettingsVersion>
+		<graphicsSettingsVersionMinor> 0 </graphicsSettingsVersionMinor>
+		<graphicsSettingsVersionMaintainance> 3 </graphicsSettingsVersionMaintainance>
+		<graphicsSettingsStatus> 0 </graphicsSettingsStatus>
+		<detector>
+			<reason> client version change </reason>
+			<deviceName> NVIDIA GeForce RTX 5050 </deviceName>
+			<clientVersion> 2.2.1 </clientVersion>
+			<gpuMemory> 7911 </gpuMemory>
+			<gpuShared> 16342 </gpuShared>
+			<gpuScore> 9472 </gpuScore>
+			<cpuScore> 186853 </cpuScore>
+			<cpuCores> 6 </cpuCores>
+			<ram> 32684 </ram>
+			<virtualMemory> 134217727 </virtualMemory>
+			<graphicsPresetName> ULTRA </graphicsPresetName>
+		</detector>
+		<deviceGUID> 497D9F4B.A76A4669.D59C912D.EE3C42EE </deviceGUID>
+		<deviceGUIDGraphicsAPI> D3D11 </deviceGUIDGraphicsAPI>
+		<deviceGUIDAdapterOutput> 0 </deviceGUIDAdapterOutput>
+		<deviceChanges> 0 </deviceChanges>
+		<currentPreset> CUSTOM </currentPreset>
+		<entry>
+			<label> COLOR_GRADING_TECHNIQUE </label>
+			<activeOption> 3 </activeOption>
+		</entry>
+		<entry>
+			<label> CUSTOM_AA_MODE </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> DECOR_LEVEL </label>
+			<activeOption> 5 </activeOption>
+		</entry>
+		<entry>
+			<label> DRR_AUTOSCALER_ENABLED </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> EFFECTS_QUALITY </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> FAR_PLANE </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> FLORA_QUALITY </label>
+			<activeOption> 2 </activeOption>
+		</entry>
+		<entry>
+			<label> HAVOK_ENABLED </label>
+			<activeOption> 1 </activeOption>
+		</entry>
+		<entry>
+			<label> HAVOK_QUALITY </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> LIGHTING_QUALITY </label>
+			<activeOption> 3 </activeOption>
+		</entry>
+		<entry>
+			<label> MOTION_BLUR_QUALITY </label>
+			<activeOption> 3 </activeOption>
+		</entry>
+		<entry>
+			<label> MSAA_QUALITY </label>
+			<activeOption> 3 </activeOption>
+		</entry>
+		<entry>
+			<label> OBJECT_LOD </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> POST_PROCESSING_QUALITY </label>
+			<activeOption> 3 </activeOption>
+		</entry>
+		<entry>
+			<label> RENDER_PIPELINE_QUALITY </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> SEMITRANSPARENT_LEAVES_ENABLED </label>
+			<activeOption> 1 </activeOption>
+		</entry>
+		<entry>
+			<label> SHADER_DEBUG </label>
+			<activeOption> 1 </activeOption>
+		</entry>
+		<entry>
+			<label> SHADOWS_QUALITY </label>
+			<activeOption> 1 </activeOption>
+		</entry>
+		<entry>
+			<label> SNIPER_MODE_EFFECTS_QUALITY </label>
+			<activeOption> 3 </activeOption>
+		</entry>
+		<entry>
+			<label> SNIPER_MODE_GRASS_ENABLED </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> SNIPER_MODE_SWINGING_ENABLED </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> SNIPER_MODE_TERRAIN_TESSELLATION_ENABLED </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> SPEEDTREE_QUALITY </label>
+			<activeOption> 1 </activeOption>
+		</entry>
+		<entry>
+			<label> TERRAIN_QUALITY </label>
+			<activeOption> 2 </activeOption>
+		</entry>
+		<entry>
+			<label> TERRAIN_TESSELLATION_ENABLED </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> TEXTURE_QUALITY </label>
+			<activeOption> 1 </activeOption>
+		</entry>
+		<entry>
+			<label> TRACK_PHYSICS_QUALITY </label>
+			<activeOption> 3 </activeOption>
+		</entry>
+		<entry>
+			<label> VEHICLE_DUST_ENABLED </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> VEHICLE_TRACES_ENABLED </label>
+			<activeOption> 0 </activeOption>
+		</entry>
+		<entry>
+			<label> WATER_QUALITY </label>
+			<activeOption> 3 </activeOption>
+		</entry>
+		<ParticlSystemNoRenderGroup> 65535 </ParticlSystemNoRenderGroup>
+		<distributionLevel> 2 </distributionLevel>
+		<colorGradingStrength> 1.000000 </colorGradingStrength>
+		<brightnessDeferred> 0.500000 </brightnessDeferred>
+		<contrastDeferred> 0.500000 </contrastDeferred>
+		<saturationDeferred> 1.000000 </saturationDeferred>
+	</graphicsPreferences>
+	<devicePreferences>
+		<windowMode> 1 </windowMode>
+		<windowedMonitorIndex> 0 </windowedMonitorIndex>
+		<windowedWidth> 1920 </windowedWidth>
+		<windowedHeight> 1080 </windowedHeight>
+		<positionX> 81 </positionX>
+		<positionY> 0 </positionY>
+		<isWindowMaximized> true </isWindowMaximized>
+		<borderlessBehaviour> 0 </borderlessBehaviour>
+		<borderlessPositionX> 0 </borderlessPositionX>
+		<borderlessPositionY> 0 </borderlessPositionY>
+		<borderlessWidth> 0 </borderlessWidth>
+		<borderlessHeight> 0 </borderlessHeight>
+		<borderlessMonitorIndex> 0 </borderlessMonitorIndex>
+		<toggleBorderless> false </toggleBorderless>
+		<fullscreenMonitorIndex> 0 </fullscreenMonitorIndex>
+		<fullscreenWidth> 1920 </fullscreenWidth>
+		<fullscreenHeight> 1080 </fullscreenHeight>
+		<fullscreenRefresh> 60 </fullscreenRefresh>
+		<waitVSync> false </waitVSync>
+		<tripleBuffering> false </tripleBuffering>
+		<aspectRatio> 1.777778 </aspectRatio>
+		<aspectRatio_override> -1.000000 </aspectRatio_override>
+		<gammaDeferred> 0.620000 </gammaDeferred>
+		<gammaForward> 0.500000 </gammaForward>
+		<drrScale> 1.000000 </drrScale>
+		<useAlternateFrameTimer> false </useAlternateFrameTimer>
+		<textureQualityMemoryBlock> 3000 </textureQualityMemoryBlock>
+	</devicePreferences>
+	<scriptsPreferences>
+		<introVideoVersion> 2.2.1 </introVideoVersion>
+		<gameLoading>
+			<client.loading.progress> 82.000000 </client.loading.progress>
+			<player.loading.progress> 1124.000000 </player.loading.progress>
+		</gameLoading>
+		<soundPrefs>
+			<masterVolume> 0.500000 </masterVolume>
+			<volume_micVivox> 0.400000 </volume_micVivox>
+			<volume_vehicles> 0.050000 </volume_vehicles>
+			<volume_music> 0.000000 </volume_music>
+			<volume_effects> 0.500000 </volume_effects>
+			<volume_ambient> 0.250000 </volume_ambient>
+			<volume_masterFadeVivox> 1.000000 </volume_masterFadeVivox>
+			<volume_gui> 0.500000 </volume_gui>
+			<volume_masterVivox> 0.700000 </volume_masterVivox>
+			<enable> 0 </enable>
+			<volume_music_hangar> 0.000000 </volume_music_hangar>
+			<volume_voice> 0.440000 </volume_voice>
+			<volume_ev_ambient> 0.800000 </volume_ev_ambient>
+			<volume_ev_effects> 0.800000 </volume_ev_effects>
+			<volume_ev_gui> 0.800000 </volume_ev_gui>
+			<volume_ev_music> 0.800000 </volume_ev_music>
+			<volume_ev_vehicles> 0.800000 </volume_ev_vehicles>
+			<volume_ev_voice> 0.800000 </volume_ev_voice>
+			<detectedSpeakerConfig> 2 </detectedSpeakerConfig>
+			<soundMode> default </soundMode>
+		</soundPrefs>
+		<replayPrefs>
+			<replayEnabled> STIKLg== </replayEnabled>
+			<sniperZoom> STAKLg== </sniperZoom>
+			<hullLockEnabled> STEKLg== </hullLockEnabled>
+			<preCommanderCam> STEKLg== </preCommanderCam>
+			<commanderCam> STEKLg== </commanderCam>
+			<showVehicleHPinPlayersPanel> STIKLg== </showVehicleHPinPlayersPanel>
+			<showVehicleHPinMinimap> STEKLg== </showVehicleHPinMinimap>
+			<hangarCamPeriod> STAKLg== </hangarCamPeriod>
+			<hangarCamParallaxEnabled> STAKLg== </hangarCamParallaxEnabled>
+			<useServerAim> STAKLg== </useServerAim>
+			<showDamageIcon> STEKLg== </showDamageIcon>
+			<minimapSize> RjQKLg== </minimapSize>
+			<mapsTrainingMinimapSize> STIKLg== </mapsTrainingMinimapSize>
+			<comp7PrebattleMinimapSize> SS0xCi4= </comp7PrebattleMinimapSize>
+			<minimapAlpha> STY1Ci4= </minimapAlpha>
+			<postmortemMode> STMKLg== </postmortemMode>
+			<showVehiclesCounter> STEKLg== </showVehiclesCounter>
+			<battleLoadingInfo> STAKLg== </battleLoadingInfo>
+			<battleLoadingRankedInfo> STEKLg== </battleLoadingRankedInfo>
+			<showMarksOnGun> STAxCi4= </showMarksOnGun>
+			<anonymizer> STAwCi4= </anonymizer>
+			<showVictimsDogTag> STAKLg== </showVictimsDogTag>
+			<showDogTagToKiller> STAKLg== </showDogTagToKiller>
+			<showKillersDogTag> STAKLg== </showKillersDogTag>
+			<showPersonalAnimatedDogTag> STEKLg== </showPersonalAnimatedDogTag>
+			<dynamicCamera> STAKLg== </dynamicCamera>
+			<increasedZoom> STEKLg== </increasedZoom>
+			<sniperModeByShift> STEKLg== </sniperModeByShift>
+			<enableSpeedometer> STEKLg== </enableSpeedometer>
+			<enableRepairTimer> STEKLg== </enableRepairTimer>
+			<enableBattleNotifier> STEKLg== </enableBattleNotifier>
+			<horStabilizationSnp> STEKLg== </horStabilizationSnp>
+			<enableOlFilter> STAKLg== </enableOlFilter>
+			<enableSpamFilter> STAKLg== </enableSpamFilter>
+			<datetimeIdx> STIKLg== </datetimeIdx>
+			<invitesFromFriendsOnly> STAKLg== </invitesFromFriendsOnly>
+			<receiveClanInvitesNotifications> STAKLg== </receiveClanInvitesNotifications>
+			<receiveFriendshipRequest> STEKLg== </receiveFriendshipRequest>
+			<receiveInvitesInBattle> STEKLg== </receiveInvitesInBattle>
+			<storeReceiverInBattle> STEKLg== </storeReceiverInBattle>
+			<disableBattleChat> STAKLg== </disableBattleChat>
+			<chatContactsListOnly> STEKLg== </chatContactsListOnly>
+			<ppShowLevels> STEKLg== </ppShowLevels>
+			<ppShowTypes> STAxCi4= </ppShowTypes>
+			<ppState> STQKLg== </ppState>
+			<epicppState> STUKLg== </epicppState>
+			<gameplayMask> STY1Ci4= </gameplayMask>
+			<gameplay_devMaps> STEKLg== </gameplay_devMaps>
+			<enableOpticalSnpEffect> STAKLg== </enableOpticalSnpEffect>
+			<showVectorOnMap> STEKLg== </showVectorOnMap>
+			<showSectorOnMap> STEKLg== </showSectorOnMap>
+			<showVehModelsOnMap> STIKLg== </showVehModelsOnMap>
+			<showArtyHitOnMap> STEKLg== </showArtyHitOnMap>
+			<minimapViewRange> STEKLg== </minimapViewRange>
+			<minimapMaxViewRange> STEKLg== </minimapMaxViewRange>
+			<minimapDrawRange> STEKLg== </minimapDrawRange>
+			<customizationDisplayType> STIKLg== </customizationDisplayType>
+			<carouselType> STEKLg== </carouselType>
+			<doubleCarouselType> STAKLg== </doubleCarouselType>
+			<vehicleCarouselStats> STAxCi4= </vehicleCarouselStats>
+			<displayPlatoonMembers> STEKLg== </displayPlatoonMembers>
+			<minimapAlphaEnabled> STAKLg== </minimapAlphaEnabled>
+			<minimapMinSpottingRange> STAKLg== </minimapMinSpottingRange>
+			<scrollSmoothing> STEKLg== </scrollSmoothing>
+			<isColorBlind> STAwCi4= </isColorBlind>
+			<soundDevice> STAKLg== </soundDevice>
+			<alternativeVoices> STAKLg== </alternativeVoices>
+			<mouseHorzInvert> STAKLg== </mouseHorzInvert>
+			<mouseVertInvert> STAKLg== </mouseVertInvert>
+			<backDraftInvert> STAKLg== </backDraftInvert>
+			<arcade> KGRwMQpTJ3JlbG9hZGVyVGltZXInCnAyCkwxMDBMCnNTJ2d1blRhZ1R5cGUnCnAzCkk2CnNTJ3pvb21JbmRpY2F0b3InCnA0CkkxMDAKc1MnZ3VuVGFnJwpwNQpJMTAwCnNTJ2NlbnRyYWxUYWdUeXBlJwpwNgpMMTBMCnNTJ2Nhc3NldHRlJwpwNwpJMTAwCnNTJ25ldFR5cGUnCnA4CkkwCnNTJ21peGluZycKcDkKSTEwMApzUydtaXhpbmdUeXBlJwpwMTAKTDNMCnNTJ3JlbG9hZGVyJwpwMTEKSTAKc1MnY2VudHJhbFRhZycKcDEyCkkxMDAKc1MnbmV0JwpwMTMKSTAKc1MnY29uZGl0aW9uJwpwMTQKSTAKcy4= </arcade>
+			<sniper> KGRwMQpTJ3JlbG9hZGVyVGltZXInCnAyCkwxMDBMCnNTJ2d1blRhZ1R5cGUnCnAzCkk2CnNTJ3pvb21JbmRpY2F0b3InCnA0CkkxMDAKc1MnZ3VuVGFnJwpwNQpJMTAwCnNTJ2NlbnRyYWxUYWdUeXBlJwpwNgpMMTBMCnNTJ2Nhc3NldHRlJwpwNwpJMTAwCnNTJ25ldFR5cGUnCnA4CkkwCnNTJ21peGluZycKcDkKSTEwMApzUydtaXhpbmdUeXBlJwpwMTAKTDNMCnNTJ3JlbG9hZGVyJwpwMTEKSTAKc1MnY2VudHJhbFRhZycKcDEyCkkxMDAKc1MnbmV0JwpwMTMKSTAKc1MnY29uZGl0aW9uJwpwMTQKSTAKcy4= </sniper>
+			<shotsResultIndicator> STEKLg== </shotsResultIndicator>
+			<spgScaleWidget> STAKLg== </spgScaleWidget>
+			<spgStrategicCamMode> STAKLg== </spgStrategicCamMode>
+			<autoChangeAimMode> STEKLg== </autoChangeAimMode>
+			<aimEntranceMode> STAKLg== </aimEntranceMode>
+			<contour> STAKLg== </contour>
+			<contourPenetrableZone> STIKLg== </contourPenetrableZone>
+			<contourImpenetrableZone> STEKLg== </contourImpenetrableZone>
+			<armorFlashlightEnabled> STAxCi4= </armorFlashlightEnabled>
+			<armorFlashlightColorSchema> STAKLg== </armorFlashlightColorSchema>
+			<armorFlashlightOpacity> STEKLg== </armorFlashlightOpacity>
+			<armorFlashlightFill> STAKLg== </armorFlashlightFill>
+			<armorFlashlightResolutionScaling> STAKLg== </armorFlashlightResolutionScaling>
+			<enemy> KGRwMQpTJ21hcmtlckJhc2VIcCcKcDIKSTEKc1MnbWFya2VyQmFzZVBsYXllck5hbWUnCnAzCkkxCnNTJ21hcmtlckJhc2VBaW1NYXJrZXIyRCcKcDQKSTEKc1MnbWFya2VyQWx0UGxheWVyTmFtZScKcDUKSTEKc1MnbWFya2VyQmFzZUhwSW5kaWNhdG9yJwpwNgpJMQpzUydtYXJrZXJBbHRIcEluZGljYXRvcicKcDcKSTEKc1MnbWFya2VyQmFzZUljb24nCnA4CkkwCnNTJ21hcmtlckJhc2VEYW1hZ2UnCnA5CkkxCnNTJ21hcmtlckJhc2VWZWhpY2xlTmFtZScKcDEwCkkxCnNTJ21hcmtlckFsdEljb24nCnAxMQpJMApzUydtYXJrZXJCYXNlTGV2ZWwnCnAxMgpJMApzUydtYXJrZXJBbHREYW1hZ2UnCnAxMwpJMQpzUydtYXJrZXJBbHRWZWhpY2xlTmFtZScKcDE0CkkxCnNTJ21hcmtlckFsdExldmVsJwpwMTUKSTAKc1MnbWFya2VyQWx0QWltTWFya2VyMkQnCnAxNgpJMQpzUydtYXJrZXJBbHRIcCcKcDE3CkwxTApzLg== </enemy>
+			<dead> KGRwMQpTJ21hcmtlckJhc2VIcCcKcDIKSTMKc1MnbWFya2VyQmFzZVBsYXllck5hbWUnCnAzCkkwCnNTJ21hcmtlckJhc2VBaW1NYXJrZXIyRCcKcDQKSTAKc1MnbWFya2VyQWx0UGxheWVyTmFtZScKcDUKSTAKc1MnbWFya2VyQmFzZUhwSW5kaWNhdG9yJwpwNgpJMApzUydtYXJrZXJBbHRIcEluZGljYXRvcicKcDcKSTAKc1MnbWFya2VyQmFzZUljb24nCnA4CkkwCnNTJ21hcmtlckJhc2VEYW1hZ2UnCnA5CkkwCnNTJ21hcmtlckJhc2VWZWhpY2xlTmFtZScKcDEwCkkwCnNTJ21hcmtlckFsdEljb24nCnAxMQpJMApzUydtYXJrZXJCYXNlTGV2ZWwnCnAxMgpJMApzUydtYXJrZXJBbHREYW1hZ2UnCnAxMwpJMApzUydtYXJrZXJBbHRWZWhpY2xlTmFtZScKcDE0CkkwCnNTJ21hcmtlckFsdExldmVsJwpwMTUKSTAKc1MnbWFya2VyQWx0QWltTWFya2VyMkQnCnAxNgpJMApzUydtYXJrZXJBbHRIcCcKcDE3CkwzTApzLg== </dead>
+			<ally> KGRwMQpTJ21hcmtlckJhc2VIcCcKcDIKSTEKc1MnbWFya2VyQmFzZVBsYXllck5hbWUnCnAzCkkxCnNTJ21hcmtlckJhc2VBaW1NYXJrZXIyRCcKcDQKSTAKc1MnbWFya2VyQWx0UGxheWVyTmFtZScKcDUKSTEKc1MnbWFya2VyQmFzZUhwSW5kaWNhdG9yJwpwNgpJMQpzUydtYXJrZXJBbHRIcEluZGljYXRvcicKcDcKSTEKc1MnbWFya2VyQmFzZUljb24nCnA4CkkwCnNTJ21hcmtlckJhc2VEYW1hZ2UnCnA5CkkxCnNTJ21hcmtlckJhc2VWZWhpY2xlTmFtZScKcDEwCkkxCnNTJ21hcmtlckFsdEljb24nCnAxMQpJMApzUydtYXJrZXJCYXNlTGV2ZWwnCnAxMgpJMApzUydtYXJrZXJBbHREYW1hZ2UnCnAxMwpJMQpzUydtYXJrZXJBbHRWZWhpY2xlTmFtZScKcDE0CkkxCnNTJ21hcmtlckFsdExldmVsJwpwMTUKSTAKc1MnbWFya2VyQWx0QWltTWFya2VyMkQnCnAxNgpJMApzUydtYXJrZXJBbHRIcCcKcDE3CkwxTApzLg== </ally>
+			<damageIndicatorType> STEKLg== </damageIndicatorType>
+			<damageIndicatorCrits> STEKLg== </damageIndicatorCrits>
+			<damageIndicatorAllies> STEKLg== </damageIndicatorAllies>
+			<damageIndicatorDamageValue> STEKLg== </damageIndicatorDamageValue>
+			<damageIndicatorVehicleInfo> STEKLg== </damageIndicatorVehicleInfo>
+			<damageIndicatorAnimation> STEKLg== </damageIndicatorAnimation>
+			<damageIndicatorDynamicIndicator> STEKLg== </damageIndicatorDynamicIndicator>
+			<damageLogTotalDamage> STEKLg== </damageLogTotalDamage>
+			<damageLogBlockedDamage> STEKLg== </damageLogBlockedDamage>
+			<damageLogAssistDamage> STEKLg== </damageLogAssistDamage>
+			<damageLogAssistStun> STEKLg== </damageLogAssistStun>
+			<damageLogShowDetails> STAKLg== </damageLogShowDetails>
+			<damageLogShowEventTypes> STAKLg== </damageLogShowEventTypes>
+			<damageLogEventsPosition> STAKLg== </damageLogEventsPosition>
+			<battleEventsShowInBattle> STEKLg== </battleEventsShowInBattle>
+			<battleEventsEnemyHpDamage> STEKLg== </battleEventsEnemyHpDamage>
+			<battleEventsEnemyBurning> STEKLg== </battleEventsEnemyBurning>
+			<battleEventsEnemyRamAttack> STEKLg== </battleEventsEnemyRamAttack>
+			<battleEventsBlockedDamage> STEKLg== </battleEventsBlockedDamage>
+			<battleEventsEnemyDetectionDamage> STEKLg== </battleEventsEnemyDetectionDamage>
+			<battleEventsEnemyTrackDamage> STEKLg== </battleEventsEnemyTrackDamage>
+			<battleEventsEnemyDetection> STEKLg== </battleEventsEnemyDetection>
+			<battleEventsEnemyKill> STEKLg== </battleEventsEnemyKill>
+			<battleEventsBaseCaptureDrop> STEKLg== </battleEventsBaseCaptureDrop>
+			<battleEventsBaseCapture> STEKLg== </battleEventsBaseCapture>
+			<battleEventsEnemyCriticalHit> STEKLg== </battleEventsEnemyCriticalHit>
+			<battleEventsEventName> STEKLg== </battleEventsEventName>
+			<battleEventsVehicleInfo> STEKLg== </battleEventsVehicleInfo>
+			<battleEventsEnemyWorldCollision> STEKLg== </battleEventsEnemyWorldCollision>
+			<battleEventsReceivedDamage> STEKLg== </battleEventsReceivedDamage>
+			<battleEventsReceivedCrits> STEKLg== </battleEventsReceivedCrits>
+			<battleEventsEnemyAssistStun> STEKLg== </battleEventsEnemyAssistStun>
+			<battleEventsEnemyStun> STEKLg== </battleEventsEnemyStun>
+			<battleEventsCrewPerks> STEKLg== </battleEventsCrewPerks>
+			<battleBorderMapMode> STEKLg== </battleBorderMapMode>
+			<battleBorderMapType> STAKLg== </battleBorderMapType>
+			<progressViewType> STAKLg== </progressViewType>
+			<progressViewConditions> STAKLg== </progressViewConditions>
+			<enableBattleComm> STEKLg== </enableBattleComm>
+			<showMarkers> STEKLg== </showMarkers>
+			<showCalloutMessages> STAKLg== </showCalloutMessages>
+			<showCommInPlayerlist> STEKLg== </showCommInPlayerlist>
+			<showStickyMarkers> STEKLg== </showStickyMarkers>
+			<showLocationMarkers> STEKLg== </showLocationMarkers>
+			<enableCommendations> STEKLg== </enableCommendations>
+			<showHPValues> STEKLg== </showHPValues>
+			<showHPDifference> STEKLg== </showHPDifference>
+			<enableTierGrouping> STEKLg== </enableTierGrouping>
+			<showHPBar> STEKLg== </showHPBar>
+			<armorPatching> STEKLg== </armorPatching>
+			<commander_eagleEye> STEKLg== </commander_eagleEye>
+			<commander_emergency> STEKLg== </commander_emergency>
+			<commander_tutor> STEKLg== </commander_tutor>
+			<commander_coordination> STEKLg== </commander_coordination>
+			<commander_holdLine> STEKLg== </commander_holdLine>
+			<commander_staySharp> STEKLg== </commander_staySharp>
+			<gunner_focus> STEKLg== </gunner_focus>
+			<gunner_loneWolf> STEKLg== </gunner_loneWolf>
+			<driver_motorExpert> STEKLg== </driver_motorExpert>
+			<driver_suspensionRepair> STEKLg== </driver_suspensionRepair>
+			<driver_bulletproof> STEKLg== </driver_bulletproof>
+			<loader_desperado> STEKLg== </loader_desperado>
+			<loader_intuition> STEKLg== </loader_intuition>
+			<loader_melee> STEKLg== </loader_melee>
+			<loader_secondChance> STEKLg== </loader_secondChance>
+			<radioman_sideBySide> STEKLg== </radioman_sideBySide>
+			<radioman_expert> STEKLg== </radioman_expert>
+			<radioman_threatSearch> STEKLg== </radioman_threatSearch>
+		</replayPrefs>
+		<fov> 120.000000 </fov>
+		<dynamicFov> KGxwMQpGOTUKYUYxMjAKYS4= </dynamicFov>
+		<loginInfo>
+			<data> AQAAANCMnd8BFdERjHoAwE/Cl+sBAAAAL1o9cO5kL02sSqjQZ4EXVwQAAAACAAAAAAAQZgAAAAEAACAAAABD2yaVv483WePzETYkQ1DXzWtHIAsTeumcHXHVCe2VWQAAAAAOgAAAAAIAACAAAAAgmWcOedRk5pcxLwe/hmLKK2yt7kzXXxy9JL2Ff6K2BcAAAABZ2qbhek8OLFcqJHaIjG9ro2ODm1aV5sEfedezFknn70Xj9dAXNluIN1F2JeAve54pD+aT6s4M25fBIVD9nc+jBJXTtDPJz5kphzlaw+UFSYv9PiQosMKJXvnUvefg/oENp/fZm7vPs+gSetGvL/DSHtgDHQT5ELEeAw5431o60dE/r3yIJYnnpQyRJ1ZDWaXVraFfCq6IH3z+KQlJvuT8lhzBHs4a6JhDst9hHniKGCgbqqE8EUX11cmDbMDIUttAAAAAD+MJoEQus1bBuS99jlnGt6bFc05a4pKQE6a4ZS4/cCwuPOpvh2fFIkHDb/r4xSTnqnwSy4RSoV13xDdqx97ZqQ== </data>
+			<user> Whitewinder </user>
+		</loginInfo>
+		<accounts>
+			<version> 100 </version>
+			<account>
+				<login/>
+				<settings>
+					<quests> KGRwMQpTJ3Zpc2l0ZWQnCnAyCihscDMKc1MnbmFWaXNpdGVkJwpwNAoobHA1CnNTJ2xhc3RWaXNpdFRpbWUnCnA2CkktMQpzUydxdWVzdERlbHRhcycKcDcKKGRwOApTJ3Rva2Vuc1Byb2dyZXNzJwpwOQooZHAxMApzUydxdWVzdFByb2dyZXNzJwpwMTEKKGRwMTIKUyd3cTo6Njk4MEQxRDA6OjE6OmM6MzAwMDE6OmM6MzEwMDY6OmM6MjA2OjpyOjJfXzIwOjpyOjkwMV9fODAnCnAxMwooZHAxNApOKGRwMTUKUydib251c0NvdW50JwpwMTYKSTAKc1MndmVoaWNsZURhbWFnZScKcDE3Ckk5Mwpzc3NTJ3dxOjo2OTY1MkFFNTo6Mjo6Yzo0MDAwMTo6YzoxMDAwMTo6YzoyMDAwMDo6YzoyMjAwMDo6YzoyMDEzOjpjOjE6OmM6MTAxOjpyOjEwN19fMTI1MDo6cjo5MjFfXzgwJwpwMTgKKGRwMTkKTihkcDIwClMnYm9udXNDb3VudCcKcDIxCkkwCnNTJ2RhbWFnZURlYWx0JwpwMjIKSTY4NjEKc3NzUyd3cTo6NjkzNkY0MDA6OjM6OmM6MTAwMDE6OmM6MjAwMDA6OmM6MjEwMDA6OmM6MjEwMTA6OmM6MTAxMzo6YzoyNzo6YzoxMjc6OnI6MjE0X18zOjpyOjk0MV9fODAnCnAyMwooZHAyNApOKGRwMjUKZzIxCkkwCnNTJ3ZlaGljbGVEYW1hZ2UnCnAyNgpJMTcwOTcKc3NzUydwcmVtX2FjY19xMDEnCnAyNwooZHAyOApzc1MncXVlc3RDb21wbGV0aW9uJwpwMjkKKGRwMzAKUyd3cTo6Njk4MEQxRDA6OjE6OmM6MzAwMDE6OmM6MzEwMDY6OmM6MjA2OjpyOjJfXzIwOjpyOjkwMV9fODAnCnAzMQpJMDAKc1Mnd3E6OjY5NjUyQUU1OjoyOjpjOjQwMDAxOjpjOjEwMDAxOjpjOjIwMDAwOjpjOjIyMDAwOjpjOjIwMTM6OmM6MTo6YzoxMDE6OnI6MTA3X18xMjUwOjpyOjkyMV9fODAnCnAzMgpJMDAKc1Mnd3E6OjY5MzZGNDAwOjozOjpjOjEwMDAxOjpjOjIwMDAwOjpjOjIxMDAwOjpjOjIxMDEwOjpjOjEwMTM6OmM6Mjc6OmM6MTI3OjpyOjIxNF9fMzo6cjo5NDFfXzgwJwpwMzMKSTAwCnNTJ3ByZW1fYWNjX3EwMScKcDM0CkkwMApzc3NTJ3BlcnNvbmFsTWlzc2lvbnMnCnAzNQooZHAzNgpTJ2hlYWRlckFsZXJ0JwpwMzcKSTAwCnNTJ29wZXJhdGlvbnNWaXNpdGVkJwpwMzgKY19fYnVpbHRpbl9fCnNldApwMzkKKChsdFJwNDAKc1MnaW50cm9TaG93bicKcDQxCkkwMApzc1MnZGFpbHlRdWVzdHMnCnA0MgooZHA0MwpTJ3Zpc2l0ZWRCb251cycKcDQ0CkkwMApzUydwcmVtTWlzc2lvbnNUYWJEaXNjb3ZlcmVkJwpwNDUKSTAwCnNTJ2xhc3RWaXNpdGVkRFFUYWJJZHgnCnA0NgpOc1Mnc2VlbkNvbXBsZXRlZCcKcDQ3CkkwMApzcy4= </quests>
+					<armorFlashlightResolutionScaling> STEKLg== </armorFlashlightResolutionScaling>
+				</settings>
+				<filters/>
+			</account>
+			<account>
+				<login> Whitewinder </login>
+				<manual>
+					<manual_new_content> KGRwMQpTJ3YuMi4yLjEuMyAjODc5JwpwMgoobHAzCihscDQKYShscDUKYShscDYKYShscDcKYShscDgKSTEwOAphYShscDkKYShscDEwCmFzLg== </manual_new_content>
+					<lobby_menu_manual_trigger_shown> STAxCi4= </lobby_menu_manual_trigger_shown>
+				</manual>
+				<settings>
+					<comp7Entitlements> KGRwMQpTJ3RpbWVzdGFtcCcKcDIKRjE3ODAxNDkwODYuNjU1Nzg4NwpzUydiYWxhbmNlJwpwMwooZHA0ClMnY29tcDdfbWF4X2FjaGlldmVkX3Jhbms6NToxJwpwNQpJMApzUydjb21wN19tYXhfYWNoaWV2ZWRfcmFuazo1OjInCnA2CkkwCnNTJ2NvbXA3X3NlYXNvbl9wb2ludHM6NToxJwpwNwpJMApzUydjb21wN19zZWFzb25fcG9pbnRzOjU6MicKcDgKSTAKc1MnY29tcDdfZWxpdGVfcmFuazo1OjInCnA5CkkwCnNTJ2NvbXA3X3JhdGluZ19wb2ludHM6NToxJwpwMTAKSTAKc1MnY29tcDdfcmF0aW5nX3BvaW50czo1OjInCnAxMQpJMApzUydjb21wN19lbGl0ZV9yYW5rOjU6MScKcDEyCkkwCnNzLg== </comp7Entitlements>
+					<battleMattersSettings> KGRwMQpTJ3Byb2dyZXNzRm9yUXVlc3QnCnAyCkkxCnNTJ2JhdHRsZXNDb3VudFdpdGhvdXRQcm9ncmVzcycKcDMKSTAKc1MncmVtaW5kZXJMYXN0RGlzcGxheVRpbWUnCnA0CkkwCnNTJ2xhc3RRdWVzdFByb2dyZXNzJwpwNQpJMApzUydsYXN0QmF0dGxlVGltZScKcDYKSTAKcy4= </battleMattersSettings>
+					<appliedColorSettings> KGRwMQpJMAooZHAyClZDT0xPUl9HUkFESU5HX1RFQ0hOSVFVRQpwMwpJMApzc0kxCihkcDQKVmNvbnRyYXN0Q29ycmVjdGlvbgpwNQpJNTAKc1ZicmlnaHRuZXNzQ29ycmVjdGlvbgpwNgpJNTAKc1ZDT0xPUl9HUkFESU5HX1RFQ0hOSVFVRQpwNwpJMwpzVmNvbG9yRmlsdGVySW50ZW5zaXR5CnA4CkkxMDAKc1ZzYXR1cmF0aW9uQ29ycmVjdGlvbgpwOQpJMTAwCnNzLg== </appliedColorSettings>
+					<armorFlashlightResolutionScaling> STAKLg== </armorFlashlightResolutionScaling>
+					<wotPlus> KGRwMQpTJ2lzRnJlZURlbW91bnRpbmdFbmFibGVkJwpwMgpJMDEKc1MnaXNPcHRpb25hbERldmljZXNBc3Npc3RhbnRFbmFibGVkJwpwMwpJMDEKc1MnaXNEYWlseUF0dGVuZGFuY2VzRW5hYmxlZCcKcDQKSTAxCnNTJ2lzR29sZFJlc2VydmVFbmFibGVkJwpwNQpJMDEKc1MnaXNDcmV3QXNzaXN0YW50RW5hYmxlZCcKcDYKSTAxCnNTJ2lzU2VydmljZVJlY29yZEN1c3RvbWl6YXRpb25FbmFibGVkJwpwNwpJMDEKc1MnYW1vdW50T2ZEYWlseUF0dGVuZGFuY2UnCnA4CkkzNQpzUydpc0ZpcnN0VGltZScKcDkKSTAwCnNTJ2lzUGFzc2l2ZVhwRW5hYmxlZCcKcDEwCkkwMQpzUydpc0JhdHRsZUJvbnVzZXNFbmFibGVkJwpwMTEKSTAxCnNTJ2lzQmFkZ2VzRW5hYmxlZCcKcDEyCkkwMApzUydpc0V4Y2x1ZGVkTWFwRW5hYmxlZCcKcDEzCkkwMQpzUydpc1dvdFBsdXNFbmFibGVkJwpwMTQKSTAxCnNTJ2lzQWRkaXRpb25hbFhQRW5hYmxlZCcKcDE1CkkwMQpzUydpc1Byb0Jvb3N0RW5hYmxlZCcKcDE2CkkwMQpzUydpc0JhdHRsZVBhc3NFbmFibGVkJwpwMTcKSTAxCnMu </wotPlus>
+					<telecomRentals> KGRwMQpTJ3BlbmRpbmdSZW50YWxzJwpwMgpjX19idWlsdGluX18Kc2V0CnAzCigobHRScDQKc1MnaXNUZWxlY29tUmVudGFsc0VuYWJsZWQnCnA1CkkwMQpzUydpc1RlbGVjb21SZW50YWxzQmxvY2tlZCcKcDYKSTAxCnMu </telecomRentals>
+					<epicLastCycleID> STIwMjYwNTA0Ci4= </epicLastCycleID>
+					<comp7BannerFirstAppearanceTimestamp> STE3NzY4Mjg2MDAKLg== </comp7BannerFirstAppearanceTimestamp>
+					<rankedWebLeague> Y2NvcHlfcmVnCl9yZWNvbnN0cnVjdG9yCnAxCihjZ3VpLnJhbmtlZF9iYXR0bGVzLnJhbmtlZF9oZWxwZXJzLndlYl9zZWFzb25fcHJvdmlkZXIKV2ViU2Vhc29uSW5mbwpwMgpjX19idWlsdGluX18KdHVwbGUKcDMKKEkwCk5JMDAKSTAwCnR0UnA0Ci4= </rankedWebLeague>
+					<lootBoxSystem> KGRwMQpTJ3N0UGF0cmljaycKcDIKKGRwMwpTJ2xvb3RCb3hlc1dhc1N0YXJ0ZWQnCnA0CkkwMQpzUydsb290Qm94ZXNXYXNGaW5pc2hlZCcKcDUKSTAwCnNTJ2xvb3RCb3hlc09wZW5BbmltYXRpb25FbmFibGVkJwpwNgpJMDAKc1MnbG9vdEJveGVzVW5pcXVlSUQnCnA3Ckk2NDY4MjgzNDIKc1MnbG9vdEJveGVzSGFzTmV3JwpwOApJMDAKc1MnbG9vdEJveGVzU2VsZWN0ZWRCb3gnCnA5Ck5zUydsb290Qm94ZXNJbnRyb1ZpZGVvU2hvd24nCnAxMApJMDEKc3NTJ2JhdHRsZVBhc3MnCnAxMQooZHAxMgpTJ2xvb3RCb3hlc1NlbGVjdGVkQm94JwpwMTMKTnNTJ2xvb3RCb3hlc1dhc1N0YXJ0ZWQnCnAxNApJMDAKc1MnbG9vdEJveGVzV2FzRmluaXNoZWQnCnAxNQpJMDAKc1MnbG9vdEJveGVzVW5pcXVlSUQnCnAxNgpJMjA4MzQwODQwNwpzUydsb290Qm94ZXNIYXNOZXcnCnAxNwpJMDAKc1MnbG9vdEJveGVzSW50cm9WaWRlb1Nob3duJwpwMTgKSTAwCnNTJ2xvb3RCb3hlc09wZW5BbmltYXRpb25FbmFibGVkJwpwMTkKSTAxCnNzUydsc19pbnZhc2lvbicKcDIwCihkcDIxClMnbG9vdEJveGVzSW50cm9WaWRlb1Nob3duJwpwMjIKSTAxCnNTJ2xvb3RCb3hlc1dhc1N0YXJ0ZWQnCnAyMwpJMDEKc1MnbG9vdEJveGVzV2FzRmluaXNoZWQnCnAyNApJMDAKc1MnbG9vdEJveGVzVW5pcXVlSUQnCnAyNQpJMTUwNDU4MjU4NApzUydsb290Qm94ZXNIYXNOZXcnCnAyNgpJMDEKc1MnbG9vdEJveGVzT3BlbkFuaW1hdGlvbkVuYWJsZWQnCnAyNwpJMDAKc1MnbG9vdEJveGVzU2VsZWN0ZWRCb3gnCnAyOApOc3NTJ2x1bmFyJwpwMjkKKGRwMzAKUydsb290Qm94ZXNJbnRyb1ZpZGVvU2hvd24nCnAzMQpJMDEKc1MnbG9vdEJveGVzV2FzU3RhcnRlZCcKcDMyCkkwMQpzUydsb290Qm94ZXNXYXNGaW5pc2hlZCcKcDMzCkkwMApzUydsb290Qm94ZXNVbmlxdWVJRCcKcDM0CkktMTE4NTgwNTMwNApzUydsb290Qm94ZXNIYXNOZXcnCnAzNQpJMDAKc1MnbG9vdEJveGVzT3BlbkFuaW1hdGlvbkVuYWJsZWQnCnAzNgpJMDEKc1MnbG9vdEJveGVzU2VsZWN0ZWRCb3gnCnAzNwpOc3NTJ2xvb3RCb3hTeXN0ZW0nCnAzOAooZHAzOQpTJ2xvb3RCb3hlc1dhc1N0YXJ0ZWQnCnA0MApJMDAKc1MnbG9vdEJveGVzV2FzRmluaXNoZWQnCnA0MQpJMDAKc1MnbG9vdEJveGVzT3BlbkFuaW1hdGlvbkVuYWJsZWQnCnA0MgpJMDEKc1MnbG9vdEJveGVzVW5pcXVlSUQnCnA0MwpJMTA1NjExNzUyNwpzUydsb290Qm94ZXNIYXNOZXcnCnA0NApJMDAKc1MnbG9vdEJveGVzU2VsZWN0ZWRCb3gnCnA0NQpOc1MnbG9vdEJveGVzSW50cm9WaWRlb1Nob3duJwpwNDYKSTAwCnNzLg== </lootBoxSystem>
+					<achievements20_info> KGRwMQpTJ2FjaGlldmVtZW50c01lZGFsQ291bnRJbmZvJwpwMgpJMApzUydhY2hpZXZlbWVudFd0cicKcDMKKGRwNApTJ2FjaGlldmVtZW50V3RyUHJldlJhbmsnCnA1CkkzCnNTJ2FjaGlldmVtZW50V3RyUHJldlN1YlJhbmsnCnA2CkkzCnNTJ2FjaGlldmVtZW50V3RyUG9pbnRzJwpwNwpJNTMwNwpzc1MnYWNoaWV2ZW1lbnRXdHJQb2ludHNOb3RpZmljYXRpb24nCnA4Ckk1MzQyCnNTJ2FjaGlldmVtZW50czIwTWF4V3RyUG9pbnRzJwpwOQpJNTM0MgpzUydhY2hpZXZlbWVudHNGaXJzdEVudHJ5U3RhdHVzJwpwMTAKSTIKc1MnYWNoaWV2ZW1lbnRzRWRpdGluZ0VuYWJsZWRTdGF0dXMnCnAxMQpJMgpzUydhY2hpZXZlbWVudHNXdHJSYW5rcycKcDEyCihkcDEzCnNTJ2FjaGlldmVtZW50c01lZGFsQWRkZWRTdGF0dXMnCnAxNApJMApzUydhY2hpZXZlbWVudHNSYXRpbmdDaGFuZ2VkU3RhdHVzJwpwMTUKSTAKc1MnYWNoaWV2ZW1lbnRzMjBJbml0aWFsQmF0dGxlQ291bnQnCnAxNgpJMTI3MzEKc1MncHJldkFjaGlldmVtZW50TmFtZUxpc3QnCnAxNwoobHAxOApTJ3dhcnJpb3InCnAxOQphUydtYWluR3VuJwpwMjAKYVMnc3VwcG9ydGVyJwpwMjEKYVMnc25pcGVyMicKcDIyCmFTJ2V2aWxleWUnCnAyMwphUydzdGVlbHdhbGwnCnAyNAphUydkZWZlbmRlcicKcDI1CmFTJ2ludmFkZXInCnAyNgphUydzY291dCcKcDI3CmFTJ2ZpZ2h0ZXInCnAyOAphUydkdWVsaXN0JwpwMjkKYVMnbWVkYWxBbnRpU3BnRmlyZScKcDMwCmFTJ2ludmluY2libGUnCnAzMQphUydpbXBlbmV0cmFibGUnCnAzMgphUydrYW1pa2F6ZScKcDMzCmFTJ3JhaWRlcicKcDM0CmFTJ2FpbWVyJwpwMzUKYVMnYm9tYmFyZGllcicKcDM2CmFTJ3Nob290VG9LaWxsJwpwMzcKYVMnaGFuZE9mRGVhdGgnCnAzOAphUydiZWFzdGh1bnRlcicKcDM5CmFTJ3NpbmFpJwpwNDAKYVMnYXJtb3JQaWVyY2VyJwpwNDEKYVMndGl0bGVTbmlwZXInCnA0MgphUyd0YW5rRXhwZXJ0MScKcDQzCmFTJ3RhbmtFeHBlcnQyJwpwNDQKYVMndGFua0V4cGVydDcnCnA0NQphUydtZWRhbFJhZGxleVdhbHRlcnMnCnA0NgphUydodW50c21hbicKcDQ3CmFTJ21lZGFsR29yZScKcDQ4CmFTJ21lZGFsT3NraW4nCnA0OQphUydtZWRhbExlaHZhc2xhaWhvJwpwNTAKYVMnbWVkYWxPcmxpaycKcDUxCmFTJ21lZGFsSGFsb25lbicKcDUyCmFTJ21lZGFsUGFzY3VjY2knCnA1MwphUydtZWRhbFN0YXJrJwpwNTQKYVMnbWVkYWxGYWRpbicKcDU1CmFTJ21lZGFsQnJvdGhlcnNJbkFybXMnCnA1NgphUydldmVuJwpwNTcKYVMnY2hhcm1lZCcKcDU4CmFTJ2JvbmVjcnVzaGVyJwpwNTkKYVMnZGVtb2xpdGlvbicKcDYwCmFTJ2Fyc29uaXN0JwpwNjEKYVMnbWVkYWxNb25vbGl0aCcKcDYyCmFTJ2lyb25NYW4nCnA2MwphUydzdHVyZHknCnA2NAphUyd0YW5rd29tZW4nCnA2NQphUydmaXJzdE1lcml0JwpwNjYKYVMnbmV3TWVyaXRQTTInCnA2NwphUydtZXJpdFBNMycKcDY4CmFTJ21lZGFsS2F5JwpwNjkKYVMnbWVkYWxDYXJpdXMnCnA3MAphUydtZWRhbEVraW5zJwpwNzEKYVMnbWVkYWxLbmlzcGVsJwpwNzIKYVMnbWVkYWxQb3BwZWwnCnA3MwphUydtZWRhbEFicmFtcycKcDc0CmFTJ21lZGFsTGVDbGVyYycKcDc1CmFTJ21lZGFsTGF2cmluZW5rbycKcDc2CmFTJ3JlYWR5Rm9yQmF0dGxlTFQnCnA3NwphUydyZWFkeUZvckJhdHRsZU1UJwpwNzgKYVMncmVhZHlGb3JCYXR0bGVIVCcKcDc5CmFTJ3JlYWR5Rm9yQmF0dGxlQVRTUEcnCnA4MAphUydyZWFkeUZvckJhdHRsZVNQRycKcDgxCmFTJzE0MjcnCnA4MgphUyd0d29Qb2ludFplcm9NZWRhbCcKcDgzCmFTJzA5WWVhcnNPZlNlcnZpY2UnCnA4NAphUycwOFllYXJzT2ZTZXJ2aWNlJwpwODUKYVMnMDdZZWFyc09mU2VydmljZScKcDg2CmFTJzA2WWVhcnNPZlNlcnZpY2UnCnA4NwphUycwNVllYXJzT2ZTZXJ2aWNlJwpwODgKYVMnMDRZZWFyc09mU2VydmljZScKcDg5CmFTJzAzWWVhcnNPZlNlcnZpY2UnCnA5MAphUycwMlllYXJzT2ZTZXJ2aWNlJwpwOTEKYVMncmVsaWFibGVDb21yYWRlJwpwOTIKYVMnUlAyMDE4Zmlyc3RtZWQnCnA5MwphUydSUDIwMThzZWNvbmRtZWQnCnA5NAphUydSUDIwMTh0aGlyZG1lZCcKcDk1CmFTJ05ZMThBMScKcDk2CmFTJ0ZFMThDb2xsZWN0aW9uMScKcDk3CmFTJ3N0cmVhbWVyc0V2ZW50QW13YXk5MjEnCnA5OAphUydEZGF5bWFyYXRob25NZWRhbCcKcDk5CmFTJ0JhdHRsZVBhc3NDb21tb25Qcl9OWTIzJwpwMTAwCmFTJ0JhdHRsZVBhc3NDb21tb25Qcl8xMCcKcDEwMQphUydCYXR0bGVQYXNzQ29tbW9uUHJfMTEnCnAxMDIKYVMnQmF0dGxlUGFzc0NvbW1vblByX05ZMjUnCnAxMDMKYVMnQmF0dGxlUGFzc0NvbW1vblByX05ZMjYnCnAxMDQKYVMnTlkyM19BdG1zcGhyTGV2ZWwnCnAxMDUKYVMnTlkyM19DZWxlYkNoYWxsZW5nZScKcDEwNgphUydOWTI0X0F0bXNwaHJMZXZlbCcKcDEwNwphUydOWTI1X0F0bXNwaHJMZXZlbCcKcDEwOAphUydOWTI2X0F0bXNwaHJMZXZlbCcKcDEwOQphUydOWTI2X0NlbGViQ2hhbGxlbmdlJwpwMTEwCmFTJ3d0MjAyMkh1bnRlcldpbnMnCnAxMTEKYVMnd3QyMDIyQm9zc1dpbnMnCnAxMTIKYVMnd3QyMDI0SHVudGVyV2lucycKcDExMwphUyd3dDIwMjRIdW50ZXJXaW5zRXBpYycKcDExNAphUyd3b3QxNXRoQW5uaXZlcnNhcnknCnAxMTUKYXNTJ2FjaGlldmVtZW50c1JhdGluZ0NhbGN1bGF0ZWRTdGF0dXMnCnAxMTYKSTIKcy4= </achievements20_info>
+					<quests> KGRwMQpTJ2RhaWx5UXVlc3RzJwpwMgooZHAzClMncHJlbU1pc3Npb25zVGFiRGlzY292ZXJlZCcKcDQKSTAwCnNTJ2xhc3RWaXNpdGVkRFFUYWJJZHgnCnA1Ck5zc1MnbmFWaXNpdGVkJwpwNgooUydkcTo2OWY0NmUwYzpRVUVTVF9FUElDX1JFV0FSRDo6OjpyOjUwMV9fMTAwOjpyOjUzNl9fMzo6cjo1NjVfXzE6OnI6NTkxX181MCcKcDcKUyd3cTo6NkEwMUUzQUE6OjE6OmM6MzAwMDE6OmM6MzEwMDc6OmM6MjA3OjpyOjlfXzE6OnI6OTAxX184MCcKcDgKUyd3cTo6NjlFRjY1QkU6OjE6OmM6MzAwMDE6OmM6MzEwMTc6OmM6MjE3OjpyOjE2X18zOjpyOjkwMV9fODAnCnA5ClMnZHE6NmEwODRjNzY6UVVFU1RfTUVESVVNOjpjOjIwM19fMjo6cjpldHRfXzE6OnI6YnR0X18xOjpyOjIzMl9fMTU6OnI6MjIwX18zMDAwMCcKcDEwClMnZHE6NjlmNDQ5N2Y6UVVFU1RfTUVESVVNOjpjOjIwM19fMjo6cjpldHRfXzE6OnI6YnR0X18xOjpyOjIzMl9fMTU6OnI6MjEyX18xJwpwMTEKUydkcTo2YTA4NGM3NjpRVUVTVF9IQVJEOjpjOjMxOF9fNzo6cjpldHRfXzE6OnI6YnR0X18xOjpyOjMzMl9fMjA6OnI6MzIyX180MDAwMDo6cjozOTBfXzEwJwpwMTIKUyd3cTo6NjlFRjY1QkU6OjI6OmM6NDAwMDE6OmM6MTAwMDE6OmM6MjAwMDA6OmM6MjEwMDA6OmM6MjAxMTo6YzozMTE6OmM6NDExOjpyOjExM19fMzo6cjo5MjFfXzgwJwpwMTMKUydkcTo2OWZlNDM1MjpRVUVTVF9FUElDX1JFV0FSRDo6OjpyOjUwMV9fMTAwOjpyOjUzMl9fMTo6cjo1NjFfXzM6OnI6NTkxX181MCcKcDE0ClMnd3E6OjZBMDFFM0FBOjozOjpjOjEwMDAxOjpjOjIwMDAwOjpjOjIxMDAwOjpjOjIxMDgwOjpjOjEwODM6OmM6Mzg6OmM6MTM4OjpyOjIwN19fMTI1MDo6cjo5NDFfXzgwJwpwMTUKUydkcTo2OWY0NDk3ZjpRVUVTVF9IQVJEOjpjOjMxOV9fMjA6OnI6ZXR0X18xOjpyOmJ0dF9fMTo6cjozMzJfXzIwOjpyOjMyM19fNTUwMDA6OnI6MzkwX18xMCcKcDE2ClMncHJlbV9hY2NfcTAyJwpTJ3ByZW1fYWNjX3EwMycKUydwcmVtX2FjY19xMDEnClMnZHE6NjlmNDQ5N2Y6UVVFU1RfRUFTWTo6YzoxMDhfXzEwMDA6OnI6ZXR0X18xOjpyOmJ0dF9fMTo6cjoxMzJfXzEwOjpyOjEwN19fMicKcDE3ClMnZHE6NmEwODRjNzY6UVVFU1RfRUFTWTo6YzoxMDhfXzEwMDA6OnI6ZXR0X18xOjpyOmJ0dF9fMTo6cjoxMzJfXzEwOjpyOjEwOV9fMicKcDE4ClMnZHE6NjlmNDcxNzc6UVVFU1RfQk9OVVM6OmM6NDA5X180OjpyOmV0dF9fMTo6cjo0NzFfXzI1OjpyOjQyN19fMTo6cjo0OTFfXzE1JwpwMTkKUyd3cTo6NkEwMUUzQUE6OjI6OmM6NDAwMDE6OmM6MzAwMDE6OmM6MzEwMDE6OmM6MjAxOjpyOjEwNF9fMTo6cjo5MjFfXzgwJwpwMjAKUyd3cTo6NjlFNjU2NDU6OjM6OmM6MTAwMDE6OmM6MjAwMDA6OmM6MjIwMDA6OmM6MjAxNjo6YzoyMzo6YzoxMjM6OnI6MjEwX18xOjpyOjk0MV9fODAnCnAyMQp0cDIyCnNTJ3Zpc2l0ZWQnCnAyMwooZzE2CmcxMgpTJ3ByZW1fYWNjX3EwMycKZzcKZzE3Cmc4CmcxOApnOQpnMTMKZzExCmcxOQpnMjAKZzIxCmcxNApnMTAKZzE1CnRwMjQKc1MnbGFzdFZpc2l0VGltZScKcDI1CkYxNzc4OTMzODYyLjYxOApzUydxdWVzdERlbHRhcycKcDI2CihkcDI3ClMndG9rZW5zUHJvZ3Jlc3MnCnAyOAooZHAyOQpzUydxdWVzdFByb2dyZXNzJwpwMzAKKGRwMzEKUydkcTo2YTFhYjljNDpRVUVTVF9FQVNZOjpjOjEwMV9fNTAwOjpyOmV0dF9fMTo6cjpidHRfXzE6OnI6MTMyX18xMDo6cjoxMDhfXzInCnAzMgooZHAzMwpOKGRwMzQKUydib251c0NvdW50JwpwMzUKSTEKc3NzUydkcTo2YTFhYjljNDpRVUVTVF9NRURJVU06OmM6MjE0X18xNTAwOjpyOmV0dF9fMTo6cjpidHRfXzE6OnI6MjMyX18xNTo6cjoyMjBfXzMwMDAwJwpwMzYKKGRwMzcKTihkcDM4CmczNQpJMQpzc3NTJ2RxOjZhMTk3Y2NhOlFVRVNUX01FRElVTTo6YzoyMDZfXzU6OnI6ZXR0X18xOjpyOmJ0dF9fMTo6cjoyMzJfXzE1OjpyOjIwNl9fMScKcDM5CihkcDQwCk4oZHA0MQpTJ2JvbnVzQ291bnQnCnA0MgpJMQpzc3NTJ3ByZW1fYWNjX3EwMicKcDQzCihkcDQ0Ck4oZHA0NQpTJ2JvbnVzQ291bnQnCnA0NgpJMQpzc3NTJ3ByZW1fYWNjX3EwMycKcDQ3CihkcDQ4Ck4oZHA0OQpnNDYKSTEKc1Mna2lsbHMnCnA1MApGMApzc3NTJ3ByZW1fYWNjX3EwMScKcDUxCihkcDUyCk4oZHA1MwpnMzUKSTEKc3NzUyd3cTo6NkEwMUUzQUE6OjM6OmM6MTAwMDE6OmM6MjAwMDA6OmM6MjEwMDA6OmM6MjEwODA6OmM6MTA4Mzo6YzozODo6YzoxMzg6OnI6MjA3X18xMjUwOjpyOjk0MV9fODAnCnA1NAooZHA1NQpOKGRwNTYKUydib251c0NvdW50JwpwNTcKSTAKc1MndmVoaWNsZUtpbGxzJwpwNTgKSTIKc3NzUyd3cTo6NkExNDdDMTY6OjE6OmM6MzAwMDE6OmM6MzEwMTc6OmM6MjE3OjpyOjE5X18zOjpyOjkwMV9fODAnCnA1OQooZHA2MApOKGRwNjEKUydib251c0NvdW50JwpwNjIKSTEKc1Mna2lsbHMnCnA2MwpGMQpzc3NTJ2RxOjZhMTk3Y2NhOlFVRVNUX0hBUkQ6OmM6MzA2X18zOjpyOmV0dF9fMTo6cjpidHRfXzE6OnI6MzMyX18yMDo6cjozMjNfXzU1MDAwOjpyOjM5MF9fMTAnCnA2NAooZHA2NQpOKGRwNjYKZzQyCkkxCnNzc1Mnd3E6OjZBMEI0NkU1OjoyOjpjOjQwMDAxOjpjOjEwMDAxOjpjOjIwMDAwOjpjOjIyMDAwOjpjOjIxMDMwOjpjOjEwNDI6OmM6NDc6OmM6MTQ3OjpyOjEwMV9fMzUwMDA6OnI6OTIxX184MCcKcDY3CihkcDY4Ck4oZHA2OQpTJ2JvbnVzQ291bnQnCnA3MApJMApzUyd4cCcKcDcxCkk1MTEKc3NzUydkcTo2YTFhYjljNDpRVUVTVF9IQVJEOjpjOjMxOF9fNzo6cjpldHRfXzE6OnI6YnR0X18xOjpyOjMzMl9fMjA6OnI6MzIxX18xMjUwOjpyOjM5MF9fMTAnCnA3MgooZHA3MwpOKGRwNzQKZzM1CkkxCnNTJ2tpbGxzJwpwNzUKRjAKc3NzUydkcTo2YTFiMGVmYzpRVUVTVF9CT05VUzo6Yzo0MTRfXzU6OnI6ZXR0X18xOjpyOjQ3MV9fMjU6OnI6NDEwX182NTAwMDo6cjo0OTFfXzE1JwpwNzYKKGRwNzcKTihkcDc4ClMnYm9udXNDb3VudCcKcDc5CkkwCnNTJ2JhdHRsZXNDb3VudCcKcDgwCkkxCnNzc1MnZHE6NmExOTdjY2E6UVVFU1RfRUFTWTo6YzoxMTFfXzM1MDo6cjpldHRfXzE6OnI6YnR0X18xOjpyOjEzMl9fMTA6OnI6MTA4X18yJwpwODEKKGRwODIKTihkcDgzCmc0MgpJMQpzc3NzUydxdWVzdENvbXBsZXRpb24nCnA4NAooZHA4NQpTJ3dxOjo2QTE0N0MxNjo6MTo6YzozMDAwMTo6YzozMTAxNzo6YzoyMTc6OnI6MTlfXzM6OnI6OTAxX184MCcKcDg2CkkwMQpzUydkcTo2YTFhYjljNDpRVUVTVF9NRURJVU06OmM6MjE0X18xNTAwOjpyOmV0dF9fMTo6cjpidHRfXzE6OnI6MjMyX18xNTo6cjoyMjBfXzMwMDAwJwpwODcKSTAxCnNTJ2RxOjZhMWIwZWZjOlFVRVNUX0JPTlVTOjpjOjQxNF9fNTo6cjpldHRfXzE6OnI6NDcxX18yNTo6cjo0MTBfXzY1MDAwOjpyOjQ5MV9fMTUnCnA4OApJMDAKc1MncHJlbV9hY2NfcTAyJwpwODkKSTAxCnNTJ3ByZW1fYWNjX3EwMycKcDkwCkkwMQpzUydwcmVtX2FjY19xMDEnCnA5MQpJMDEKc1Mnd3E6OjZBMDFFM0FBOjozOjpjOjEwMDAxOjpjOjIwMDAwOjpjOjIxMDAwOjpjOjIxMDgwOjpjOjEwODM6OmM6Mzg6OmM6MTM4OjpyOjIwN19fMTI1MDo6cjo5NDFfXzgwJwpwOTIKSTAwCnNTJ2RxOjZhMWFiOWM0OlFVRVNUX0hBUkQ6OmM6MzE4X183OjpyOmV0dF9fMTo6cjpidHRfXzE6OnI6MzMyX18yMDo6cjozMjFfXzEyNTA6OnI6MzkwX18xMCcKcDkzCkkwMQpzUyd3cTo6NkEwQjQ2RTU6OjI6OmM6NDAwMDE6OmM6MTAwMDE6OmM6MjAwMDA6OmM6MjIwMDA6OmM6MjEwMzA6OmM6MTA0Mjo6Yzo0Nzo6YzoxNDc6OnI6MTAxX18zNTAwMDo6cjo5MjFfXzgwJwpwOTQKSTAwCnNTJ2RxOjZhMWFiOWM0OlFVRVNUX0VBU1k6OmM6MTAxX181MDA6OnI6ZXR0X18xOjpyOmJ0dF9fMTo6cjoxMzJfXzEwOjpyOjEwOF9fMicKcDk1CkkwMQpzc3NTJ3BlcnNvbmFsTWlzc2lvbnMnCnA5NgooZHA5NwpTJ2hlYWRlckFsZXJ0JwpwOTgKSTAwCnNTJ29wZXJhdGlvbnNWaXNpdGVkJwpwOTkKY19fYnVpbHRpbl9fCnNldApwMTAwCigobHRScDEwMQpzUydpbnRyb1Nob3duJwpwMTAyCkkwMApzc1MnbWluaW1pemVkJwpwMTAzCmcxMDAKKChsdFJwMTA0CnMu </quests>
+					<personalReserves> KGRwMQpTJ2Jvb3N0ZXJDYXJkSGludHNTZWVuJwpwMgpjX19idWlsdGluX18Kc2V0CnAzCigobHA0CkkxCmFJMTIyMjEwCmFJMwphSTQKYUkxMjIzMTAKYUkxMjEwMDAKYUkxMjEwMDEKYUkxMjEwMDIKYUkxMjEwMDMKYUkxMjEwMDQKYUkxMjEwMDUKYUkxMjI1MTAKYUkxMjI2MTAKYUkyCmFJMTIyNDEwCmF0UnA1CnNTJ2lzRmlyc3RUaW1lTm90aWZpY2F0aW9uU2hvd24nCnA2CkkwMQpzUydpc0ludHJvUGFnZVNob3duJwpwNwpJMDEKcy4= </personalReserves>
+					<frontlineBannerFirstAppearanceTimestamp> STE3Nzc2MDgwMDAKLg== </frontlineBannerFirstAppearanceTimestamp>
+					<newSettingsCounter> KGRwMQpTJ0dhbWVTZXR0aW5ncycKcDIKKGRwMwpTJ3Nob3dBcnR5SGl0T25NYXAnCnA0CkkwMApzUydzaG93VmVoaWNsZUhQaW5QbGF5ZXJzUGFuZWwnCnA1CkkwMApzUydoYW5nYXJDYW1QZXJpb2QnCnA2CkkwMApzUydwcmVDb21tYW5kZXJDYW0nCnA3CkkwMApzUydkaXNwbGF5UGxhdG9vbk1lbWJlcnMnCnA4CkkwMApzUydzaG93VmVoaWNsZUhQaW5NaW5pbWFwJwpwOQpJMDAKc1Mnc2hvd1ZpY3RpbXNEb2dUYWcnCnAxMApJMDAKc1MnbGltaXRlZFVJQWN0aXZlJwpwMTEKSTAxCnNTJ3Njcm9sbFNtb290aGluZycKcDEyCkkwMApzUydwb3N0bW9ydGVtTW9kZScKcDEzCkkwMApzUydoYW5nYXJDYW1QYXJhbGxheEVuYWJsZWQnCnAxNApJMDAKc1MnaHVsbExvY2tFbmFibGVkJwpwMTUKSTAwCnNTJ2VuYWJsZUNvbW1lbmRhdGlvbnMnCnAxNgpJMDAKc1MnZ2FtZXBsYXlfZGV2TWFwcycKcDE3CkkwMApzUydzd2l0Y2hFcXVpcG1lbnQnCnAxOApJMDAKc1MnY29tbWFuZGVyQ2FtJwpwMTkKSTAwCnNTJ3Nob3dEYW1hZ2VJY29uJwpwMjAKSTAwCnNTJ2Fub255bWl6ZXInCnAyMQpJMDAKc1Mnc2hvd0xvY2F0aW9uTWFya2VycycKcDIyCkkwMApzc1MnU291bmRTZXR0aW5ncycKcDIzCihkcDI0ClMncGh5c2ljc1F1YWxpdHknCnAyNQpJMDAKc1MnYXJ0eUJ1bGJWb2ljZXMnCnAyNgpJMDAKc3NTJ0dyYXBoaWNTZXR0aW5ncycKcDI3CihkcDI4ClMnU2NyZWVuU2V0dGluZ3MnCnAyOQooZHAzMApTJ2NvbG9yRmlsdGVyJwpwMzEKSTAwCnNTJ2dhbW1hU2V0dGluZycKcDMyCkkwMApzc1MnQWR2YW5jZWRHcmFwaGljU2V0dGluZ3MnCnAzMwooZHAzNApTJ0hBVk9LX0VOQUJMRUQnCnAzNQpJMDAKc1MnVFJBQ0tfUEhZU0lDU19RVUFMSVRZJwpwMzYKSTAwCnNTJ1RFUlJBSU5fVEVTU0VMTEFUSU9OX0VOQUJMRUQnCnAzNwpJMDAKc1MnU05JUEVSX01PREVfVEVSUkFJTl9URVNTRUxMQVRJT05fRU5BQkxFRCcKcDM4CkkwMApzc3NTJ0NvbnRyb2xzU2V0dGluZ3MnCnAzOQooZHA0MApTJ3NwZWNpYWxBYmlsaXR5JwpwNDEKSTAwCnNTJ3RvZ2dsZUZsYXNobGlnaHQnCnA0MgpJMDAKc1Mnc2hvd1BlcnNvbmFsUmVzZXJ2ZXMnCnA0MwpJMDAKc1MnY2hhcmdlRmlyZScKcDQ0CkkwMApzUydzaG93UXVlc3RQcm9ncmVzcycKcDQ1CkkwMApzUydoaWdobGlnaHRMb2NhdGlvbicKcDQ2CkkwMApzUyduZWdhdGl2ZScKcDQ3CkkwMApzUydhZmZpcm1hdGl2ZScKcDQ4CkkwMApzc1MnRmVlZGJhY2tTZXR0aW5ncycKcDQ5CihkcDUwClMnZmVlZGJhY2tCYXR0bGVFdmVudHMnCnA1MQooZHA1MgpTJ2NvbW1hbmRlcl90dXRvcicKcDUzCkkwMApzUydhcm1vclBhdGNoaW5nJwpwNTQKSTAwCnNTJ2d1bm5lcl9sb25lV29sZicKcDU1CkkwMApzUydyYWRpb21hbl90aHJlYXRTZWFyY2gnCnA1NgpJMDAKc1MnbG9hZGVyX2ludHVpdGlvbicKcDU3CkkwMApzUydjb21tYW5kZXJfZWFnbGVFeWUnCnA1OApJMDAKc1MnY29tbWFuZGVyX3N0YXlTaGFycCcKcDU5CkkwMApzUydkcml2ZXJfbW90b3JFeHBlcnQnCnA2MApJMDAKc1MnY29tbWFuZGVyX2VtZXJnZW5jeScKcDYxCkkwMApzUydkcml2ZXJfc3VzcGVuc2lvblJlcGFpcicKcDYyCkkwMApzUydjb21tYW5kZXJfY29vcmRpbmF0aW9uJwpwNjMKSTAwCnNTJ2xvYWRlcl9zZWNvbmRDaGFuY2UnCnA2NApJMDAKc1MnZ3VubmVyX2ZvY3VzJwpwNjUKSTAwCnNTJ2xvYWRlcl9tZWxlZScKcDY2CkkwMApzUydyYWRpb21hbl9zaWRlQnlTaWRlJwpwNjcKSTAwCnNTJ2xvYWRlcl9kZXNwZXJhZG8nCnA2OApJMDAKc1MnZHJpdmVyX2J1bGxldHByb29mJwpwNjkKSTAwCnNTJ3JhZGlvbWFuX2V4cGVydCcKcDcwCkkwMApzUydiYXR0bGVFdmVudHNDcmV3UGVya3MnCnA3MQpJMDAKc1MnY29tbWFuZGVyX2hvbGRMaW5lJwpwNzIKSTAwCnNzUydmZWVkYmFja0JhdHRsZUJvcmRlck1hcCcKcDczCihkcDc0ClMnYmF0dGxlQm9yZGVyTWFwTW9kZScKcDc1CkkwMApzUydiYXR0bGVCb3JkZXJNYXBUeXBlJwpwNzYKSTAwCnNzUydmZWVkYmFja1F1ZXN0c1Byb2dyZXNzJwpwNzcKKGRwNzgKUydzaG93SFBWYWx1ZXMnCnA3OQpJMDAKc1Mnc2hvd0hQRGlmZmVyZW5jZScKcDgwCkkwMApzUydzaG93SFBCYXInCnA4MQpJMDAKc1MnZW5hYmxlVGllckdyb3VwaW5nJwpwODIKSTAwCnNTJ3Byb2dyZXNzVmlld1R5cGUnCnA4MwpJMDAKc1MncHJvZ3Jlc3NWaWV3Q29uZGl0aW9ucycKcDg0CkkwMApzc1MnZmVlZGJhY2tEYW1hZ2VJbmRpY2F0b3InCnA4NQooZHA4NgpTJ2RhbWFnZUluZGljYXRvckFsbGllcycKcDg3CkkwMApzc3NTJ0FpbVNldHRpbmdzJwpwODgKKGRwODkKUydhcm1vckZsYXNobGlnaHQnCnA5MAooZHA5MQpTJ2FybW9yRmxhc2hsaWdodEVuYWJsZWQnCnA5MgpJMDAKc1MnYXJtb3JGbGFzaGxpZ2h0T3BhY2l0eScKcDkzCkkwMApzUydhcm1vckZsYXNobGlnaHRGaWxsJwpwOTQKSTAwCnNTJ2FybW9yRmxhc2hsaWdodFJlc29sdXRpb25TY2FsaW5nJwpwOTUKSTAwCnNTJ2FybW9yRmxhc2hsaWdodENvbG9yU2NoZW1hJwpwOTYKSTAwCnNzUydjb250b3VyJwpwOTcKKGRwOTgKZzk3CkkwMApzUydjb250b3VyUGVuZXRyYWJsZVpvbmUnCnA5OQpJMDAKc1MnY29udG91ckltcGVuZXRyYWJsZVpvbmUnCnAxMDAKSTAwCnNzUydzcGcnCnAxMDEKKGRwMTAyClMnYXV0b0NoYW5nZUFpbU1vZGUnCnAxMDMKSTAwCnNTJ3NwZ1NjYWxlV2lkZ2V0JwpwMTA0CkkwMApzUydzaG90c1Jlc3VsdEluZGljYXRvcicKcDEwNQpJMDAKc1Mnc3BnU3RyYXRlZ2ljQ2FtTW9kZScKcDEwNgpJMDAKc1MnYWltRW50cmFuY2VNb2RlJwpwMTA3CkkwMApzc3Mu </newSettingsCounter>
+					<crew_books_viewed> KGRwMQpTJ3VuaXZlcnNhbEd1aWRlJwpwMgpJMApzUydjcmV3Qm9vaycKcDMKKGRwNApzUydicm9jaHVyZScKcDUKKGRwNgpJMApJMQpzSTEKSTAKc0kyCkkxCnNJMwpJMQpzSTQKSTAKc0k1CkkwCnNJNgpJMApzSTcKSTAKc0k4CkkxCnNJOQpJMApzSTEwCkkwCnNzUyd1bml2ZXJzYWxCb29rJwpwNwpJMQpzUydwZXJzb25hbEJvb2snCnA4CkkyCnNTJ2d1aWRlJwpwOQooZHAxMApJMApJMApzSTEKSTEKc0kyCkkxCnNJMwpJMApzSTQKSTAKc0k1CkkxCnNJNgpJMQpzSTcKSTAKc0k5CkkwCnNJMTAKSTAKc3NTJ3VuaXZlcnNhbEJyb2NodXJlJwpwMTEKSTIKcy4= </crew_books_viewed>
+					<watchedPreBattleTipsSection> KGRwMQpTJ3RpcDIwNScKcDIKSTQKc1MndGlwMTkyJwpwMwpJNwpzUyd0aXAxODYnCnA0Ckk1CnNTJ3RpcDIwNCcKcDUKSTUKc1MndGlwMjAyJwpwNgpJNApzLg== </watchedPreBattleTipsSection>
+					<minimapSize> RjQKLg== </minimapSize>
+					<minimapHintSection> KGRwMQpTJ2hpbnRzTGVmdCcKcDIKSTAKcy4= </minimapHintSection>
+					<colorSettingsTabIdx> STEKLg== </colorSettingsTabIdx>
+					<players_panel> KGRwMQpTJ3Nob3dMZXZlbHMnCnAyCkkwMQpzUydzdGF0ZScKcDMKSTQKc1Mnc2hvd1R5cGVzJwpwNApJMDEKcy4= </players_panel>
+					<armorFlashlightEnabled> STAxCi4= </armorFlashlightEnabled>
+					<relativeVisibility> STAxCi4= </relativeVisibility>
+					<relativeMobility> STAxCi4= </relativeMobility>
+					<statsSorting> KGRwMQpTJ3NvcnREaXJlY3Rpb24nCnAyClZkZXNjZW5kaW5nCnAzCnNTJ2ljb25UeXBlJwpwNApWeHAKcDUKcy4= </statsSorting>
+					<funRandomLastPreset> UydmYWxsX3RhbmtzXzIwMjYwMycKcDEKLg== </funRandomLastPreset>
+					<isCustomizationIntroViewed> STAxCi4= </isCustomizationIntroViewed>
+					<customization> KGRwMQpTJ2lzQ2Fyb3VzZWxzQXJyb3dzSGludFNob3duJwpwMgpJMDEKc1MnaXNQcm9qZWN0aW9uRGVjYWxIaW50U2hvd24nCnAzCkkwMApzLg== </customization>
+					<commanderCamHintSection> KGRwMQpTJ2hpbnRzTGVmdCcKcDIKSTAKcy4= </commanderCamHintSection>
+					<devMapsHintSection> KGRwMQpTJ2Rldk1hcHMnCnAyCihkcDMKUydoaW50c0xlZnQnCnA0CkkwCnNzLg== </devMapsHintSection>
+					<preBattleHintSection> KGRwMQpTJ3F1ZXN0UHJvZ3Jlc3NIaW50JwpwMgooZHAzClMnaGludHNMZWZ0JwpwNApJMApzUydsYXN0RGlzcGxheURheScKcDUKSTE1MApzUydudW1CYXR0bGVzJwpwNgpJNApzc1MnYmF0dGxlQ29tbXVuaWNhdGlvbkhpbnQnCnA3CihkcDgKZzQKSTAKc3NTJ2hlbHBTY3JlZW5IaW50JwpwOQooZHAxMApJMzIzMjEKKGRwMTEKUydoaW50c0xlZnQnCnAxMgpJMwpzUydsYXN0RGlzcGxheURheScKcDEzCkkwCnNTJ251bUJhdHRsZXMnCnAxNApJMApzc0k5MjY1CihkcDE1ClMnaGludHNMZWZ0JwpwMTYKSTMKc1MnbGFzdERpc3BsYXlEYXknCnAxNwpJMApzUydudW1CYXR0bGVzJwpwMTgKSTAKc3NJODU0NQooZHAxOQpTJ2hpbnRzTGVmdCcKcDIwCkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwMjEKSTAKc1MnbnVtQmF0dGxlcycKcDIyCkkwCnNzSTkzMTMKKGRwMjMKUydoaW50c0xlZnQnCnAyNApJMwpzUydsYXN0RGlzcGxheURheScKcDI1CkkwCnNTJ251bUJhdHRsZXMnCnAyNgpJMApzc0k0NDI4OQooZHAyNwpTJ2hpbnRzTGVmdCcKcDI4CkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwMjkKSTAKc1MnbnVtQmF0dGxlcycKcDMwCkkwCnNzSTM2MTI5CihkcDMxClMnaGludHNMZWZ0JwpwMzIKSTMKc1MnbGFzdERpc3BsYXlEYXknCnAzMwpJMApzUydudW1CYXR0bGVzJwpwMzQKSTAKc3NJMTk3OTMKKGRwMzUKUydoaW50c0xlZnQnCnAzNgpJMwpzUydsYXN0RGlzcGxheURheScKcDM3CkkwCnNTJ251bUJhdHRsZXMnCnAzOApJMApzc0k2NjM2OQooZHAzOQpTJ2hpbnRzTGVmdCcKcDQwCkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwNDEKSTAKc1MnbnVtQmF0dGxlcycKcDQyCkkwCnNzSTY3MzYxCihkcDQzClMnaGludHNMZWZ0JwpwNDQKSTMKc1MnbGFzdERpc3BsYXlEYXknCnA0NQpJMApzUydudW1CYXR0bGVzJwpwNDYKSTAKc3NJMzEyNDkKKGRwNDcKUydoaW50c0xlZnQnCnA0OApJMwpzUydsYXN0RGlzcGxheURheScKcDQ5CkkwCnNTJ251bUJhdHRsZXMnCnA1MApJMApzc0k2NjA5NwooZHA1MQpTJ2hpbnRzTGVmdCcKcDUyCkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwNTMKSTAKc1MnbnVtQmF0dGxlcycKcDU0CkkwCnNzSTI1MTY5CihkcDU1ClMnaGludHNMZWZ0JwpwNTYKSTMKc1MnbGFzdERpc3BsYXlEYXknCnA1NwpJMApzUydudW1CYXR0bGVzJwpwNTgKSTAKc3NJNTMzNjEKKGRwNTkKUydoaW50c0xlZnQnCnA2MApJMwpzUydsYXN0RGlzcGxheURheScKcDYxCkkwCnNTJ251bUJhdHRsZXMnCnA2MgpJMApzc0k5MDA5CihkcDYzClMnaGludHNMZWZ0JwpwNjQKSTMKc1MnbGFzdERpc3BsYXlEYXknCnA2NQpJMApzUydudW1CYXR0bGVzJwpwNjYKSTAKc3NJMjIzMDUKKGRwNjcKUydoaW50c0xlZnQnCnA2OApJMwpzUydsYXN0RGlzcGxheURheScKcDY5CkkwCnNTJ251bUJhdHRsZXMnCnA3MApJMApzc0kxOTI4MQooZHA3MQpTJ2hpbnRzTGVmdCcKcDcyCkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwNzMKSTAKc1MnbnVtQmF0dGxlcycKcDc0CkkwCnNzSTU1MTM3CihkcDc1ClMnaGludHNMZWZ0JwpwNzYKSTMKc1MnbGFzdERpc3BsYXlEYXknCnA3NwpJMApzUydudW1CYXR0bGVzJwpwNzgKSTAKc3NJMzYwOTcKKGRwNzkKUydoaW50c0xlZnQnCnA4MApJMwpzUydsYXN0RGlzcGxheURheScKcDgxCkkwCnNTJ251bUJhdHRsZXMnCnA4MgpJMApzc0k2OTE1MwooZHA4MwpTJ2hpbnRzTGVmdCcKcDg0CkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwODUKSTAKc1MnbnVtQmF0dGxlcycKcDg2CkkwCnNzSTM0ODQ5CihkcDg3ClMnaGludHNMZWZ0JwpwODgKSTMKc1MnbGFzdERpc3BsYXlEYXknCnA4OQpJMApzUydudW1CYXR0bGVzJwpwOTAKSTAKc3NJMjY3MDUKKGRwOTEKUydoaW50c0xlZnQnCnA5MgpJMwpzUydsYXN0RGlzcGxheURheScKcDkzCkkwCnNTJ251bUJhdHRsZXMnCnA5NApJMApzc0k1MjY1CihkcDk1ClMnaGludHNMZWZ0JwpwOTYKSTMKc1MnbGFzdERpc3BsYXlEYXknCnA5NwpJMApzUydudW1CYXR0bGVzJwpwOTgKSTAKc3NJODMwNQooZHA5OQpTJ2hpbnRzTGVmdCcKcDEwMApJMwpzUydsYXN0RGlzcGxheURheScKcDEwMQpJMApzUydudW1CYXR0bGVzJwpwMTAyCkkwCnNzSTQzMzI5CihkcDEwMwpTJ2hpbnRzTGVmdCcKcDEwNApJMwpzUydsYXN0RGlzcGxheURheScKcDEwNQpJMApzUydudW1CYXR0bGVzJwpwMTA2CkkwCnNzSTUzNjAxCihkcDEwNwpTJ2hpbnRzTGVmdCcKcDEwOApJMwpzUydsYXN0RGlzcGxheURheScKcDEwOQpJMApzUydudW1CYXR0bGVzJwpwMTEwCkkwCnNzSTUzNjY1CihkcDExMQpTJ2hpbnRzTGVmdCcKcDExMgpJMwpzUydsYXN0RGlzcGxheURheScKcDExMwpJMApzUydudW1CYXR0bGVzJwpwMTE0CkkwCnNzSTc1MzcKKGRwMTE1ClMnaGludHNMZWZ0JwpwMTE2CkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwMTE3CkkwCnNTJ251bUJhdHRsZXMnCnAxMTgKSTAKc3NJMTA4MDEKKGRwMTE5Cmc5MgpJMwpzZzkzCkkwCnNnOTQKSTAKc3NJNDM1NTMKKGRwMTIwCmcyNApJMwpzZzI1CkkwCnNnMjYKSTAKc3NJNTU5MDUKKGRwMTIxClMnaGludHNMZWZ0JwpwMTIyCkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwMTIzCkkwCnNTJ251bUJhdHRsZXMnCnAxMjQKSTAKc3NJNjgzODUKKGRwMTI1ClMnaGludHNMZWZ0JwpwMTI2CkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwMTI3CkkwCnNTJ251bUJhdHRsZXMnCnAxMjgKSTAKc3NJNjEyNjUKKGRwMTI5ClMnaGludHNMZWZ0JwpwMTMwCkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwMTMxCkkwCnNTJ251bUJhdHRsZXMnCnAxMzIKSTAKc3NJMjIwNDkKKGRwMTMzClMnaGludHNMZWZ0JwpwMTM0CkkzCnNTJ2xhc3REaXNwbGF5RGF5JwpwMTM1CkkwCnNTJ251bUJhdHRsZXMnCnAxMzYKSTAKc3NzUydyZXNlcnZlc0hpbnRTZWN0aW9uJwpwMTM3CihkcDEzOApnNApJMApzcy4= </preBattleHintSection>
+					<fun_keys> KGRwMQpTJ2x1bmFyX3Bvc3Nlc3Npb24nCnAyCihkcDMKUydpbmZvX3BhZ2Vfdmlld2VkJwpwNApJMDEKc1MnaXNfbmV3JwpwNQpJMDAKc3Mu </fun_keys>
+					<funRandomHangarVisitedTimestamp> STE3NzE4MjAxMDAKLg== </funRandomHangarVisitedTimestamp>
+					<modeSelectorBattlePassShown> KGRwMQpTJ3NlYXNvbklkJwpwMgpJMTc3MjU5MzIwMApzUydzcGVjQmF0dGxlc0xpc3QnCnAzCkkwMApzUydjb21wNycKcDQKSTAwCnNTJ21hcHNUcmFpbmluZycKcDUKSTAwCnNTJ3RyYWluaW5nc0xpc3QnCnA2CkkwMApzUydyYW5kb20nCnA3CkkwMQpzUydzdHJvbmdob2xkc0JhdHRsZXNMaXN0JwpwOApJMDAKc1MnZnVuX3JhbmRvbScKcDkKSTAwCnNTJ3N0b3J5X21vZGUnCnAxMApJMDAKcy4= </modeSelectorBattlePassShown>
+					<petSystemSettings> KGRwMQpTJ3BldFN5c3RlbVNlZW5Qcm9tb1BldElEcycKcDIKY19fYnVpbHRpbl9fCnNldApwMwooKGx0UnA0CnNTJ3BldFN5c3RlbVNlZW5JblN0b3JhZ2VQZXRJRHMnCnA1CmczCigobHA2CkkxCmF0UnA3CnNTJ3BldFN5c3RlbVNlZW5QZXROYW1lSURzJwpwOApnMwooKGxwOQpJMQphSTIKYUkzCmFJNAphSTUKYUk2CmFJNwphSTgKYUk5CmFJMTAKYUkxMQphSTEyCmFJMTMKYUkxNAphSTE1CmFJMTYKYUkxNwphSTE4CmFJMTkKYUkyMAphSTUwCmF0UnAxMApzUydwZXRTeXN0ZW1TZWVuUGV0TGV2ZWxzJwpwMTEKKGRwMTIKcy4= </petSystemSettings>
+					<resourceWellSettings> KGRwMQpTJ2lzQmFubmVyRmlyc3RBcHBlYXJhbmNlU2VlbicKcDIKY19fYnVpbHRpbl9fCnNldApwMwooKGxwNApJMTAKYUkxMQphdFJwNQpzUydmaXJzdEJhbm5lckVudGVyaW5nTWFkZScKcDYKZzMKKChsdFJwNwpzLg== </resourceWellSettings>
+					<CustomizationTabsVisited> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpJMQphSTIKYUkzCmFJNAphSTUKYUk2CmFJNwphSTgKYUk5CmF0UnAzCi4= </CustomizationTabsVisited>
+					<relativePower> STAxCi4= </relativePower>
+					<relativeCamouflage> STAxCi4= </relativeCamouflage>
+					<isBattlePassStarted> STAxCi4= </isBattlePassStarted>
+					<isBattlePassStartAnimationSeen> STAxCi4= </isBattlePassStartAnimationSeen>
+					<lastBattlePassPointsSeen> KGRwMQpJMApJNzEyCnNJMTkyCkkyNTAwCnNJMTk0CkkzNjIKc0kxOTEKSTI0OTcKc0kxOTAKSTAKc0kxOTMKSTcxMgpzLg== </lastBattlePassPointsSeen>
+					<crew_skins_viewed> KGRwMQpJMTMwCkwyTApzSTMKTDNMCnNJNApMNUwKc0kxMzMKTDFMCnNJNwpMM0wKc0kxMzYKTDFMCnNJMTMxCkwxTApzSTEwMQpMM0wKc0kxNjUKTDJMCnNJMTAyCkwzTApzSTEwMwpMM0wKc0kxMDQKTDFMCnNJMTA1CkwxTApzSTEwOApMMkwKc0kxMDkKTDNMCnNJMTEwCkwyTApzSTExMQpMMUwKc0kxMTIKTDFMCnNJMTEzCkwzTApzSTExNApMM0wKc0kxMTUKTDFMCnNJMTE2CkwyTApzSTEyMApMM0wKc0kxMjEKTDVMCnNJMTIyCkwyTApzSTEyMwpMNkwKc0kxMjQKTDFMCnMu </crew_skins_viewed>
+					<sessionStats> KGRwMQpTJ2JhdHRsZUVmZmljaWVuY3lTZWN0aW9uRXhwYW5kZWQnCnAyCkkwMQpzLg== </sessionStats>
+					<nationsVisited> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpJMAphSTEKYUkyCmFJMwphSTQKYUk1CmFJNgphSTcKYUk4CmFJOQphSTEwCmF0UnAzCi4= </nationsVisited>
+					<showedBlueprintConfirm> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpJMzQ3MwphdFJwMwou </showedBlueprintConfirm>
+					<battleRoyaleBannerFirstAppearanceTimestamp> STE3NzMyODgwMDAKLg== </battleRoyaleBannerFirstAppearanceTimestamp>
+					<AdvancedAchievements> KGRwMQpTJ3Vuc2VlbkFkdmFuY2VkQWNoaWV2ZW1lbnRzJwpwMgooZHAzClMndmVoaWNsZUFjaGlldmVtZW50cycKcDQKKGxwNQpJMzkzCmFJMTYxCmFJMTk5CmFJMTU2CmFJMTIKYUkyMzEKYUkzMzIKYUkxNzcKYUkzMTkKYUk0OAphSTMzNwphSTQzNAphSTE3MgphSTUzCmFJMzQyCmFJMjE1CmFJMzE0CmFJMzQ3CmFJMjIwCmFJMjg2CmFJMjg3CmFzc1MncHJldkFjaGlldmVtZW50U2NvcmUnCnA2CkkwCnNTJ3ByZXZDYXRlZ29yeUxpc3REYXRhJwpwNwoobHA4CihJMApJMAp0cDkKYShJMApJMAp0cDEwCmEoSTAKSTAKdHAxMQphc1MncHJldlRyb3BoeUNvdW50JwpwMTIKSTAKc1MnaXNOZWVkZWRTaG93SGludEFjaGlldmVtZW50Q2F0YWxvZycKcDEzCkkwMQpzUydwcmV2UGxheWVyQ29sbGVjdGlvblByb2dyZXNzJwpwMTQKSTAKc1MnbWFpbkFkdmFuY2VkQWNoaWV2ZW1lbnRzUGFnZVZpc2l0ZWQnCnAxNQpJMDAKc1Mnc2VlblRyb3BoaWVzQWR2YW5jZWRBY2hpZXZlbWVudHMnCnAxNgooZHAxNwpzLg== </AdvancedAchievements>
+					<wheeledDeathCounter> STYKLg== </wheeledDeathCounter>
+					<strongholdEventSettings> KGRwMQpWc3Ryb25naG9sZF9ldmVudF8yMDI2X3NwcmluZwpwMgooZHAzClMnaXNCYW5uZXJGaXJzdEFwcGVhcmFuY2VTZWVuJwpwNApJMDEKc3Mu </strongholdEventSettings>
+					<isBattlePassExtraStarted> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpJMTk0CmF0UnAzCi4= </isBattlePassExtraStarted>
+					<extraChaptersVideoShown> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpJMTk0CmF0UnAzCi4= </extraChaptersVideoShown>
+					<lastBattlePassExtraChapterSeen> STE5NAou </lastBattlePassExtraChapterSeen>
+					<armorInspector> KGRwMQpTJ3NlbGVjdGVkTW9kZScKcDIKVnBlbmV0cmF0aW9uCnAzCnMu </armorInspector>
+					<buyAnimationsWasShown> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpJMTkyCmFJMTkzCmFJMTk0CmFJMTkxCmF0UnAzCi4= </buyAnimationsWasShown>
+					<knownSelectorBattles> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpTJ2Z1blJhbmRvbScKcDMKYXRScDQKLg== </knownSelectorBattles>
+					<funRandomProgressionOpened> STAxCi4= </funRandomProgressionOpened>
+					<funRandomProgression> KGRwMQpTJzIwMjYwMzI3MDkwMCcKcDIKKGRwMwpTJ2Z1blJhbmRvbUluZlByb2dyZXNzaW9uUHJldkNvbXBsZXRlQ291bnQnCnA0CkkwCnNTJ2Z1blJhbmRvbVByb2dyZXNzaW9uUHJldkNvdW50ZXInCnA1CkkwCnNTJ2Z1blJhbmRvbUluZlByb2dyZXNzaW9uUHJldkNvdW50ZXInCnA2CkkwCnNzLg== </funRandomProgression>
+					<funRandomHintSection> KGRwMQpTJ2ZhbGxfdGFua3NfMjAyNjAzJwpwMgooZHAzClMnaGludHNMZWZ0JwpwNApJMgpzcy4= </funRandomHintSection>
+					<fallTanksHintSection> KGRwMQpTJ2ZhbGxfdGFua3NfMjAyNjAzJwpwMgooZHAzClMnaGludHNMZWZ0JwpwNApJMgpzcy4= </fallTanksHintSection>
+					<checkBoxConfirmator> KGRwMQpTJ3F1ZXN0c0NvbmZpcm1EaWFsb2dTaG93JwpwMgpJMDEKc1MncXVlc3RzQ29uZmlybURpYWxvZ1Nob3dQTTInCnAzCkkwMApzLg== </checkBoxConfirmator>
+					<previewInfoPanelIdx> STEKLg== </previewInfoPanelIdx>
+					<battleLoadingInfo> STAKLg== </battleLoadingInfo>
+					<enableVoIP> STAwCi4= </enableVoIP>
+					<dogTags> KGRwMQpTJ2FuaW1hdGVkRG9nVGFnc1Zpc2l0ZWQnCnAyCkkwMQpzUydzZWxlY3RlZEN1c3RvbWl6YWJsZScKcDMKKGxwNApzUydsYXN0VmlzaXRlZERvZ1RhZ3NUYWJJZHgnCnA1CkkxCnNTJ3NlbGVjdGVkQW5pbWF0ZWQnCnA2CihscDcKc1MnY3VzdG9taXphYmxlRG9nVGFnc1Zpc2l0ZWQnCnA4CkkwMQpzUydzZWVuQ29tcHMnCnA5CmNfX2J1aWx0aW5fXwpzZXQKcDEwCigobHAxMQpJNjQwCmFJMjU4CmFJMjMKYUk0MDIKYUk0MDMKYUk0MDQKYUk0MDUKYUk0MDYKYUk0MDcKYUkyNAphSTI2CmFJMjgKYUkzMAphSTYzNgphSTM0CmFJNDAKYUk0MgphSTMwMAphSTMwMQphSTMwNgphSTMwNwphSTU0CmFJNTUKYUk1NgphSTMxMwphSTMxNAphSTU5CmFJMzE2CmFJNjUKYUk2NgphSTY3CmFJNjgKYUk2OQphSTcwCmFJNzEKYUk3MgphSTIwMQphSTIwMgphSTIwNQphSTIwNgphSTIwNwphSTIwOAphSTIyNwphSTYwCmFJMjM1CmFJNjM3CmFJMjQ2CmFJMjAKYUkyNTAKYUk2MzUKYUkyNTIKYUkyNTMKYUk2MzgKYUk2MzkKYXRScDEyCnNTJ29uYm9hcmRpbmdFbmFibGVkJwpwMTMKSTAwCnMu </dogTags>
+					<siegeModeHint> KGRwMQpTJ2hpbnRzTGVmdCcKcDIKSTAKc1MnbGFzdERpc3BsYXlEYXknCnAzCkkxNTAKc1MnbnVtQmF0dGxlcycKcDQKSTAKcy4= </siegeModeHint>
+					<trajectoryViewHint> KGRwMQpTJ2hpbnRzTGVmdCcKcDIKSTAKc1MnbGFzdERpc3BsYXlEYXknCnAzCkkxNDEKc1MnbnVtQmF0dGxlcycKcDQKSTEKcy4= </trajectoryViewHint>
+					<turboShaftEngineModeHint> KGRwMQpTJ2hpbnRzTGVmdCcKcDIKSTAKc1MnbGFzdERpc3BsYXlEYXknCnAzCkkxNDkKc1MnbnVtQmF0dGxlcycKcDQKSTAKcy4= </turboShaftEngineModeHint>
+					<rocketAccelerationModeHint> KGRwMQpTJ2hpbnRzTGVmdCcKcDIKSTAKc1MnbGFzdERpc3BsYXlEYXknCnAzCkkxNDYKc1MnbnVtQmF0dGxlcycKcDQKSTAKcy4= </rocketAccelerationModeHint>
+					<ls26.1_keys> KGRwMQpTJ3NvdW5kJwpwMgooZHAzCnNTJ2Nhcm91c2VsX2ZpbHRlcl9kZWYnCnA0CihkcDUKUydldmVudCcKcDYKSTAwCnNTJ3JvbGVfSFRfYnJlYWsnCnA3CkkwMApzUydyb2xlX0FUU1BHX3VuaXZlcnNhbCcKcDgKSTAwCnNTJ2N6ZWNoJwpwOQpJMDAKc1Mncm9sZV9IVF9zdXBwb3J0JwpwMTAKSTAwCnNTJ3JvbGVfQVRTUEdfc3VwcG9ydCcKcDExCkkwMApzUydyb2xlX01UX2Fzc2F1bHQnCnAxMgpJMDAKc1MndXNzcicKcDEzCkkwMApzUydsZXZlbF84JwpwMTQKSTAwCnNTJ2xldmVsXzknCnAxNQpJMDAKc1MnamFwYW4nCnAxNgpJMDAKc1MnbGV2ZWxfNCcKcDE3CkkwMApzUydsZXZlbF81JwpwMTgKSTAwCnNTJ2xldmVsXzYnCnAxOQpJMDAKc1MnbGV2ZWxfNycKcDIwCkkwMApzUydsZXZlbF8xJwpwMjEKSTAwCnNTJ2xldmVsXzInCnAyMgpJMDAKc1MnbGV2ZWxfMycKcDIzCkkwMApzUydmdWxsQ3JldycKcDI0CkkwMApzUydtZWRpdW1UYW5rJwpwMjUKSTAwCnNTJ2l0YWx5JwpwMjYKSTAwCnNTJ2lncicKcDI3CkkwMApzUyd1c2EnCnAyOApJMDAKc1Mncm9sZV9BVFNQR19hc3NhdWx0JwpwMjkKSTAwCnNTJ3JvbGVfTVRfc3VwcG9ydCcKcDMwCkkwMApzUydzd2VkZW4nCnAzMQpJMDAKc1MnZnJhbmNlJwpwMzIKSTAwCnNTJ3JvbGVfTVRfc25pcGVyJwpwMzMKSTAwCnNTJ3JvbGVfU1BHJwpwMzQKSTAwCnNTJ2xpZ2h0VGFuaycKcDM1CkkwMApzUydub3JtYWwnCnAzNgpJMDAKc1Mnbm9NYXN0ZXInCnAzNwpJMDAKc1MnU1BHJwpwMzgKSTAwCnNTJ3JlbnRlZCcKcDM5CkkwMQpzUydjbGFuUmVudGVkJwpwNDAKSTAwCnNTJ3ByZW1pdW0nCnA0MQpJMDAKc1MndWsnCnA0MgpJMDAKc1Mncm9sZV9BVFNQR19zbmlwZXInCnA0MwpJMDAKc1MnYm9udXMnCnA0NApJMDAKc1Mncm9sZV9NVF91bml2ZXJzYWwnCnA0NQpJMDAKc1Mncm9sZV9MVF91bml2ZXJzYWwnCnA0NgpJMDAKc1MnY2hpbmEnCnA0NwpJMDAKc1Mnc2VhcmNoTmFtZVZlaGljbGUnCnA0OApTJycKc1MndHJhaW5pbmdDcmV3JwpwNDkKSTAwCnNTJ2hlYXZ5VGFuaycKcDUwCkkwMApzUydlbGl0ZScKcDUxCkkwMApzUydzcGVjaWFsJwpwNTIKSTAwCnNTJ3JvbGVfSFRfYXNzYXVsdCcKcDUzCkkwMApzUydwb2xhbmQnCnA1NApJMDAKc1MnZmF2b3JpdGUnCnA1NQpJMDAKc1MnY3J5c3RhbHMnCnA1NgpJMDAKc1MnQVQtU1BHJwpwNTcKSTAwCnNTJ3JvbGVfTFRfd2hlZWxlZCcKcDU4CkkwMApzUydyb2xlX0hUX3VuaXZlcnNhbCcKcDU5CkkwMApzUydsZXZlbF8xMCcKcDYwCkkwMApzUydsZXZlbF8xMScKcDYxCkkwMApzUydnZXJtYW55JwpwNjIKSTAwCnNTJ25vbmVsaXRlJwpwNjMKSTAwCnNTJ3Jlc2VydmUnCnA2NApJMDAKc3NTJ3N0b3J5X3BvaW50X3ZvaWNlb3Zlcl9tdXRlZCcKcDY1CkkwMApzUydmYXZvcml0ZXMnCnA2NgpJNzI2CnNTJ2FtbW9fcHJlc2V0JwpwNjcKSTEKc1MnY2hhdF9maXJzdF9zZWVuJwpwNjgKSTAxCnNTJ3VubG9ja19sZXZlbHMnCnA2OQooZHA3MApzUydtZXRhX2ludG9fdmlld19zaG93ZWQnCnA3MQpJMDAKc1MnYmFubmVyRmlyc3RBcHBlYXJhbmNlU2VlbicKcDcyCkkwMQpzUydwcm9tb19zY3JlZW5fc2hvd2VkJwpwNzMKSTAxCnNTJ2xzX2V2ZW50X2lzX25ldycKcDc0CkkwMApzUydhd2FyZF91bmxvY2tfbGV2ZWwnCnA3NQoobHA3NgpzUydzZWxlY3RlZF9sZXZlbCcKcDc3CkkxCnMu </ls26.1_keys>
+				</settings>
+				<notifications>
+					<achievementsVisited> STAxCi4= </achievementsVisited>
+					<funRandomNotifications> KGRwMQpTJ2Z1blJhbmRvbU5vdGlmaWNhdGlvbnNGcm96ZW4nCnAyCmNfX2J1aWx0aW5fXwpzZXQKcDMKKChsdFJwNApzUydmdW5SYW5kb21Ob3RpZmljYXRpb25zUHJvZ3Jlc3Npb25zJwpwNQpnMwooKGxwNgpTJycKYVMnMjAyNjAzMjcwOTAwJwpwNwphdFJwOApzUydmdW5SYW5kb21Ob3RpZmljYXRpb25zU3ViTW9kZXMnCnA5CmczCigobHAxMApTJ2ZhbGxfdGFua3NfMjAyNjAzJwpwMTEKYVMnbHVuYXJfcG9zc2Vzc2lvbicKcDEyCmF0UnAxMwpzLg== </funRandomNotifications>
+					<resourceWellNotifications> KGRwMQpTJ3Jlc291cmNlV2VsbFN0YXJ0U2hvd24nCnAyCmNfX2J1aWx0aW5fXwpzZXQKcDMKKChscDQKSTEwCmFJMTEKYXRScDUKc1MncmVzb3VyY2VXZWxsRW5kU2hvd24nCnA2CmczCigobHRScDcKcy4= </resourceWellNotifications>
+					<viewedOffers> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpJNjAwMjAKYXRScDMKLg== </viewedOffers>
+				</notifications>
+				<ui_flags>
+					<mua> KGRwMQpJMjA0ODEKY19fYnVpbHRpbl9fCnNldApwMgooKGx0UnAzCnNJNDA5NzcKZzIKKChsdFJwNApzSTEzNTY5CmcyCigobHRScDUKc0kzMjE3CmcyCigobHRScDYKc0k0NDMzCmcyCigobHRScDcKc0k2MDMzCmcyCigobHRScDgKc0kxNzk1MwpnMgooKGx0UnA5CnNJNjkxODUKZzIKKChsdFJwMTAKc0kxODIwOQpnMgooKGx0UnAxMQpzSTM5MDUKZzIKKChsdFJwMTIKc0kyMzA3MwpnMgooKGx0UnAxMwpzSTE1MzkzCmcyCigobHAxNApJMjk5ODYKYUkxMTMwMQphdFJwMTUKc0kxMzEzNwpnMgooKGxwMTYKSTI4NDk4CmF0UnAxNwpzSTgxOTMKZzIKKChscDE4CkkxODQzNAphdFJwMTkKc0kzMzA4OQpnMgooKGx0UnAyMApzSTQ3MjEKZzIKKChsdFJwMjEKc0k1MjY1CmcyCigobHRScDIyCnNJOTMxMwpnMgooKGxwMjMKSTE4MDE4CmF0UnAyNApzSTU4NzA1CmcyCigobHRScDI1CnNJMTEwNTcKZzIKKChsdFJwMjYKc0kxNDg2NQpnMgooKGxwMjcKSTM3MTM4CmF0UnAyOApzSTM0NzMKZzIKKChsdFJwMjkKc0kxNDg4MQpnMgooKGx0UnAzMApzSTMzMzQ1CmcyCigobHRScDMxCnNJMjEyNDkKZzIKKChsdFJwMzIKc0kyNTkzCmcyCigobHAzMwpJNTQxMAphSTU5MjUKYXRScDM0CnNJMzY0OQpnMgooKGx0UnAzNQpzSTEwMjU3CmcyCigobHRScDM2CnNJMjY3MDUKZzIKKChsdFJwMzcKc0k1MjgxCmcyCigobHRScDM4CnNJMTQ2MDkKZzIKKChsdFJwMzkKc0kxNTk1MwpnMgooKGx0UnA0MApzSTIyMDE3CmcyCigobHRScDQxCnNJNTY5NwpnMgooKGx0UnA0MgpzSTc3NzcKZzIKKChscDQzCkkxNjk5NAphdFJwNDQKc0k1NTM3CmcyCigobHRScDQ1CnNJNDk3NwpnMgooKGxwNDYKSTEzMTcwCmF0UnA0NwpzSTgwMzMKZzIKKChsdFJwNDgKc0kzOTIxCmcyCigobHRScDQ5CnNJNjc1ODUKZzIKKChsdFJwNTAKc0kxNDQwMQpnMgooKGx0UnA1MQpzSTEyMzA1CmcyCigobHRScDUyCnNJMjE3NwpnMgooKGx0UnA1MwpzSTIxNTA1CmcyCigobHRScDU0CnNJNTI1NjEKZzIKKChsdFJwNTUKc0kyNDMzCmcyCigobHRScDU2CnNJMzE4NQpnMgooKGx0UnA1NwpzSTEwNzUzCmcyCigobHRScDU4CnNJMTY3MDUKZzIKKChsdFJwNTkKc0k3ODI1CmcyCigobHRScDYwCnNJMTE4NDEKZzIKKChsdFJwNjEKc0k4OTkzCmcyCigobHRScDYyCnNJMTMwODkKZzIKKChsdFJwNjMKc0k5MDU3CmcyCigobHA2NApJMTc3NjIKYUkxMjkwMQphdFJwNjUKcy4= </mua>
+				</ui_flags>
+				<favorites>
+					<current> STcyNgou </current>
+				</favorites>
+				<counters>
+					<referralButtonCounter> STAKLg== </referralButtonCounter>
+					<ClanButtonNewsCounters> KGRwMQpTJ2NsYW5zdXBwbHlfaGFuZ2FyX2J1YmJsZScKcDIKSTQKcy4= </ClanButtonNewsCounters>
+					<vehiclePostProgressionLastSeenStep> KGRwMQpJNTMzNDUKSTEKc0k3MTY5CkkxCnNJNjI0OTcKSTEKc0kxMjM2OQpJMQpzSTU2MzUzCkkyCnNJODcwNQpJMQpzSTM5MzcKSTgKcy4= </vehiclePostProgressionLastSeenStep>
+					<demountKitSeen> STAxCi4= </demountKitSeen>
+					<recertificationFormSeen> STAxCi4= </recertificationFormSeen>
+					<newShopTabs> KGRwMQpTJ2lzQ29tcDdCb25zQmFubmVyVmlzaXRlZCcKcDIKSTAxCnMu </newShopTabs>
+				</counters>
+				<filters>
+					<profileTechnique> KGRwMQpTJ2lzSW5IYW5nYXJTZWxlY3RlZCcKcDIKSTAwCnNTJ3NlbGVjdGVkQ29sdW1uU29ydGluZycKcDMKUydkZXNjZW5kaW5nJwpwNApzUydzZWxlY3RlZENvbHVtbicKcDUKSTIKcy4= </profileTechnique>
+					<BATTLEPASS_CAROUSEL_FILTER_CLIENT_1> KGRwMQpTJ2JhdHRsZVBhc3NTZWFzb24nCnAyCkkyMDI2MDMwMQpzLg== </BATTLEPASS_CAROUSEL_FILTER_CLIENT_1>
+					<tankmenList> KGRwMQpTJ2JhcnJhY2tzJwpwMgooZHAzClMndGFua21hbktpbmQnCnA0CihscDUKUyd0YW5rbWFuJwpwNgphc3NTJ21lbWJlckNoYW5nZScKcDcKKGRwOApTJ2xvY2F0aW9uJwpwOQoobHAxMApzcy4= </tankmenList>
+				</filters>
+				<newbie_hints/>
+			</account>
+			<account>
+				<login> MissingSniper </login>
+				<manual>
+					<manual_new_content> KGRwMQpTJ3YuMi4yLjAuMiAjODU5JwpwMgoobHAzCihscDQKYShscDUKYShscDYKYShscDcKYShscDgKSTEwOAphYShscDkKYShscDEwCmFzLg== </manual_new_content>
+					<lobby_menu_manual_trigger_shown> STAxCi4= </lobby_menu_manual_trigger_shown>
+				</manual>
+				<settings>
+					<comp7Entitlements> KGRwMQpTJ3RpbWVzdGFtcCcKcDIKRjE3NzU4NTkxNzQuNjUzNjEzMwpzUydiYWxhbmNlJwpwMwooZHA0ClMnY29tcDdfbWF4X2FjaGlldmVkX3Jhbms6NToxJwpwNQpJMApzUydjb21wN19tYXhfYWNoaWV2ZWRfcmFuazo1OjInCnA2CkkwCnNTJ2NvbXA3X3NlYXNvbl9wb2ludHM6NToxJwpwNwpJMApzUydjb21wN19zZWFzb25fcG9pbnRzOjU6MicKcDgKSTAKc1MnY29tcDdfZWxpdGVfcmFuazo1OjInCnA5CkkwCnNTJ2NvbXA3X3JhdGluZ19wb2ludHM6NToxJwpwMTAKSTAKc1MnY29tcDdfcmF0aW5nX3BvaW50czo1OjInCnAxMQpJMApzUydjb21wN19lbGl0ZV9yYW5rOjU6MScKcDEyCkkwCnNzLg== </comp7Entitlements>
+					<battleMattersSettings> KGRwMQpTJ3Byb2dyZXNzRm9yUXVlc3QnCnAyCkkxCnNTJ2JhdHRsZXNDb3VudFdpdGhvdXRQcm9ncmVzcycKcDMKSTAKc1MncmVtaW5kZXJMYXN0RGlzcGxheVRpbWUnCnA0CkkwCnNTJ2xhc3RRdWVzdFByb2dyZXNzJwpwNQpJMApzUydsYXN0QmF0dGxlVGltZScKcDYKSTAKcy4= </battleMattersSettings>
+					<appliedColorSettings> KGRwMQpJMAooZHAyClZDT0xPUl9HUkFESU5HX1RFQ0hOSVFVRQpwMwpJMApzcy4= </appliedColorSettings>
+					<armorFlashlightResolutionScaling> STAKLg== </armorFlashlightResolutionScaling>
+					<wotPlus> KGRwMQpTJ2lzRnJlZURlbW91bnRpbmdFbmFibGVkJwpwMgpJMDAKc1MnaXNPcHRpb25hbERldmljZXNBc3Npc3RhbnRFbmFibGVkJwpwMwpJMDAKc1MnaXNEYWlseUF0dGVuZGFuY2VzRW5hYmxlZCcKcDQKSTAwCnNTJ2lzR29sZFJlc2VydmVFbmFibGVkJwpwNQpJMDEKc1MnaXNDcmV3QXNzaXN0YW50RW5hYmxlZCcKcDYKSTAwCnNTJ2lzU2VydmljZVJlY29yZEN1c3RvbWl6YXRpb25FbmFibGVkJwpwNwpJMDAKc1MnYW1vdW50T2ZEYWlseUF0dGVuZGFuY2UnCnA4CkkwCnNTJ2lzRmlyc3RUaW1lJwpwOQpJMDEKc1MnaXNQYXNzaXZlWHBFbmFibGVkJwpwMTAKSTAxCnNTJ2lzQmF0dGxlQm9udXNlc0VuYWJsZWQnCnAxMQpJMDEKc1MnaXNCYWRnZXNFbmFibGVkJwpwMTIKSTAwCnNTJ2lzRXhjbHVkZWRNYXBFbmFibGVkJwpwMTMKSTAxCnNTJ2lzV290UGx1c0VuYWJsZWQnCnAxNApJMDEKc1MnaXNBZGRpdGlvbmFsWFBFbmFibGVkJwpwMTUKSTAxCnNTJ2lzUHJvQm9vc3RFbmFibGVkJwpwMTYKSTAxCnNTJ2lzQmF0dGxlUGFzc0VuYWJsZWQnCnAxNwpJMDEKcy4= </wotPlus>
+					<telecomRentals> KGRwMQpTJ3BlbmRpbmdSZW50YWxzJwpwMgpjX19idWlsdGluX18Kc2V0CnAzCigobHRScDQKc1MnaXNUZWxlY29tUmVudGFsc0VuYWJsZWQnCnA1CkkwMQpzUydpc1RlbGVjb21SZW50YWxzQmxvY2tlZCcKcDYKSTAxCnMu </telecomRentals>
+					<rankedWebLeague> Y2NvcHlfcmVnCl9yZWNvbnN0cnVjdG9yCnAxCihjZ3VpLnJhbmtlZF9iYXR0bGVzLnJhbmtlZF9oZWxwZXJzLndlYl9zZWFzb25fcHJvdmlkZXIKV2ViU2Vhc29uSW5mbwpwMgpjX19idWlsdGluX18KdHVwbGUKcDMKKEkwCk5JMDAKSTAwCnR0UnA0Ci4= </rankedWebLeague>
+					<lootBoxSystem> KGRwMQpTJ2xvb3RCb3hTeXN0ZW0nCnAyCihkcDMKUydsb290Qm94ZXNTZWxlY3RlZEJveCcKcDQKTnNTJ2xvb3RCb3hlc1dhc1N0YXJ0ZWQnCnA1CkkwMApzUydsb290Qm94ZXNXYXNGaW5pc2hlZCcKcDYKSTAwCnNTJ2xvb3RCb3hlc1VuaXF1ZUlEJwpwNwpJMTA1NjExNzUyNwpzUydsb290Qm94ZXNIYXNOZXcnCnA4CkkwMApzUydsb290Qm94ZXNJbnRyb1ZpZGVvU2hvd24nCnA5CkkwMApzUydsb290Qm94ZXNPcGVuQW5pbWF0aW9uRW5hYmxlZCcKcDEwCkkwMQpzc1MnYmF0dGxlUGFzcycKcDExCihkcDEyClMnbG9vdEJveGVzV2FzU3RhcnRlZCcKcDEzCkkwMApzUydsb290Qm94ZXNXYXNGaW5pc2hlZCcKcDE0CkkwMApzUydsb290Qm94ZXNPcGVuQW5pbWF0aW9uRW5hYmxlZCcKcDE1CkkwMQpzUydsb290Qm94ZXNVbmlxdWVJRCcKcDE2CkkyMDgzNDA4NDA3CnNTJ2xvb3RCb3hlc0hhc05ldycKcDE3CkkwMApzUydsb290Qm94ZXNTZWxlY3RlZEJveCcKcDE4Ck5zUydsb290Qm94ZXNJbnRyb1ZpZGVvU2hvd24nCnAxOQpJMDAKc3Mu </lootBoxSystem>
+					<achievements20_info> KGRwMQpTJ2FjaGlldmVtZW50c01lZGFsQ291bnRJbmZvJwpwMgpJMApzUydhY2hpZXZlbWVudHNGaXJzdEVudHJ5U3RhdHVzJwpwMwpJMQpzUydhY2hpZXZlbWVudFd0clBvaW50c05vdGlmaWNhdGlvbicKcDQKSTUxNjYKc1MnYWNoaWV2ZW1lbnRzUmF0aW5nQ2FsY3VsYXRlZFN0YXR1cycKcDUKSTEKc1MnYWNoaWV2ZW1lbnRXdHInCnA2CihkcDcKUydhY2hpZXZlbWVudFd0clByZXZSYW5rJwpwOApJMApzUydhY2hpZXZlbWVudFd0clByZXZTdWJSYW5rJwpwOQpJMApzUydhY2hpZXZlbWVudFd0clBvaW50cycKcDEwCkkwCnNzUydhY2hpZXZlbWVudHNFZGl0aW5nRW5hYmxlZFN0YXR1cycKcDExCkkwCnNTJ2FjaGlldmVtZW50c1d0clJhbmtzJwpwMTIKKGRwMTMKc1MnYWNoaWV2ZW1lbnRzTWVkYWxBZGRlZFN0YXR1cycKcDE0CkkxCnNTJ2FjaGlldmVtZW50c1JhdGluZ0NoYW5nZWRTdGF0dXMnCnAxNQpJMApzUydhY2hpZXZlbWVudHMyME1heFd0clBvaW50cycKcDE2Ckk1MTY2CnNTJ3ByZXZBY2hpZXZlbWVudE5hbWVMaXN0JwpwMTcKKGxwMTgKc1MnYWNoaWV2ZW1lbnRzMjBJbml0aWFsQmF0dGxlQ291bnQnCnAxOQpJNTQwMzEKcy4= </achievements20_info>
+					<minimapSize> RjQKLg== </minimapSize>
+					<minimapHintSection> KGRwMQpTJ2hpbnRzTGVmdCcKcDIKSTkKcy4= </minimapHintSection>
+					<quests> KGRwMQpTJ3Zpc2l0ZWQnCnAyCihscDMKc1MnbmFWaXNpdGVkJwpwNAoobHA1CnNTJ2xhc3RWaXNpdFRpbWUnCnA2CkktMQpzUydxdWVzdERlbHRhcycKcDcKKGRwOApTJ3Rva2Vuc1Byb2dyZXNzJwpwOQooZHAxMApzUydxdWVzdFByb2dyZXNzJwpwMTEKKGRwMTIKUydkcTo2OWMzOGMyOTpRVUVTVF9IQVJEOjpjOjMxNl9fNTAwMDo6cjpldHRfXzE6OnI6YnR0X18xOjpyOjMzMl9fMjA6OnI6MzIyX180MDAwMDo6cjozOTBfXzEwJwpwMTMKKGRwMTQKTihkcDE1ClMnYm9udXNDb3VudCcKcDE2CkkwCnNTJ2RhbWFnZURlYWx0JwpwMTcKSTM5NDgKc3NzUyd3cTo6NjhCRDlENkM6OjE6OmM6MzAwMDE6OmM6MzEwMTc6OmM6MjE3OjpyOjJfXzIwOjpyOjkwMV9fODAnCnAxOAooZHAxOQpOKGRwMjAKUydib251c0NvdW50JwpwMjEKSTAKc1Mna2lsbHMnCnAyMgpJMTQKc3NzUyd3cTo6NjhCRDlENkM6OjM6OmM6MTAwMDE6OmM6MjAwMDA6OmM6MjIwMDA6OmM6MjAxNTo6YzoxOTo6YzoxMTk6OnI6MjAxX18zNTAwMDo6cjo5NDFfXzgwJwpwMjMKKGRwMjQKTihkcDI1CmcyMQpJMApzUyd2ZWhpY2xlRGFtYWdlJwpwMjYKSTAKc3NzUydwcmVtX2FjY19xMDEnCnAyNwooZHAyOApzc1MncXVlc3RDb21wbGV0aW9uJwpwMjkKKGRwMzAKUydkcTo2OWMzOGMyOTpRVUVTVF9IQVJEOjpjOjMxNl9fNTAwMDo6cjpldHRfXzE6OnI6YnR0X18xOjpyOjMzMl9fMjA6OnI6MzIyX180MDAwMDo6cjozOTBfXzEwJwpwMzEKSTAwCnNTJ3dxOjo2OEJEOUQ2Qzo6MTo6YzozMDAwMTo6YzozMTAxNzo6YzoyMTc6OnI6Ml9fMjA6OnI6OTAxX184MCcKcDMyCkkwMApzUyd3cTo6NjhCRDlENkM6OjM6OmM6MTAwMDE6OmM6MjAwMDA6OmM6MjIwMDA6OmM6MjAxNTo6YzoxOTo6YzoxMTk6OnI6MjAxX18zNTAwMDo6cjo5NDFfXzgwJwpwMzMKSTAwCnNTJ3ByZW1fYWNjX3EwMScKcDM0CkkwMApzc3NTJ3BlcnNvbmFsTWlzc2lvbnMnCnAzNQooZHAzNgpTJ2hlYWRlckFsZXJ0JwpwMzcKSTAwCnNTJ29wZXJhdGlvbnNWaXNpdGVkJwpwMzgKY19fYnVpbHRpbl9fCnNldApwMzkKKChsdFJwNDAKc1MnaW50cm9TaG93bicKcDQxCkkwMApzc1MnZGFpbHlRdWVzdHMnCnA0MgooZHA0MwpTJ3Zpc2l0ZWRCb251cycKcDQ0CkkwMApzUydwcmVtTWlzc2lvbnNUYWJEaXNjb3ZlcmVkJwpwNDUKSTAwCnNTJ2xhc3RWaXNpdGVkRFFUYWJJZHgnCnA0NgpOc1Mnc2VlbkNvbXBsZXRlZCcKcDQ3CkkwMApzcy4= </quests>
+					<newSettingsCounter> KGRwMQpTJ0dhbWVTZXR0aW5ncycKcDIKKGRwMwpTJ3Nob3dBcnR5SGl0T25NYXAnCnA0CkkwMApzUydzaG93VmVoaWNsZUhQaW5QbGF5ZXJzUGFuZWwnCnA1CkkwMQpzUydoYW5nYXJDYW1QZXJpb2QnCnA2CkkwMQpzUydwcmVDb21tYW5kZXJDYW0nCnA3CkkwMApzUydkaXNwbGF5UGxhdG9vbk1lbWJlcnMnCnA4CkkwMApzUydzaG93VmVoaWNsZUhQaW5NaW5pbWFwJwpwOQpJMDEKc1Mnc2hvd1ZpY3RpbXNEb2dUYWcnCnAxMApJMDAKc1MnbGltaXRlZFVJQWN0aXZlJwpwMTEKSTAxCnNTJ3Njcm9sbFNtb290aGluZycKcDEyCkkwMApzUydwb3N0bW9ydGVtTW9kZScKcDEzCkkwMQpzUydoYW5nYXJDYW1QYXJhbGxheEVuYWJsZWQnCnAxNApJMDAKc1MnaHVsbExvY2tFbmFibGVkJwpwMTUKSTAwCnNTJ2VuYWJsZUNvbW1lbmRhdGlvbnMnCnAxNgpJMDAKc1MnZ2FtZXBsYXlfZGV2TWFwcycKcDE3CkkwMApzUydzd2l0Y2hFcXVpcG1lbnQnCnAxOApJMDAKc1MnY29tbWFuZGVyQ2FtJwpwMTkKSTAwCnNTJ3Nob3dEYW1hZ2VJY29uJwpwMjAKSTAwCnNTJ2Fub255bWl6ZXInCnAyMQpJMDAKc1Mnc2hvd0xvY2F0aW9uTWFya2VycycKcDIyCkkwMApzc1MnU291bmRTZXR0aW5ncycKcDIzCihkcDI0ClMncGh5c2ljc1F1YWxpdHknCnAyNQpJMDEKc1MnYXJ0eUJ1bGJWb2ljZXMnCnAyNgpJMDEKc3NTJ0dyYXBoaWNTZXR0aW5ncycKcDI3CihkcDI4ClMnU2NyZWVuU2V0dGluZ3MnCnAyOQooZHAzMApTJ2NvbG9yRmlsdGVyJwpwMzEKSTAxCnNTJ2dhbW1hU2V0dGluZycKcDMyCkkwMQpzc1MnQWR2YW5jZWRHcmFwaGljU2V0dGluZ3MnCnAzMwooZHAzNApTJ0hBVk9LX0VOQUJMRUQnCnAzNQpJMDEKc1MnVFJBQ0tfUEhZU0lDU19RVUFMSVRZJwpwMzYKSTAxCnNTJ1RFUlJBSU5fVEVTU0VMTEFUSU9OX0VOQUJMRUQnCnAzNwpJMDEKc1MnU05JUEVSX01PREVfVEVSUkFJTl9URVNTRUxMQVRJT05fRU5BQkxFRCcKcDM4CkkwMQpzc3NTJ0NvbnRyb2xzU2V0dGluZ3MnCnAzOQooZHA0MApTJ3NwZWNpYWxBYmlsaXR5JwpwNDEKSTAxCnNTJ3RvZ2dsZUZsYXNobGlnaHQnCnA0MgpJMDEKc1Mnc2hvd1BlcnNvbmFsUmVzZXJ2ZXMnCnA0MwpJMDEKc1MnY2hhcmdlRmlyZScKcDQ0CkkwMQpzUydzaG93UXVlc3RQcm9ncmVzcycKcDQ1CkkwMQpzUydoaWdobGlnaHRMb2NhdGlvbicKcDQ2CkkwMQpzUyduZWdhdGl2ZScKcDQ3CkkwMQpzUydhZmZpcm1hdGl2ZScKcDQ4CkkwMQpzc1MnRmVlZGJhY2tTZXR0aW5ncycKcDQ5CihkcDUwClMnZmVlZGJhY2tCYXR0bGVFdmVudHMnCnA1MQooZHA1MgpTJ2NvbW1hbmRlcl90dXRvcicKcDUzCkkwMQpzUydhcm1vclBhdGNoaW5nJwpwNTQKSTAxCnNTJ2d1bm5lcl9sb25lV29sZicKcDU1CkkwMQpzUydyYWRpb21hbl90aHJlYXRTZWFyY2gnCnA1NgpJMDEKc1MnbG9hZGVyX2ludHVpdGlvbicKcDU3CkkwMQpzUydjb21tYW5kZXJfZWFnbGVFeWUnCnA1OApJMDEKc1MnY29tbWFuZGVyX3N0YXlTaGFycCcKcDU5CkkwMQpzUydkcml2ZXJfbW90b3JFeHBlcnQnCnA2MApJMDEKc1MnY29tbWFuZGVyX2VtZXJnZW5jeScKcDYxCkkwMQpzUydkcml2ZXJfc3VzcGVuc2lvblJlcGFpcicKcDYyCkkwMQpzUydjb21tYW5kZXJfY29vcmRpbmF0aW9uJwpwNjMKSTAxCnNTJ2xvYWRlcl9zZWNvbmRDaGFuY2UnCnA2NApJMDEKc1MnZ3VubmVyX2ZvY3VzJwpwNjUKSTAxCnNTJ2xvYWRlcl9tZWxlZScKcDY2CkkwMQpzUydyYWRpb21hbl9zaWRlQnlTaWRlJwpwNjcKSTAxCnNTJ2xvYWRlcl9kZXNwZXJhZG8nCnA2OApJMDEKc1MnZHJpdmVyX2J1bGxldHByb29mJwpwNjkKSTAxCnNTJ3JhZGlvbWFuX2V4cGVydCcKcDcwCkkwMQpzUydiYXR0bGVFdmVudHNDcmV3UGVya3MnCnA3MQpJMDEKc1MnY29tbWFuZGVyX2hvbGRMaW5lJwpwNzIKSTAxCnNzUydmZWVkYmFja0JhdHRsZUJvcmRlck1hcCcKcDczCihkcDc0ClMnYmF0dGxlQm9yZGVyTWFwTW9kZScKcDc1CkkwMQpzUydiYXR0bGVCb3JkZXJNYXBUeXBlJwpwNzYKSTAxCnNzUydmZWVkYmFja1F1ZXN0c1Byb2dyZXNzJwpwNzcKKGRwNzgKUydzaG93SFBWYWx1ZXMnCnA3OQpJMDEKc1Mnc2hvd0hQRGlmZmVyZW5jZScKcDgwCkkwMQpzUydzaG93SFBCYXInCnA4MQpJMDEKc1MnZW5hYmxlVGllckdyb3VwaW5nJwpwODIKSTAxCnNTJ3Byb2dyZXNzVmlld1R5cGUnCnA4MwpJMDEKc1MncHJvZ3Jlc3NWaWV3Q29uZGl0aW9ucycKcDg0CkkwMQpzc1MnZmVlZGJhY2tEYW1hZ2VJbmRpY2F0b3InCnA4NQooZHA4NgpTJ2RhbWFnZUluZGljYXRvckFsbGllcycKcDg3CkkwMQpzc3NTJ0FpbVNldHRpbmdzJwpwODgKKGRwODkKUydhcm1vckZsYXNobGlnaHQnCnA5MAooZHA5MQpTJ2FybW9yRmxhc2hsaWdodEVuYWJsZWQnCnA5MgpJMDEKc1MnYXJtb3JGbGFzaGxpZ2h0T3BhY2l0eScKcDkzCkkwMQpzUydhcm1vckZsYXNobGlnaHRGaWxsJwpwOTQKSTAxCnNTJ2FybW9yRmxhc2hsaWdodFJlc29sdXRpb25TY2FsaW5nJwpwOTUKSTAxCnNTJ2FybW9yRmxhc2hsaWdodENvbG9yU2NoZW1hJwpwOTYKSTAxCnNzUydjb250b3VyJwpwOTcKKGRwOTgKZzk3CkkwMQpzUydjb250b3VyUGVuZXRyYWJsZVpvbmUnCnA5OQpJMDEKc1MnY29udG91ckltcGVuZXRyYWJsZVpvbmUnCnAxMDAKSTAxCnNzUydzcGcnCnAxMDEKKGRwMTAyClMnYXV0b0NoYW5nZUFpbU1vZGUnCnAxMDMKSTAxCnNTJ3NwZ1NjYWxlV2lkZ2V0JwpwMTA0CkkwMQpzUydzaG90c1Jlc3VsdEluZGljYXRvcicKcDEwNQpJMDEKc1Mnc3BnU3RyYXRlZ2ljQ2FtTW9kZScKcDEwNgpJMDEKc1MnYWltRW50cmFuY2VNb2RlJwpwMTA3CkkwMQpzc3Mu </newSettingsCounter>
+					<isBattlePassStarted> STAxCi4= </isBattlePassStarted>
+					<isBattlePassStartAnimationSeen> STAxCi4= </isBattlePassStartAnimationSeen>
+					<crew_books_viewed> KGRwMQpTJ3VuaXZlcnNhbEd1aWRlJwpwMgpJNApzUydjcmV3Qm9vaycKcDMKKGRwNApzUydicm9jaHVyZScKcDUKKGRwNgpJMApJMQpzSTEKSTAKc3NTJ3VuaXZlcnNhbEJvb2snCnA3CkkwCnNTJ3BlcnNvbmFsQm9vaycKcDgKSTIKc1MnZ3VpZGUnCnA5CihkcDEwCnNTJ3VuaXZlcnNhbEJyb2NodXJlJwpwMTEKSTE3CnMu </crew_books_viewed>
+				</settings>
+				<notifications/>
+				<ui_flags/>
+				<favorites>
+					<current> STEwNDMKLg== </current>
+				</favorites>
+				<counters>
+					<referralButtonCounter> STAKLg== </referralButtonCounter>
+				</counters>
+				<filters>
+					<BATTLEPASS_CAROUSEL_FILTER_CLIENT_1> KGRwMQpTJ2JhdHRsZVBhc3NTZWFzb24nCnAyCkkyMDI2MDMwMQpzLg== </BATTLEPASS_CAROUSEL_FILTER_CLIENT_1>
+				</filters>
+				<newbie_hints/>
+			</account>
+			<account>
+				<login> wormuZZ </login>
+				<manual>
+					<manual_new_content> KGRwMQpTJ3YuMi4yLjEuMiAjODc1JwpwMgoobHAzCihscDQKYShscDUKYShscDYKYShscDcKYShscDgKSTEwOAphYShscDkKYShscDEwCmFzLg== </manual_new_content>
+					<lobby_menu_manual_trigger_shown> STAxCi4= </lobby_menu_manual_trigger_shown>
+				</manual>
+				<settings>
+					<comp7Entitlements> KGRwMQpTJ3RpbWVzdGFtcCcKcDIKRjE3NzU4NTkzNDcuMTExMzkzCnNTJ2JhbGFuY2UnCnAzCihkcDQKUydjb21wN19tYXhfYWNoaWV2ZWRfcmFuazo1OjEnCnA1CkkwCnNTJ2NvbXA3X21heF9hY2hpZXZlZF9yYW5rOjU6MicKcDYKSTAKc1MnY29tcDdfc2Vhc29uX3BvaW50czo1OjEnCnA3CkkwCnNTJ2NvbXA3X3NlYXNvbl9wb2ludHM6NToyJwpwOApJMApzUydjb21wN19lbGl0ZV9yYW5rOjU6MicKcDkKSTAKc1MnY29tcDdfcmF0aW5nX3BvaW50czo1OjEnCnAxMApJMApzUydjb21wN19yYXRpbmdfcG9pbnRzOjU6MicKcDExCkkwCnNTJ2NvbXA3X2VsaXRlX3Jhbms6NToxJwpwMTIKSTAKc3Mu </comp7Entitlements>
+					<battleMattersSettings> KGRwMQpTJ3Byb2dyZXNzRm9yUXVlc3QnCnAyCkkxNgpzUydiYXR0bGVzQ291bnRXaXRob3V0UHJvZ3Jlc3MnCnAzCkkwCnNTJ3JlbWluZGVyTGFzdERpc3BsYXlUaW1lJwpwNApJMApzUydsYXN0UXVlc3RQcm9ncmVzcycKcDUKSTAKc1MnbGFzdEJhdHRsZVRpbWUnCnA2CkkwCnMu </battleMattersSettings>
+					<appliedColorSettings> KGRwMQpJMAooZHAyClZDT0xPUl9HUkFESU5HX1RFQ0hOSVFVRQpwMwpJMApzcy4= </appliedColorSettings>
+					<armorFlashlightResolutionScaling> STIKLg== </armorFlashlightResolutionScaling>
+					<wotPlus> KGRwMQpTJ2lzRnJlZURlbW91bnRpbmdFbmFibGVkJwpwMgpJMDAKc1MnaXNPcHRpb25hbERldmljZXNBc3Npc3RhbnRFbmFibGVkJwpwMwpJMDAKc1MnaXNEYWlseUF0dGVuZGFuY2VzRW5hYmxlZCcKcDQKSTAwCnNTJ2lzR29sZFJlc2VydmVFbmFibGVkJwpwNQpJMDEKc1MnaXNDcmV3QXNzaXN0YW50RW5hYmxlZCcKcDYKSTAwCnNTJ2lzU2VydmljZVJlY29yZEN1c3RvbWl6YXRpb25FbmFibGVkJwpwNwpJMDAKc1MnYW1vdW50T2ZEYWlseUF0dGVuZGFuY2UnCnA4CkkwCnNTJ2lzRmlyc3RUaW1lJwpwOQpJMDEKc1MnaXNQYXNzaXZlWHBFbmFibGVkJwpwMTAKSTAxCnNTJ2lzQmF0dGxlQm9udXNlc0VuYWJsZWQnCnAxMQpJMDEKc1MnaXNCYWRnZXNFbmFibGVkJwpwMTIKSTAwCnNTJ2lzRXhjbHVkZWRNYXBFbmFibGVkJwpwMTMKSTAxCnNTJ2lzV290UGx1c0VuYWJsZWQnCnAxNApJMDEKc1MnaXNBZGRpdGlvbmFsWFBFbmFibGVkJwpwMTUKSTAxCnNTJ2lzUHJvQm9vc3RFbmFibGVkJwpwMTYKSTAxCnNTJ2lzQmF0dGxlUGFzc0VuYWJsZWQnCnAxNwpJMDEKcy4= </wotPlus>
+					<telecomRentals> KGRwMQpTJ3BlbmRpbmdSZW50YWxzJwpwMgpjX19idWlsdGluX18Kc2V0CnAzCigobHRScDQKc1MnaXNUZWxlY29tUmVudGFsc0VuYWJsZWQnCnA1CkkwMQpzUydpc1RlbGVjb21SZW50YWxzQmxvY2tlZCcKcDYKSTAxCnMu </telecomRentals>
+					<rankedWebLeague> Y2NvcHlfcmVnCl9yZWNvbnN0cnVjdG9yCnAxCihjZ3VpLnJhbmtlZF9iYXR0bGVzLnJhbmtlZF9oZWxwZXJzLndlYl9zZWFzb25fcHJvdmlkZXIKV2ViU2Vhc29uSW5mbwpwMgpjX19idWlsdGluX18KdHVwbGUKcDMKKEkwCk5JMDAKSTAwCnR0UnA0Ci4= </rankedWebLeague>
+					<lootBoxSystem> KGRwMQpTJ2JhdHRsZVBhc3MnCnAyCihkcDMKUydsb290Qm94ZXNXYXNTdGFydGVkJwpwNApJMDAKc1MnbG9vdEJveGVzV2FzRmluaXNoZWQnCnA1CkkwMApzUydsb290Qm94ZXNPcGVuQW5pbWF0aW9uRW5hYmxlZCcKcDYKSTAxCnNTJ2xvb3RCb3hlc1VuaXF1ZUlEJwpwNwpJMjA4MzQwODQwNwpzUydsb290Qm94ZXNIYXNOZXcnCnA4CkkwMApzUydsb290Qm94ZXNTZWxlY3RlZEJveCcKcDkKTnNTJ2xvb3RCb3hlc0ludHJvVmlkZW9TaG93bicKcDEwCkkwMApzcy4= </lootBoxSystem>
+					<personalReserves> KGRwMQpTJ2Jvb3N0ZXJDYXJkSGludHNTZWVuJwpwMgpjX19idWlsdGluX18Kc2V0CnAzCigobHRScDQKc1MnaXNGaXJzdFRpbWVOb3RpZmljYXRpb25TaG93bicKcDUKSTAxCnNTJ2lzSW50cm9QYWdlU2hvd24nCnA2CkkwMApzLg== </personalReserves>
+					<quests> KGRwMQpTJ3Zpc2l0ZWQnCnAyCihscDMKc1MnbmFWaXNpdGVkJwpwNAoobHA1CnNTJ2xhc3RWaXNpdFRpbWUnCnA2CkktMQpzUydxdWVzdERlbHRhcycKcDcKKGRwOApTJ3Rva2Vuc1Byb2dyZXNzJwpwOQooZHAxMApzUydxdWVzdFByb2dyZXNzJwpwMTEKKGRwMTIKUydwcmVtX2FjY19xMDEnCnAxMwooZHAxNApzUyd3cTo6NjhCREE1RTM6OjI6OmM6NDAwMDE6OmM6MzAwMDE6OmM6MzEwMDY6OmM6MjA2OjpyOjEwNl9fNTAwOjpyOjkyMV9fODAnCnAxNQooZHAxNgpOKGRwMTcKUydib251c0NvdW50JwpwMTgKSTAKc1MndmVoaWNsZURhbWFnZScKcDE5CkkxMQpzc3NTJ3ByZW1fYWNjX3EwMicKcDIwCihkcDIxCnNTJ3ByZW1fYWNjX3EwMycKcDIyCihkcDIzCk4oZHAyNApTJ2JvbnVzQ291bnQnCnAyNQpJMApzUydraWxscycKcDI2CkkxCnNzc1Mnd3E6OjY4QkRBNUUzOjoxOjpjOjMwMDAxOjpjOjMxMDAyOjpjOjIwMjo6cjoxMF9fMTo6cjo5MDFfXzgwJwpwMjcKKGRwMjgKTihkcDI5CmcxOApJMApzUydiYXR0bGVzQ291bnQnCnAzMApJNQpzc3NTJ3dxOjo2OEJEQTVFMzo6Mzo6YzoxMDAwMTo6YzoyMDAwMDo6YzoyMjAwMDo6YzoyMDExOjpjOjM1ODo6Yzo0NTg6OnI6MjE0X18zOjpyOjk0MV9fODAnCnAzMQooZHAzMgpOKGRwMzMKZzE4CkkwCnNTJ3N1bScKcDM0CkkxMzAyOQpzc3NzUydxdWVzdENvbXBsZXRpb24nCnAzNQooZHAzNgpTJ3dxOjo2OEJEQTVFMzo6Mjo6Yzo0MDAwMTo6YzozMDAwMTo6YzozMTAwNjo6YzoyMDY6OnI6MTA2X181MDA6OnI6OTIxX184MCcKcDM3CkkwMApzUydwcmVtX2FjY19xMDEnCnAzOApJMDAKc1MncHJlbV9hY2NfcTAyJwpwMzkKSTAwCnNTJ3dxOjo2OEJEQTVFMzo6Mzo6YzoxMDAwMTo6YzoyMDAwMDo6YzoyMjAwMDo6YzoyMDExOjpjOjM1ODo6Yzo0NTg6OnI6MjE0X18zOjpyOjk0MV9fODAnCnA0MApJMDAKc1Mnd3E6OjY4QkRBNUUzOjoxOjpjOjMwMDAxOjpjOjMxMDAyOjpjOjIwMjo6cjoxMF9fMTo6cjo5MDFfXzgwJwpwNDEKSTAwCnNTJ3ByZW1fYWNjX3EwMycKcDQyCkkwMApzc3NTJ3BlcnNvbmFsTWlzc2lvbnMnCnA0MwooZHA0NApTJ2hlYWRlckFsZXJ0JwpwNDUKSTAwCnNTJ29wZXJhdGlvbnNWaXNpdGVkJwpwNDYKY19fYnVpbHRpbl9fCnNldApwNDcKKChsdFJwNDgKc1MnaW50cm9TaG93bicKcDQ5CkkwMApzc1MnZGFpbHlRdWVzdHMnCnA1MAooZHA1MQpTJ3Zpc2l0ZWRCb251cycKcDUyCkkwMApzUydwcmVtTWlzc2lvbnNUYWJEaXNjb3ZlcmVkJwpwNTMKSTAwCnNTJ2xhc3RWaXNpdGVkRFFUYWJJZHgnCnA1NApOc1Mnc2VlbkNvbXBsZXRlZCcKcDU1CkkwMApzcy4= </quests>
+					<strongholdEventSettings> KGRwMQpWc3Ryb25naG9sZF9ldmVudF8yMDI2X3NwcmluZwpwMgooZHAzClMnaXNCYW5uZXJGaXJzdEFwcGVhcmFuY2VTZWVuJwpwNApJMDEKc3Mu </strongholdEventSettings>
+					<crew_books_viewed> KGRwMQpTJ3VuaXZlcnNhbEd1aWRlJwpwMgpJNApzUydjcmV3Qm9vaycKcDMKKGRwNApzUydicm9jaHVyZScKcDUKKGRwNgpJMApJMApzSTEKSTAKc0kyCkkwCnNJNApJMApzSTUKSTAKc3NTJ3VuaXZlcnNhbEJvb2snCnA3CkkwCnNTJ3BlcnNvbmFsQm9vaycKcDgKSTEKc1MnZ3VpZGUnCnA5CihkcDEwCkkwCkkwCnNJMQpJMApzSTIKSTAKc0k0CkkwCnNJNQpJMApzc1MndW5pdmVyc2FsQnJvY2h1cmUnCnAxMQpJNQpzLg== </crew_books_viewed>
+					<relativeVisibility> STAxCi4= </relativeVisibility>
+					<relativePower> STAxCi4= </relativePower>
+					<achievements20_info> KGRwMQpTJ2FjaGlldmVtZW50c01lZGFsQ291bnRJbmZvJwpwMgpJMApzUydhY2hpZXZlbWVudHNGaXJzdEVudHJ5U3RhdHVzJwpwMwpJMgpzUydhY2hpZXZlbWVudFd0clBvaW50c05vdGlmaWNhdGlvbicKcDQKSTU0NDQKc1MnYWNoaWV2ZW1lbnRzUmF0aW5nQ2FsY3VsYXRlZFN0YXR1cycKcDUKSTIKc1MnYWNoaWV2ZW1lbnRXdHInCnA2CihkcDcKUydhY2hpZXZlbWVudFd0clByZXZSYW5rJwpwOApJNApzUydhY2hpZXZlbWVudFd0clByZXZTdWJSYW5rJwpwOQpJMQpzUydhY2hpZXZlbWVudFd0clBvaW50cycKcDEwCkk1NDQ0CnNzUydhY2hpZXZlbWVudHNFZGl0aW5nRW5hYmxlZFN0YXR1cycKcDExCkkxCnNTJ2FjaGlldmVtZW50c1d0clJhbmtzJwpwMTIKKGRwMTMKc1MnYWNoaWV2ZW1lbnRzTWVkYWxBZGRlZFN0YXR1cycKcDE0CkkxCnNTJ2FjaGlldmVtZW50c1JhdGluZ0NoYW5nZWRTdGF0dXMnCnAxNQpJMApzUydhY2hpZXZlbWVudHMyME1heFd0clBvaW50cycKcDE2Ckk1NDQ0CnNTJ3ByZXZBY2hpZXZlbWVudE5hbWVMaXN0JwpwMTcKKGxwMTgKUydtYWluR3VuJwpwMTkKYVMnc2NvdXQnCnAyMAphUydmaWdodGVyJwpwMjEKYVMnZHVlbGlzdCcKcDIyCmFTJ2FpbWVyJwpwMjMKYVMnc2hvb3RUb0tpbGwnCnAyNAphUydhcm1vclBpZXJjZXInCnAyNQphUyd0aXRsZVNuaXBlcicKcDI2CmFTJ21lZGFsQnJvdGhlcnNJbkFybXMnCnAyNwphUydjaGFybWVkJwpwMjgKYVMnYm9uZWNydXNoZXInCnAyOQphUydpcm9uTWFuJwpwMzAKYVMnZmlyc3RNZXJpdCcKcDMxCmFTJ21lZGFsS2F5JwpwMzIKYVMnbWVkYWxDYXJpdXMnCnAzMwphUydtZWRhbEtuaXNwZWwnCnAzNAphUydtZWRhbFBvcHBlbCcKcDM1CmFTJ21lZGFsQWJyYW1zJwpwMzYKYVMnbWVkYWxMYXZyaW5lbmtvJwpwMzcKYVMndHdvUG9pbnRaZXJvTWVkYWwnCnAzOAphUycwNVllYXJzT2ZTZXJ2aWNlJwpwMzkKYVMnMDRZZWFyc09mU2VydmljZScKcDQwCmFTJzAzWWVhcnNPZlNlcnZpY2UnCnA0MQphUycwMlllYXJzT2ZTZXJ2aWNlJwpwNDIKYVMnTlkyNV9BdG1zcGhyTGV2ZWwnCnA0MwphUydOWTI2X0F0bXNwaHJMZXZlbCcKcDQ0CmFTJ2Jvb3RjYW1wTWVkYWwnCnA0NQphUyd3b3QxNXRoQW5uaXZlcnNhcnknCnA0Ngphc1MnYWNoaWV2ZW1lbnRzMjBJbml0aWFsQmF0dGxlQ291bnQnCnA0NwpJNTk5CnMu </achievements20_info>
+					<minimapSize> RjQKLg== </minimapSize>
+					<minimapHintSection> KGRwMQpTJ2hpbnRzTGVmdCcKcDIKSTUKcy4= </minimapHintSection>
+					<statsSorting> KGRwMQpTJ3NvcnREaXJlY3Rpb24nCnAyClMnZGVzY2VuZGluZycKcDMKc1MnaWNvblR5cGUnCnA0ClMneHAnCnA1CnMu </statsSorting>
+					<nationsVisited> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpJMAphSTEKYUkyCmFJNAphSTUKYXRScDMKLg== </nationsVisited>
+					<watchedPreBattleTipsSection> KGRwMQpTJ3RpcDE5MicKcDIKSTEKcy4= </watchedPreBattleTipsSection>
+					<isCustomizationIntroViewed> STAxCi4= </isCustomizationIntroViewed>
+					<customization> KGRwMQpTJ2lzQ2Fyb3VzZWxzQXJyb3dzSGludFNob3duJwpwMgpJMDEKc1MnaXNQcm9qZWN0aW9uRGVjYWxIaW50U2hvd24nCnAzCkkwMApzLg== </customization>
+					<CustomizationStyleItemsVisited> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpJMzA3Mjc2CmFJMjk4ODI4CmF0UnAzCi4= </CustomizationStyleItemsVisited>
+					<isBattlePassStarted> STAxCi4= </isBattlePassStarted>
+					<isBattlePassStartAnimationSeen> STAxCi4= </isBattlePassStartAnimationSeen>
+				</settings>
+				<notifications>
+					<story_mode> KGRwMQpTJ25ld2JpZV9hZHZlcnRpc2luZ19zY3JlZW5fc2VlbicKcDIKSTAxCnNTJ25ld19taXNzaW9uX3NlZW5faWQnCnAzCkk0CnNTJ2VudHJ5X3BvaW50X2FuaW1hdGlvbl9zZWVuX2lkJwpwNApJNApzLg== </story_mode>
+					<achievementsVisited> STAxCi4= </achievementsVisited>
+				</notifications>
+				<ui_flags>
+					<mua> KGRwMQpJNzY5CmNfX2J1aWx0aW5fXwpzZXQKcDIKKChsdFJwMwpzSTI1NzcKZzIKKChsdFJwNApzSTE1ODg5CmcyCigobHRScDUKc0kxNTM3CmcyCigobHRScDYKc0kyMDY1CmcyCigobHRScDcKc0k1NjQ5CmcyCigobHRScDgKc0k3MTg1CmcyCigobHRScDkKc0kxMDQxCmcyCigobHRScDEwCnMu </mua>
+				</ui_flags>
+				<favorites>
+					<current> STc5Ci4= </current>
+				</favorites>
+				<counters>
+					<referralButtonCounter> STAKLg== </referralButtonCounter>
+				</counters>
+				<filters>
+					<BATTLEPASS_CAROUSEL_FILTER_CLIENT_1> KGRwMQpTJ2JhdHRsZVBhc3NTZWFzb24nCnAyCkkyMDI2MDMwMQpzLg== </BATTLEPASS_CAROUSEL_FILTER_CLIENT_1>
+					<tankmenList> KGRwMQpTJ2JhcnJhY2tzJwpwMgooZHAzClMndGFua21hbktpbmQnCnA0CihscDUKc3NTJ21lbWJlckNoYW5nZScKcDYKKGRwNwpTJ2xvY2F0aW9uJwpwOAoobHA5CnNzLg== </tankmenList>
+				</filters>
+				<newbie_hints>
+					<battleHintsDisplayHistory> KGRwMQpTJ25ld2JpZS5QUEhfQ09OU1VNQUJMRVNfMDInCnAyCkkxCnNTJ25ld2JpZS5QUEhfU05JUEVSXzAxJwpwMwpJMQpzUyduZXdiaWUuUFBIX09USEVSXzA0JwpwNApJMQpzUyduZXdiaWUuUFBIX1dFQUtfU1BPVFNfMDInCnA1CkkxCnNTJ25ld2JpZS5QUEhfQVVUT19BSU1JTkdfMDEnCnA2CkkxCnMu </battleHintsDisplayHistory>
+				</newbie_hints>
+				<battle_hints>
+					<displayHistory> KGRwMQpTJ3RvdGFsRGlzcGxheUNvdW50JwpwMgooZHAzClMnbmV3YmllLlBQSF9DT05TVU1BQkxFU18wMicKcDQKSTEKc1MnbmV3YmllLlBQSF9TTklQRVJfMDEnCnA1CkkxCnNTJ25ld2JpZS5QUEhfT1RIRVJfMDQnCnA2CkkxCnNTJ25ld2JpZS5QUEhfV0VBS19TUE9UU18wMicKcDcKSTEKc1MnbmV3YmllLlBQSF9BVVRPX0FJTUlOR18wMScKcDgKSTEKc3NTJ2xhc3REaXNwbGF5VGltZScKcDkKKGRwMTAKZzQKRjE3NzU1NTI3NTcuMjg2OTk5OQpzZzUKRjE3NzU1NTIxODAuNDc3OTk5OQpzZzYKRjE3NzU1NTIyODIuMjczCnNnNwpGMTc3NTU1MjM0OS45Mjg5OTk5CnNnOApGMTc3NTU1MjUyMy4yODM5OTk5CnNzLg== </displayHistory>
+				</battle_hints>
+			</account>
+			<account>
+				<login> wormus </login>
+				<manual>
+					<manual_new_content> KGRwMQpTJ3YuMi4yLjAuMiAjODU5JwpwMgoobHAzCihscDQKYShscDUKYShscDYKYShscDcKYShscDgKSTEwOAphYShscDkKYShscDEwCmFzLg== </manual_new_content>
+				</manual>
+				<settings>
+					<comp7Entitlements> KGRwMQpTJ3RpbWVzdGFtcCcKcDIKRjE3NzU4NTk0NTQuMTgzOTMxOApzUydiYWxhbmNlJwpwMwooZHA0ClMnY29tcDdfbWF4X2FjaGlldmVkX3Jhbms6NToxJwpwNQpJMApzUydjb21wN19tYXhfYWNoaWV2ZWRfcmFuazo1OjInCnA2CkkwCnNTJ2NvbXA3X3NlYXNvbl9wb2ludHM6NToxJwpwNwpJMApzUydjb21wN19zZWFzb25fcG9pbnRzOjU6MicKcDgKSTAKc1MnY29tcDdfZWxpdGVfcmFuazo1OjInCnA5CkkwCnNTJ2NvbXA3X3JhdGluZ19wb2ludHM6NToxJwpwMTAKSTAKc1MnY29tcDdfcmF0aW5nX3BvaW50czo1OjInCnAxMQpJMApzUydjb21wN19lbGl0ZV9yYW5rOjU6MScKcDEyCkkwCnNzLg== </comp7Entitlements>
+					<battleMattersSettings> KGRwMQpTJ3Byb2dyZXNzRm9yUXVlc3QnCnAyCkkxCnNTJ2JhdHRsZXNDb3VudFdpdGhvdXRQcm9ncmVzcycKcDMKSTAKc1MncmVtaW5kZXJMYXN0RGlzcGxheVRpbWUnCnA0CkkwCnNTJ2xhc3RRdWVzdFByb2dyZXNzJwpwNQpJMApzUydsYXN0QmF0dGxlVGltZScKcDYKSTAKcy4= </battleMattersSettings>
+					<appliedColorSettings> KGRwMQpJMAooZHAyClZDT0xPUl9HUkFESU5HX1RFQ0hOSVFVRQpwMwpJMApzcy4= </appliedColorSettings>
+					<armorFlashlightResolutionScaling> STIKLg== </armorFlashlightResolutionScaling>
+					<wotPlus> KGRwMQpTJ2lzRnJlZURlbW91bnRpbmdFbmFibGVkJwpwMgpJMDAKc1MnaXNPcHRpb25hbERldmljZXNBc3Npc3RhbnRFbmFibGVkJwpwMwpJMDAKc1MnaXNEYWlseUF0dGVuZGFuY2VzRW5hYmxlZCcKcDQKSTAwCnNTJ2lzR29sZFJlc2VydmVFbmFibGVkJwpwNQpJMDEKc1MnaXNDcmV3QXNzaXN0YW50RW5hYmxlZCcKcDYKSTAwCnNTJ2lzU2VydmljZVJlY29yZEN1c3RvbWl6YXRpb25FbmFibGVkJwpwNwpJMDAKc1MnYW1vdW50T2ZEYWlseUF0dGVuZGFuY2UnCnA4CkkwCnNTJ2lzRmlyc3RUaW1lJwpwOQpJMDEKc1MnaXNQYXNzaXZlWHBFbmFibGVkJwpwMTAKSTAxCnNTJ2lzQmF0dGxlQm9udXNlc0VuYWJsZWQnCnAxMQpJMDEKc1MnaXNCYWRnZXNFbmFibGVkJwpwMTIKSTAwCnNTJ2lzRXhjbHVkZWRNYXBFbmFibGVkJwpwMTMKSTAxCnNTJ2lzV290UGx1c0VuYWJsZWQnCnAxNApJMDEKc1MnaXNBZGRpdGlvbmFsWFBFbmFibGVkJwpwMTUKSTAxCnNTJ2lzUHJvQm9vc3RFbmFibGVkJwpwMTYKSTAxCnNTJ2lzQmF0dGxlUGFzc0VuYWJsZWQnCnAxNwpJMDEKcy4= </wotPlus>
+					<telecomRentals> KGRwMQpTJ3BlbmRpbmdSZW50YWxzJwpwMgpjX19idWlsdGluX18Kc2V0CnAzCigobHRScDQKc1MnaXNUZWxlY29tUmVudGFsc0VuYWJsZWQnCnA1CkkwMQpzUydpc1RlbGVjb21SZW50YWxzQmxvY2tlZCcKcDYKSTAxCnMu </telecomRentals>
+					<rankedWebLeague> Y2NvcHlfcmVnCl9yZWNvbnN0cnVjdG9yCnAxCihjZ3VpLnJhbmtlZF9iYXR0bGVzLnJhbmtlZF9oZWxwZXJzLndlYl9zZWFzb25fcHJvdmlkZXIKV2ViU2Vhc29uSW5mbwpwMgpjX19idWlsdGluX18KdHVwbGUKcDMKKEkwCk5JMDAKSTAwCnR0UnA0Ci4= </rankedWebLeague>
+					<lootBoxSystem> KGRwMQpTJ2JhdHRsZVBhc3MnCnAyCihkcDMKUydsb290Qm94ZXNXYXNTdGFydGVkJwpwNApJMDAKc1MnbG9vdEJveGVzV2FzRmluaXNoZWQnCnA1CkkwMApzUydsb290Qm94ZXNPcGVuQW5pbWF0aW9uRW5hYmxlZCcKcDYKSTAxCnNTJ2xvb3RCb3hlc1VuaXF1ZUlEJwpwNwpJMjA4MzQwODQwNwpzUydsb290Qm94ZXNIYXNOZXcnCnA4CkkwMApzUydsb290Qm94ZXNTZWxlY3RlZEJveCcKcDkKTnNTJ2xvb3RCb3hlc0ludHJvVmlkZW9TaG93bicKcDEwCkkwMApzcy4= </lootBoxSystem>
+					<personalReserves> KGRwMQpTJ2Jvb3N0ZXJDYXJkSGludHNTZWVuJwpwMgpjX19idWlsdGluX18Kc2V0CnAzCigobHRScDQKc1MnaXNGaXJzdFRpbWVOb3RpZmljYXRpb25TaG93bicKcDUKSTAxCnNTJ2lzSW50cm9QYWdlU2hvd24nCnA2CkkwMApzLg== </personalReserves>
+					<quests> KGRwMQpTJ3Zpc2l0ZWQnCnAyCihscDMKc1MnbmFWaXNpdGVkJwpwNAoobHA1CnNTJ2xhc3RWaXNpdFRpbWUnCnA2CkktMQpzUydxdWVzdERlbHRhcycKcDcKKGRwOApTJ3Rva2Vuc1Byb2dyZXNzJwpwOQooZHAxMApzUydxdWVzdFByb2dyZXNzJwpwMTEKKGRwMTIKUyd3cTo6NjhCREEzOTg6OjE6OmM6MzAwMDE6OmM6MzEwMDM6OmM6MjAzOjpyOjFfXzM1MDAwOjpyOjkwMV9fODAnCnAxMwooZHAxNApOKGRwMTUKUydib251c0NvdW50JwpwMTYKSTAKc1MneHAnCnAxNwpJMjE2NQpzc3NTJ2RxOjY5NDU1OGMwOlFVRVNUX0hBUkQ6OmM6MzE3X18zNTAwOjpyOmV0dF9fMTo6cjpidHRfXzE6OnI6MzMyX18yMDo6cjozMTdfXzE6OnI6MzkwX18xMCcKcDE4CihkcDE5Ck4oZHAyMApnMTYKSTAKc1Mnb3JpZ2luYWxYUCcKcDIxCkkxMjcxCnNzc1Mnd3E6OjY4QkRBMzk4OjoyOjpjOjQwMDAxOjpjOjMwMDAxOjpjOjMxMDAzOjpjOjIwMzo6cjoxMTNfXzM6OnI6OTIxX184MCcKcDIyCihkcDIzCk4oZHAyNApnMTYKSTAKc1MneHAnCnAyNQpJMjE2NQpzc3NTJ3ByZW1fYWNjX3EwMScKcDI2CihkcDI3CnNzUydxdWVzdENvbXBsZXRpb24nCnAyOAooZHAyOQpTJ3dxOjo2OEJEQTM5ODo6MTo6YzozMDAwMTo6YzozMTAwMzo6YzoyMDM6OnI6MV9fMzUwMDA6OnI6OTAxX184MCcKcDMwCkkwMApzUydkcTo2OTQ1NThjMDpRVUVTVF9IQVJEOjpjOjMxN19fMzUwMDo6cjpldHRfXzE6OnI6YnR0X18xOjpyOjMzMl9fMjA6OnI6MzE3X18xOjpyOjM5MF9fMTAnCnAzMQpJMDAKc1Mnd3E6OjY4QkRBMzk4OjoyOjpjOjQwMDAxOjpjOjMwMDAxOjpjOjMxMDAzOjpjOjIwMzo6cjoxMTNfXzM6OnI6OTIxX184MCcKcDMyCkkwMApzUydwcmVtX2FjY19xMDEnCnAzMwpJMDAKc3NzUydwZXJzb25hbE1pc3Npb25zJwpwMzQKKGRwMzUKUydoZWFkZXJBbGVydCcKcDM2CkkwMApzUydvcGVyYXRpb25zVmlzaXRlZCcKcDM3CmNfX2J1aWx0aW5fXwpzZXQKcDM4CigobHRScDM5CnNTJ2ludHJvU2hvd24nCnA0MApJMDAKc3NTJ2RhaWx5UXVlc3RzJwpwNDEKKGRwNDIKUyd2aXNpdGVkQm9udXMnCnA0MwpJMDAKc1MncHJlbU1pc3Npb25zVGFiRGlzY292ZXJlZCcKcDQ0CkkwMApzUydsYXN0VmlzaXRlZERRVGFiSWR4JwpwNDUKTnNTJ3NlZW5Db21wbGV0ZWQnCnA0NgpJMDAKc3Mu </quests>
+					<isBattlePassStarted> STAxCi4= </isBattlePassStarted>
+					<isBattlePassStartAnimationSeen> STAxCi4= </isBattlePassStartAnimationSeen>
+					<crew_books_viewed> KGRwMQpTJ2Jyb2NodXJlJwpwMgooZHAzCkk4CkkxCnNJMQpJMApzSTEwCkk0CnNJNgpJMApzSTcKSTEKc3NTJ3VuaXZlcnNhbEJvb2snCnA0CkkwCnNTJ3BlcnNvbmFsQm9vaycKcDUKSTAKc1MnY3Jld0Jvb2snCnA2CihkcDcKc1MnZ3VpZGUnCnA4CihkcDkKc1MndW5pdmVyc2FsQnJvY2h1cmUnCnAxMApJMApzLg== </crew_books_viewed>
+					<isCustomizationIntroViewed> STAxCi4= </isCustomizationIntroViewed>
+					<customization> KGRwMQpTJ2lzQ2Fyb3VzZWxzQXJyb3dzSGludFNob3duJwpwMgpJMDEKc1MnaXNQcm9qZWN0aW9uRGVjYWxIaW50U2hvd24nCnAzCkkwMApzLg== </customization>
+					<nationsVisited> Y19fYnVpbHRpbl9fCnNldApwMQooKGxwMgpJMAphSTIKYUkzCmFJNAphSTUKYUk2CmFJNwphSTgKYUk5CmFJMTAKYXRScDMKLg== </nationsVisited>
+					<achievements20_info> KGRwMQpTJ2FjaGlldmVtZW50c01lZGFsQ291bnRJbmZvJwpwMgpJMApzUydhY2hpZXZlbWVudHNGaXJzdEVudHJ5U3RhdHVzJwpwMwpJMQpzUydhY2hpZXZlbWVudFd0clBvaW50c05vdGlmaWNhdGlvbicKcDQKSTYwMDUKc1MnYWNoaWV2ZW1lbnRzUmF0aW5nQ2FsY3VsYXRlZFN0YXR1cycKcDUKSTEKc1MnYWNoaWV2ZW1lbnRXdHInCnA2CihkcDcKUydhY2hpZXZlbWVudFd0clByZXZSYW5rJwpwOApJMApzUydhY2hpZXZlbWVudFd0clByZXZTdWJSYW5rJwpwOQpJMApzUydhY2hpZXZlbWVudFd0clBvaW50cycKcDEwCkkwCnNzUydhY2hpZXZlbWVudHNFZGl0aW5nRW5hYmxlZFN0YXR1cycKcDExCkkwCnNTJ2FjaGlldmVtZW50c1d0clJhbmtzJwpwMTIKKGRwMTMKc1MnYWNoaWV2ZW1lbnRzTWVkYWxBZGRlZFN0YXR1cycKcDE0CkkxCnNTJ2FjaGlldmVtZW50c1JhdGluZ0NoYW5nZWRTdGF0dXMnCnAxNQpJMApzUydhY2hpZXZlbWVudHMyME1heFd0clBvaW50cycKcDE2Ckk2MDA1CnNTJ3ByZXZBY2hpZXZlbWVudE5hbWVMaXN0JwpwMTcKKGxwMTgKc1MnYWNoaWV2ZW1lbnRzMjBJbml0aWFsQmF0dGxlQ291bnQnCnAxOQpJNDI5NgpzLg== </achievements20_info>
+					<AdvancedAchievements> KGRwMQpTJ3Vuc2VlbkFkdmFuY2VkQWNoaWV2ZW1lbnRzJwpwMgooZHAzClMndmVoaWNsZUFjaGlldmVtZW50cycKcDQKKGxwNQpJMzA2CmFJMzM0CmFzc1MncHJldkFjaGlldmVtZW50U2NvcmUnCnA2CkkwCnNTJ3ByZXZDYXRlZ29yeUxpc3REYXRhJwpwNwoobHA4CihJMApJMAp0cDkKYShJMApJMAp0cDEwCmEoSTAKSTAKdHAxMQphc1MncHJldlRyb3BoeUNvdW50JwpwMTIKSTAKc1MncHJldlBsYXllckNvbGxlY3Rpb25Qcm9ncmVzcycKcDEzCkkwCnNTJ21haW5BZHZhbmNlZEFjaGlldmVtZW50c1BhZ2VWaXNpdGVkJwpwMTQKSTAwCnNTJ2lzTmVlZGVkU2hvd0hpbnRBY2hpZXZlbWVudENhdGFsb2cnCnAxNQpJMDEKc1Mnc2VlblRyb3BoaWVzQWR2YW5jZWRBY2hpZXZlbWVudHMnCnAxNgooZHAxNwpzLg== </AdvancedAchievements>
+				</settings>
+				<notifications>
+					<clanNewsSeen> STAxCi4= </clanNewsSeen>
+				</notifications>
+				<ui_flags>
+					<mua> KGRwMQpJMTQwOQpjX19idWlsdGluX18Kc2V0CnAyCigobHRScDMKc0k3MDA5CmcyCigobHRScDQKc0kzNjk3CmcyCigobHRScDUKc0kxMTIxCmcyCigobHRScDYKc0kyNjU3CmcyCigobHRScDcKc0kxNjY1CmcyCigobHRScDgKc0kyMjA5CmcyCigobHRScDkKc0kzNDQxCmcyCigobHRScDEwCnMu </mua>
+				</ui_flags>
+				<favorites>
+					<current> STMzOAou </current>
+				</favorites>
+				<counters>
+					<ClanButtonNewsCounters> KGRwMQpTJ2NsYW5OZXdzJwpwMgpJMQpzLg== </ClanButtonNewsCounters>
+				</counters>
+				<filters>
+					<BATTLEPASS_CAROUSEL_FILTER_CLIENT_1> KGRwMQpTJ2JhdHRsZVBhc3NTZWFzb24nCnAyCkkyMDI2MDMwMQpzLg== </BATTLEPASS_CAROUSEL_FILTER_CLIENT_1>
+					<tankmenList> KGRwMQpTJ21lbWJlckNoYW5nZScKcDIKKGRwMwpTJ2xvY2F0aW9uJwpwNAoobHA1CnNzLg== </tankmenList>
+				</filters>
+				<newbie_hints/>
+			</account>
+		</accounts>
+		<FramesLimiterEnabled> true </FramesLimiterEnabled>
+		<FramesLimiterValue> 60 </FramesLimiterValue>
+		<windowsStoredData>
+			<mask> 3 </mask>
+			<rev> 1 </rev>
+		</windowsStoredData>
+		<loginServerSelection> true </loginServerSelection>
+		<guiNotifyInfo> KGRwMQpTJ3ByZXNldENoYW5naW5nVmVyc2lvbicKcDIKSTAKc1MnbGFzdEJhdHRsZUF2Z0ZwcycKcDMKTnMu </guiNotifyInfo>
+		<captureDevice> Default System Device </captureDevice>
+		<controlMode>
+			<sniperMode>
+				<camera>
+					<horzInvert> false </horzInvert>
+					<vertInvert> false </vertInvert>
+					<keySensitivity> 1.000000 </keySensitivity>
+					<sensitivity> 0.084026 </sensitivity>
+					<scrollSensitivity> 1.000000 </scrollSensitivity>
+					<zoom> 2.000000 </zoom>
+				</camera>
+			</sniperMode>
+			<arcadeMode>
+				<camera>
+					<horzInvert> false </horzInvert>
+					<vertInvert> false </vertInvert>
+					<keySensitivity> 1.000000 </keySensitivity>
+					<sensitivity> 0.149826 </sensitivity>
+					<scrollSensitivity> 1.000000 </scrollSensitivity>
+					<startDist> 20.000000 </startDist>
+					<fovMultMinDist> 1.000000 </fovMultMinDist>
+					<fovMultMaxDist> 1.000000 </fovMultMaxDist>
+					<startAngle> 60.000000 </startAngle>
+				</camera>
+			</arcadeMode>
+			<strategicMode>
+				<camera>
+					<keySensitivity> 1.000000 </keySensitivity>
+					<sensitivity> 0.241075 </sensitivity>
+					<scrollSensitivity> 1.000000 </scrollSensitivity>
+					<camDist> 31.571594 </camDist>
+				</camera>
+			</strategicMode>
+			<artyMode>
+				<camera>
+					<horzInvert> false </horzInvert>
+					<vertInvert> false </vertInvert>
+					<keySensitivity> 1.000000 </keySensitivity>
+					<sensitivity> 0.290591 </sensitivity>
+					<scrollSensitivity> 1.000000 </scrollSensitivity>
+					<camDist> 55.000008 </camDist>
+				</camera>
+			</artyMode>
+			<freeVideoMode>
+				<camera>
+					<horzInvert> false </horzInvert>
+					<vertInvert> false </vertInvert>
+					<keySensitivity> 1.000000 </keySensitivity>
+					<sensitivity> 1.198424 </sensitivity>
+					<scrollSensitivity> 1.000000 </scrollSensitivity>
+				</camera>
+			</freeVideoMode>
+		</controlMode>
+		<enableVoIPChannel> 0 </enableVoIPChannel>
+		<commandMapping>
+			<CMD_CM_SHOOT>
+				<fireKey> KEY_LEFTMOUSE </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_SHOOT>
+			<CMD_STOP_UNTIL_FIRE>
+				<fireKey> KEY_NONE </fireKey>
+				<satelliteKeys/>
+			</CMD_STOP_UNTIL_FIRE>
+			<CMD_CM_LOCK_TARGET_OFF>
+				<fireKey> KEY_NONE </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_LOCK_TARGET_OFF>
+			<CMD_TOGGLE_GUI>
+				<fireKey> KEY_NONE </fireKey>
+				<satelliteKeys/>
+			</CMD_TOGGLE_GUI>
+			<CMD_VOICECHAT_MUTE>
+				<fireKey> KEY_NONE </fireKey>
+				<satelliteKeys/>
+			</CMD_VOICECHAT_MUTE>
+			<CMD_AMMO_CHOICE_1>
+				<fireKey> KEY_1 </fireKey>
+				<satelliteKeys/>
+			</CMD_AMMO_CHOICE_1>
+			<CMD_AMMO_CHOICE_2>
+				<fireKey> KEY_2 </fireKey>
+				<satelliteKeys/>
+			</CMD_AMMO_CHOICE_2>
+			<CMD_AMMO_CHOICE_3>
+				<fireKey> KEY_3 </fireKey>
+				<satelliteKeys/>
+			</CMD_AMMO_CHOICE_3>
+			<CMD_AMMO_CHOICE_4>
+				<fireKey> KEY_4 </fireKey>
+				<satelliteKeys/>
+			</CMD_AMMO_CHOICE_4>
+			<CMD_AMMO_CHOICE_5>
+				<fireKey> KEY_5 </fireKey>
+				<satelliteKeys/>
+			</CMD_AMMO_CHOICE_5>
+			<CMD_AMMO_CHOICE_6>
+				<fireKey> KEY_6 </fireKey>
+				<satelliteKeys/>
+			</CMD_AMMO_CHOICE_6>
+			<CMD_AMMO_CHOICE_7>
+				<fireKey> KEY_7 </fireKey>
+				<satelliteKeys/>
+			</CMD_AMMO_CHOICE_7>
+			<CMD_AMMO_CHOICE_8>
+				<fireKey> KEY_8 </fireKey>
+				<satelliteKeys/>
+			</CMD_AMMO_CHOICE_8>
+			<CMD_AMMO_CHOICE_9>
+				<fireKey> KEY_9 </fireKey>
+				<satelliteKeys/>
+			</CMD_AMMO_CHOICE_9>
+			<CMD_AMMO_CHOICE_0>
+				<fireKey> KEY_0 </fireKey>
+				<satelliteKeys/>
+			</CMD_AMMO_CHOICE_0>
+			<CMD_MINIMAP_SIZE_DOWN>
+				<fireKey> KEY_MINUS </fireKey>
+				<satelliteKeys/>
+			</CMD_MINIMAP_SIZE_DOWN>
+			<CMD_MINIMAP_SIZE_UP>
+				<fireKey> KEY_EQUALS </fireKey>
+				<satelliteKeys/>
+			</CMD_MINIMAP_SIZE_UP>
+			<CMD_CM_CHARGE_SHOT>
+				<fireKey> KEY_Q </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_CHARGE_SHOT>
+			<CMD_MOVE_FORWARD>
+				<fireKey> KEY_W </fireKey>
+				<satelliteKeys/>
+			</CMD_MOVE_FORWARD>
+			<CMD_CM_SPECIAL_ABILITY>
+				<fireKey> KEY_E </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_SPECIAL_ABILITY>
+			<CMD_INCREMENT_CRUISE_MODE>
+				<fireKey> KEY_R </fireKey>
+				<satelliteKeys/>
+			</CMD_INCREMENT_CRUISE_MODE>
+			<CMD_CHAT_SHORTCUT_CONTEXT_COMMAND>
+				<fireKey> KEY_T </fireKey>
+				<satelliteKeys/>
+			</CMD_CHAT_SHORTCUT_CONTEXT_COMMAND>
+			<CMD_TOGGLE_ARMOR_FLASHLIGHT>
+				<fireKey> KEY_Y </fireKey>
+				<satelliteKeys/>
+			</CMD_TOGGLE_ARMOR_FLASHLIGHT>
+			<CMD_ROTATE_LEFT>
+				<fireKey> KEY_A </fireKey>
+				<satelliteKeys/>
+			</CMD_ROTATE_LEFT>
+			<CMD_MOVE_BACKWARD>
+				<fireKey> KEY_S </fireKey>
+				<satelliteKeys/>
+			</CMD_MOVE_BACKWARD>
+			<CMD_ROTATE_RIGHT>
+				<fireKey> KEY_D </fireKey>
+				<satelliteKeys/>
+			</CMD_ROTATE_RIGHT>
+			<CMD_DECREMENT_CRUISE_MODE>
+				<fireKey> KEY_F </fireKey>
+				<satelliteKeys/>
+			</CMD_DECREMENT_CRUISE_MODE>
+			<CMD_CM_TRAJECTORY_VIEW>
+				<fireKey> KEY_G </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_TRAJECTORY_VIEW>
+			<CMD_VOICECHAT_ENABLE>
+				<fireKey> KEY_H </fireKey>
+				<satelliteKeys/>
+			</CMD_VOICECHAT_ENABLE>
+			<CMD_REQUEST_RECOVERY>
+				<fireKey> KEY_J </fireKey>
+				<satelliteKeys/>
+			</CMD_REQUEST_RECOVERY>
+			<CMD_CM_ALTERNATE_MODE>
+				<fireKey> KEY_LSHIFT </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_ALTERNATE_MODE>
+			<CMD_CM_LOCK_TARGET>
+				<fireKey> KEY_RIGHTMOUSE </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_LOCK_TARGET>
+			<CMD_CM_VEHICLE_SWITCH_AUTOROTATION>
+				<fireKey> KEY_X </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_VEHICLE_SWITCH_AUTOROTATION>
+			<CMD_RELOAD_PARTIAL_CLIP>
+				<fireKey> KEY_C </fireKey>
+				<satelliteKeys/>
+			</CMD_RELOAD_PARTIAL_CLIP>
+			<CMD_RADIAL_MENU_SHOW>
+				<fireKey> KEY_Z </fireKey>
+				<satelliteKeys/>
+			</CMD_RADIAL_MENU_SHOW>
+			<CMD_SHOW_PERSONAL_RESERVES>
+				<fireKey> KEY_B </fireKey>
+				<satelliteKeys/>
+			</CMD_SHOW_PERSONAL_RESERVES>
+			<CMD_QUEST_PROGRESS_SHOW>
+				<fireKey> KEY_N </fireKey>
+				<satelliteKeys/>
+			</CMD_QUEST_PROGRESS_SHOW>
+			<CMD_MINIMAP_VISIBLE>
+				<fireKey> KEY_M </fireKey>
+				<satelliteKeys/>
+			</CMD_MINIMAP_VISIBLE>
+			<CMD_BLOCK_TRACKS>
+				<fireKey> KEY_SPACE </fireKey>
+				<satelliteKeys/>
+			</CMD_BLOCK_TRACKS>
+			<CMD_CHAT_SHORTCUT_CONTEXT_COMMIT>
+				<fireKey> KEY_F2 </fireKey>
+				<satelliteKeys/>
+			</CMD_CHAT_SHORTCUT_CONTEXT_COMMIT>
+			<CMD_CHAT_SHORTCUT_THANKYOU>
+				<fireKey> KEY_F3 </fireKey>
+				<satelliteKeys/>
+			</CMD_CHAT_SHORTCUT_THANKYOU>
+			<CMD_CHAT_SHORTCUT_BACKTOBASE>
+				<fireKey> KEY_F4 </fireKey>
+				<satelliteKeys/>
+			</CMD_CHAT_SHORTCUT_BACKTOBASE>
+			<CMD_CHAT_SHORTCUT_AFFIRMATIVE>
+				<fireKey> KEY_F5 </fireKey>
+				<satelliteKeys/>
+			</CMD_CHAT_SHORTCUT_AFFIRMATIVE>
+			<CMD_CHAT_SHORTCUT_NEGATIVE>
+				<fireKey> KEY_F6 </fireKey>
+				<satelliteKeys/>
+			</CMD_CHAT_SHORTCUT_NEGATIVE>
+			<CMD_CHAT_SHORTCUT_HELPME>
+				<fireKey> KEY_F7 </fireKey>
+				<satelliteKeys/>
+			</CMD_CHAT_SHORTCUT_HELPME>
+			<CMD_CHAT_SHORTCUT_RELOAD>
+				<fireKey> KEY_F8 </fireKey>
+				<satelliteKeys/>
+			</CMD_CHAT_SHORTCUT_RELOAD>
+			<CMD_CM_CAMERA_ROTATE_UP>
+				<fireKey> KEY_UPARROW </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_CAMERA_ROTATE_UP>
+			<CMD_CM_CAMERA_ROTATE_LEFT>
+				<fireKey> KEY_LEFTARROW </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_CAMERA_ROTATE_LEFT>
+			<CMD_CM_CAMERA_ROTATE_RIGHT>
+				<fireKey> KEY_RIGHTARROW </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_CAMERA_ROTATE_RIGHT>
+			<CMD_CM_CAMERA_ROTATE_DOWN>
+				<fireKey> KEY_DOWNARROW </fireKey>
+				<satelliteKeys/>
+			</CMD_CM_CAMERA_ROTATE_DOWN>
+		</commandMapping>
+		<buyVehicleView>
+			<crew> false </crew>
+			<consumables> false </consumables>
+		</buyVehicleView>
+		<dynamicFovEnabled> false </dynamicFovEnabled>
+	</scriptsPreferences>
+	<consoleHistory/>
+</root>

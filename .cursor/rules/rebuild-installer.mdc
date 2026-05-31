@@ -5,6 +5,14 @@ alwaysApply: true
 
 # Installer rebuild
 
-After **any** edit to this repo that affects the mod pack or installer (`installer/`, `МОДЫ_ПО_КАТЕГОРИЯМ/.../EXPROMT_MAX/`, `installer.iss`, etc.), **run** `installer\build_installer.cmd` so `installer\Output\wormuZZ_ModPack_v<ModPackVersion>_Installer.exe` stays current (see `#define ModPackVersion` in `installer.iss`).
+After edits, **rebuild only the installer whose inputs you changed** — no need to assemble both if the other tree was untouched.
 
-**Do not** skip the build after such changes unless the user **explicitly** asks not to rebuild (e.g. "только код, без сборки").
+| What you changed | Run |
+|------------------|-----|
+| WG pack / `installer\installer.iss`, staged files used only by WG, shared content that WG picks up… | `installer\build_installer.cmd` → `installer\Output\wormuZZ_ModPack_v…_Installer.exe` |
+| Mir Tanks (`installer\mir_tanki_mods\`, `installer\installer_mirtanks.iss`, только lesta payloads…) | `installer\build_installer_mirtanks.cmd` → `installer\Output\wormuZZ_ModPack_MirTanks_v…_Installer.exe` |
+| Both installers’ inputs in one change | Оба скрипта по очереди |
+
+`ModPackVersion` — в соответствующем `.iss` (`installer.iss` / `installer_mirtanks.iss`). EXPROMT_MAX и общие синки — см. другие правила.
+
+**Не** пропускай нужную сборку без явной просьбы пользователя («только код, без сборки»).

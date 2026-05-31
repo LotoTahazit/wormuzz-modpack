@@ -1,10 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Добавляет configs/xvm/python в sys.path (для своих модулей; без обязательного import)."""
-from __future__ import print_function
+"""PyMacro XVM: без import (раньше import sys/os/gc ломали парсер и цепочку py_macro/updater).
 
-import os
-import sys
-
-_py = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'python'))
-if _py not in sys.path:
-    sys.path.insert(0, _py)
+Дополнение sys.path для configs/xvm/python отсюда не выполняется.
+"""

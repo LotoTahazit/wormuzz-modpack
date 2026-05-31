@@ -218,7 +218,7 @@
         "silver-shell": ${"colors.xc":"def.logSilverShell"},
         "unknown":      ${"colors.xc":"def.logCostUnknown"}
       },
-      "formatHistory": "<textformat leading='-2' tabstops='[50, 360, 420, 500, 590]'>{{dmg-kind-player}}<tab><font color='{{c:vtype}}'>{{vtype}}</font> <font face='Tahoma' size='16' color='{{c:wn8}}'>{{vehicle-short}}</font> <font size='13' color='#888888'>({{level}})</font><tab><font face='Tahoma' size='16' color='#DDDDDD'>\u00D7{{n-player}}</font><tab><font face='Tahoma' size='16' color='#FF5555'>{{dmg-player}}</font><tab><font face='Tahoma' size='14'>{{alive? <font color='#999999'>—</font>|<font color='#FFAAAA'>Убит</font> <font face='xvm' size='16' color='#FFCCCC'>&#x77;</font>}}</font></textformat>"
+      "formatHistory": "<textformat leading='-3' tabstops='[38, 248, 292, 348, 408]'>{{dmg-kind-player}}<tab><font color='{{c:vtype}}'>{{vtype}}</font> <font face='Tahoma' size='14' color='{{c:wn8}}'><b>{{vehicle-short}}</b></font> <font size='12' color='#999999'>({{level}})</font><tab><font face='Tahoma' size='14' color='#DDDDDD'><b>\u00D7{{n-player}}</b></font><tab><font face='Tahoma' size='15' color='{{c:dmg-ratio-player}}'><b>{{dmg-player}}</b></font><tab><font face='Tahoma' size='13'>{{alive? <font color='#888888'>—</font>|<font color='#FFAAAA'><b>Убит</b></font> <font face='xvm' size='14' color='#FFCCCC'>&#x77;</font>}}</font></textformat>"
     },
     // Log of applied damage (alternative mode).
     // Лог нанесенного урона (альтернативный режим).

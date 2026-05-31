@@ -1,12 +1,12 @@
-﻿/**
+/**
  * Over-target markers. All settings moved to separate files.
  * Маркеры над танками. Все настройки вынесены в отдельные файлы.
  */
 {
   "markers": {
-    // true - use standard client vehicle markers.
-    // true - использовать стандартные маркеры клиента.
-    "useStandardMarkers": false,
+    // XVM 12+: ключ useStandardMarkers переименован в enabled.
+    // false = стандартные маркеры клиента, true = маркеры из конфига XVM (EXPROMT_MAX).
+    "enabled": true,
     // {{turret}} marker display strings.
     // Отображаемые строки {{turret}} маркера.
     "turretMarkers": {

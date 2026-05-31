@@ -234,12 +234,13 @@
       { "value": 1001, "color": ${ "def.hpColor3" } },
       { "value": 9999, "color": ${ "def.hpColor4" } }
     ],
-    // Dynamic color by remaining health percent.
-    // Динамический цвет по проценту оставшегося здоровья.
+    // Dynamic color by remaining health percent (% от max HP → {{c:hp-ratio}}: полоса маркера, цифра HP …).
+    // 0–25% красный, 26–50% оранжевый, 51–75% жёлтый, 76–100% зелёный. Пороги по возрастанию см. readme.
     "hp_ratio": [
-      { "value": 35,  "color": ${ "def.hpColor1" } },
-      { "value": 75,  "color": ${ "def.hpColor2" } },
-      { "value": 101, "color": ${ "def.hpColor4" } }
+      { "value": 26,  "color": "0xDD3333" },
+      { "value": 51,  "color": "0xFF8800" },
+      { "value": 76,  "color": "0xFFD520" },
+      { "value": 101, "color": "0x44BB55" }
     ],
     // Dynamic color for XVM Scale.
     // Динамический цвет по шкале XVM.

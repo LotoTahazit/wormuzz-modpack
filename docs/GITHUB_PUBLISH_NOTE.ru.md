@@ -16,7 +16,7 @@
 | Маркеры XVM | Градация полоски/HP по % (`colors.hp_ratio`, `{{c:hp-ratio}}`), в normal — полный inline `healthBar` у союз/враг (без «убитого» `$ref`). |
 | Подписи | Союз `#52B870`, враг `#E85858`; цифры HP с градацией как у полоски. |
 | Свой HUD | `battleLabels.attachHpStripe` выключён — дубль над своей машиной убран, остаются обычные маркеры. |
-| Обновление (только WG) | В сборке **World of Tanks**: `installer.iss` — в игру **`modpack_tools\update_check\`**, без отдельной галочки; ярлык «Пуск». Сырой semver в Git: **`modpack_latest_version.txt`** в корне. Про **«Мир танков»** (`installer_mirtanks.iss`) утилита проверки **не включается** — по запросу не трогать второй клиент. |
+| Обновление | В **WG** и **«Мир танков»**: **`modpack_tools\update_check\`** (+ ярлык «Пуск») и автоматический запуск через **XVM** `wormuzz_pack_update.py` при **первом** заходе в ангар за сессию (диалог только если есть новее или ошибка сети). Контрольная строка — **`modpack_latest_version.txt`** (Raw). Сайт скачивания — **https://wormuzz-modpack.org/**. |
 
 ## Короткая ссылка Raw (видно пользователю и короче)
 
@@ -26,7 +26,9 @@
 https://raw.githubusercontent.com/<USER>/<REPO>/main/modpack_latest_version.txt
 ```
 
-В Inno это `#define RemoteModpackSemverURL` только в **`installer.iss`** (клиент Мир танков эту утилиту не ставит).
+В Inno это `#define RemoteModpackSemverURL` в **`installer.iss`** и **`installer_mirtanks.iss`**; `#define ModpackDownloadPage` — **https://wormuzz-modpack.org/** (общая точка входа для скачивания новой сборки).
+
+**Вариант с GitHub Releases:** в качестве `RemoteModpackSemverURL` можно указать API последнего релиза — `https://api.github.com/repos/<USER>/<REPO>/releases/latest` (стабильный JSON; версия берётся из поля **`tag_name`**, префикс `v` снимается). Страницу скачивания по-прежнему задаёт **`ModpackDownloadPage`** (`wormuzz-modpack.org` или прямая ссылка на ассет). Тэг релиза на GitHub должен быть semver вида **`2.0.19`** или **`v2.0.19`**.
 
 **При каждом релизе:** одинаково поднимите **`#define ModPackVersion`** и содержимое **`modpack_latest_version.txt`** (в корне), затем push — и проверка у пользователей увидит «новее».
 

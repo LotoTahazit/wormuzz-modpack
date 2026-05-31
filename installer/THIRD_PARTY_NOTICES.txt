@@ -5,7 +5,7 @@
 консультация. Перед коммерческим распространением сверяйтесь с актуальными
 текстами лицензий и правилами Wargaming / WGMods.
 
-Версия модпака (installer.iss): 2.1.0
+Версия модпака (installer.iss / installer_mirtanks.iss): 2.1.3
 Staging всех .wotmod в репозитории: *\mods\payload\ (номер патча клиента не в имени папки). В игру копирование — в mods\<из version.xml> через GetModsDir.
 Запасной суффикс папки без version.xml: см. #define WotClientVersion в installer.iss (только fallback, не путь к файлам).
 Дата обзора первичных источников: 2026-04-30
@@ -21,6 +21,7 @@ Staging всех .wotmod в репозитории: *\mods\payload\ (номер 
 Доп. разметка к тащометру          | installer\Тащометр\battleLabels.xc
 Мод F10 «рандомный танк»           | installer\mod_random_vehicle_filtered.wotmod
 Утилита проверки обновления сборки | installer\ModPackUpdateChecker\ → в игру modpack_tools\update_check + ярлык «Пуск»
+Автопроверка в ангаре (один раз за запуск клиента): `wormuzz_pack_update.py` в `installer\xvm\res_mods\configs\xvm\py_macro\` и копия в дереве Mir Tanks (`mir_tanki_mods\xvm\lesta\res_mods\...`); требует установленный компонент XVM и те же semver/URL, что записывает установщик.
 Инсталлятор Inno Setup             | installer\installer.iss и сопутствующие файлы
 
 Контакт в установщике: wormus74@gmail.com (см. AppContact в installer.iss)

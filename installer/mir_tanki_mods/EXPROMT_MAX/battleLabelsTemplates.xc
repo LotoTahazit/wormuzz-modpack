@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Battle interface text fields.
  * Текстовые поля боевого интерфейса.
  */
@@ -8,32 +8,34 @@
   "def": {
     // Header of the log of applied damage.
     // Заголовок лога нанесенного урона.
+    // x: отступ от левого края ушей (Lesta): +300 уводило лог к центру; ~110 — ближе к колонке союзников.
     "hitLogHeader": {
       "enabled": true,
       "updateEvent": "PY(ON_TOTAL_EFFICIENCY), ON_PANEL_MODE_CHANGED",
-      "x": "{{pp.mode=0?{{battletype-key=epic_battle?250|{{py:sum({{pp.widthLeft}}, 118)}}}}|{{py:sum({{pp.widthLeft}}, 118)}}}}",
+      "x": "{{pp.mode=0?{{battletype-key=epic_battle?100|{{py:sum({{pp.widthLeft}}, 110)}}}}|{{py:sum({{pp.widthLeft}}, 110)}}}}",
       "y": 120,
       "width": 540,
       "height": 28,
       "layer": "top",
       "screenHAlign": "left",
       "screenVAlign": "top",
-      "textFormat": { "color": "0xE8E4DC", "size": 14 },
-      "format": "{{py:xvm.totalDamage=0?<font face='Tahoma' size='13' color='#AAAAAA'>Пробитий: <font color='#FF6666'>0</font>  x <font color='#55EE99'>0</font>  Последн.: 0</font>|<font face='Tahoma' size='13'>Пробитий: <font color='#FF5555'>#{{py:xvm.numberHitsDealt}}</font>  x <font color='#55EE99'><b>{{py:xvm.totalDamage}}</b></font>  Последн.: <font color='#FFBB66'><b>{{py:xvm.dmg}}</b></font></font>}}",
-      "shadow": { "distance": 1, "angle": 90, "alpha": 70, "blur": 3, "strength": 1.2 }
+      "textFormat": { "color": "0xE8E4DC", "size": 13 },
+      "format": "{{py:xvm.totalDamage=0?<font face='Tahoma' size='13' color='#E8E4DC'>Проб:<font color='#FFFFFF'>0</font> x <font color='#FFFFFF'>0</font> Посл:<font color='#FFFFFF'>0</font></font>|<font face='Tahoma' size='13' color='#E8E4DC'>Проб:<font color='#FF5555'><b>#{{py:xvm.numberHitsDealt}}</b></font> x <font color='{{py:xvm.totalDamageColor}}'><b>{{py:xvm.totalDamage}}</b></font> Посл:<font color='{{py:xvm.dmgKindColor}}'><b>{{py:xvm.dmg}}</b></font></font>}}",
+      "shadow": { "distance": 1, "angle": 90, "color": "0x000000", "alpha": 92, "blur": 5, "strength": 2.2 }
     },
     // Нанесённый: только format={{py:xvm.hitLog.log}}; строки в hitLog.xc. Не отключать — иначе лог не рисуется.
     "hitLogBody": {
       "enabled": true,
       "updateEvent": "PY(ON_HIT_LOG), ON_PANEL_MODE_CHANGED",
-      "x": "{{pp.mode=0?{{battletype-key=epic_battle?250|{{py:sum({{pp.widthLeft}}, 118)}}}}|{{py:sum({{pp.widthLeft}}, 118)}}}}",
+      "x": "{{pp.mode=0?{{battletype-key=epic_battle?100|{{py:sum({{pp.widthLeft}}, 110)}}}}|{{py:sum({{pp.widthLeft}}, 110)}}}}",
       "y": 154,
-      "width": 620,
+      "width": 480,
       "height": 300,
       "layer": "top",
       "screenHAlign": "left",
       "screenVAlign": "top",
-      "textFormat": { "color": "0xE8E4DC", "size": 14 },
+      "textFormat": { "color": "0xE8E4DC", "size": 13 },
+      "shadow": { "distance": 1, "angle": 90, "color": "0x000000", "alpha": 92, "blur": 5, "strength": 2.2 },
       "format": "{{py:xvm.hitLog.log}}",
       "mouseEvents": {
         "mouseDown": "hitLog_mouseDown",
@@ -56,10 +58,11 @@
       "updateEvent": "PY(ON_TOTAL_EFFICIENCY), ON_PANEL_MODE_CHANGED",
       "x": "{{pp.mode=0?{{battletype-key=epic_battle?240|5}}|{{py:sum({{pp.widthLeft}},96)}}}}",
       "y": "{{pp.mode=0?{{battletype-key=epic_battle?55|65}}|48}}",
-      "width": "{{py:xvm.isStuns?420|320}}",
+      "width": "{{py:xvm.isStuns?390|300}}",
       "height": 24,
-      "textFormat": { "size": 16 },
-      "format": "<textformat tabstops='[65,130,196,261,326]' leading='-2'><img src='xvm://res/icons/Efficiency/damage.png' vspace='-2'> <font color='{{py:xvm.totalDamage>0?{{py:xvm.totalDamageColor}}}}'>{{py:xvm.totalDamage}}</font><tab><img src='xvm://res/icons/Efficiency/assist.png' vspace='-2'> {{py:xvm.totalAssist}}<tab><img src='xvm://res/icons/Efficiency/reflect.png' vspace='-2'> {{py:xvm.totalBlocked}}<tab><img src='xvm://res/icons/Efficiency/discover.png' vspace='-2'> {{py:xvm.detection}}<tab><img src='xvm://res/icons/Efficiency/stun.png' vspace='-2'> {{py:xvm.totalStun}}<tab><font size='16' color='{{c:wn8}}'>{{wn8}}</font></textformat>"
+      "textFormat": { "size": 15, "bold": true },
+      "shadow": { "distance": 1, "angle": 90, "color": "0x000000", "alpha": 92, "blur": 5, "strength": 2.2 },
+      "format": "<textformat tabstops='[50,98,146,194,242]' leading='-3'><img src='xvm://res/icons/Efficiency/damage.png' vspace='-2'> <font color='{{py:xvm.totalDamageColor}}'><b>{{py:xvm.totalDamage}}</b></font><tab><img src='xvm://res/icons/Efficiency/assist.png' vspace='-2'> <font color='{{py:xvm.totalAssistColor}}'><b>{{py:xvm.totalAssist}}</b></font><tab><img src='xvm://res/icons/Efficiency/reflect.png' vspace='-2'> <font color='{{py:xvm.totalBlockedColor}}'><b>{{py:xvm.totalBlocked}}</b></font><tab><img src='xvm://res/icons/Efficiency/discover.png' vspace='-2'> <font color='{{py:xvm.detectionColor}}'><b>{{py:xvm.detection}}</b></font><tab><img src='xvm://res/icons/Efficiency/stun.png' vspace='-2'> <font color='{{py:xvm.totalStunColor}}'><b>{{py:xvm.totalStun}}</b></font><tab><font size='15' color='{{c:wn8}}'><b>{{wn8}}</b></font></textformat>"
     },
     // Total hp indicator.
     // Индикатор общего HP команд.
@@ -206,8 +209,8 @@
     "battleScore": {
       "enabled": true,
       "updateEvent": "PY(ON_TOTAL_EFFICIENCY), PY(ON_TACH_MOVE), ON_BATTLE_STATE_CHANGED, ON_VEHICLE_DESTROYED, ON_DAMAGE_CAUSED",
-      "x": "{{py:wormuzz.tach_x}}",
-      "y": "{{py:wormuzz.tach_y}}",
+      "x": "{{py:wormuzz.tach_x()}}",
+      "y": "{{py:wormuzz.tach_y()}}",
       "width": 340,
       "height": 34,
       "layer": "top",
@@ -215,7 +218,7 @@
       "screenVAlign": "top",
       "shadow": { "enabled": true, "color": "0x000000", "distance": 0, "angle": 90, "alpha": 255, "blur": 4, "strength": 10 },
       "textFormat": { "align": "right", "color": "0xFFFFFF", "size": 18 },
-      "format": "<font face='Tahoma' size='16' color='#FFFFFF'><b>Тащометр\u00A0</b></font><font face='Tahoma'><b>{{py:wormuzz.fmtTach({{my-vtype-key=SPG?{{py:sum({{py:xvm.totalDamage}},{{py:mul({{py:xvm.totalStun}},0.35)}},{{py:mul({{py:xvm.frags}},280)}})}}|{{py:sum({{py:xvm.totalDamage}},{{py:mul({{py:xvm.frags}},260)}},{{py:mul({{cap.points|0}},14)}},{{py:mul({{py:xvm.totalAssist}},0.35)}},{{py:mul({{py:xvm.totalBlocked}},0.12)}})}})}})}}</b></font>",
+      "format": "<font face='Tahoma' size='16' color='#FFFFFF'><b>Тащометр\u00A0</b></font><font face='Tahoma'>{{py:wormuzz.fmtTach()}}</font>",
       "mouseEnabled": true,
       "selectable": false,
       "mouseEvents": {
@@ -223,6 +226,21 @@
         "mouseUp": "tach_mouseUp",
         "mouseMove": "tach_mouseMove"
       }
+    },
+    // HP над своей / при «сидении» на чужом танке — отключено по запросу (мешает; обычные маркеры XVM остаются).
+    "attachHpStripe": {
+      "enabled": false,
+      "updateEvent": "ON_EVERY_FRAME, ON_MY_HP_CHANGED, ON_PLAYERS_HP_CHANGED, ON_BATTLE_STATE_CHANGED, ON_VEHICLE_DESTROYED, ON_CURRENT_VEHICLE_DESTROYED",
+      "x": "{{py:wormuzz.attach_hp_x()}}",
+      "y": "{{py:wormuzz.attach_hp_y()}}",
+      "width": 260,
+      "height": 88,
+      "layer": "top",
+      "screenHAlign": "left",
+      "screenVAlign": "top",
+      "shadow": { "enabled": true, "color": "0x000000", "distance": 0, "angle": 45, "alpha": 255, "blur": 2, "strength": 26, "inner": false, "knockout": false, "quality": 2 },
+      "textFormat": { "align": "center", "color": "0xFFFFFF", "size": 13 },
+      "format": "{{py:wormuzz.activeHpBar()}}"
     }
   }
 }

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="color-scheme" content="dark" />
+
+  <meta name="theme-color" content="#0b0c0d" />
+
+  <meta name="description" content="wormuZZ ModPack — установщики для World of Tanks и «Мир танков»." />
+
+  <title>wormuZZ ModPack — загрузки</title>
+
+  <link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon" />
+
+  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+
+    :root {
+
+      --canvas-0: #111214;
+
+      --canvas-1: #0b0c0d;
+
+      --panel: #18191b;
+
+      --panel-2: #131415;
+
+      --line: #2a2b2f;
+
+      --line-dim: #222326;
+
+      --fg: #e8eaef;
+
+      --muted: #969da8;
+
+      --gold-hit: #d4b24a;
+
+      --font-display: "Rajdhani", "Inter", system-ui, sans-serif;
+
+      --font-body: "Inter", system-ui, sans-serif;
+
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+    }
+
+
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+
+
+    html {
+
+      scroll-behavior: smooth;
+
+      min-height: 100%;
+
+      background-color: var(--canvas-1);
+
+      font-size: clamp(14px, 0.42rem + 1.05vw, 18px);
+
+    }
+
+
+
+    body {
+
+      margin: 0;
+
+      min-height: 100vh;
+
+      font-family: var(--font-body);
+
+      font-size: 1rem;
+
+      color: var(--fg);
+
+      line-height: 1.48;
+
+      padding: clamp(1rem, 2.8vw, 1.85rem) clamp(1rem, 3.4vw, 2.75rem);
+
+      background-color: #05070a;
+
+      background-attachment: fixed;
+
+    }
+
+
+
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      contain: strict;
+      background: #06080b;
+    }
+
+    /* assets/bg-tank-dark.png — cover, заметный но смягчённый слой battlefield */
+    .bg-photo {
+      position: absolute;
+      inset: -3px;
+      background-color: #05070a;
+      background-image: url("assets/bg-tank-dark.png");
+      background-position: center center;
+      background-repeat: no-repeat;
+      background-size: cover;
+      opacity: 1;
+      filter: blur(0.45px) saturate(1) brightness(0.98);
+      transform: scale(1.02);
+      transform-origin: center center;
+    }
+
+    .bg-photo::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 90% 80% at 50% 45%, rgba(5, 7, 10, 0.18) 0%, rgba(5, 7, 10, 0.42) 75%, rgba(5, 7, 10, 0.62) 100%),
+        linear-gradient(
+          180deg,
+          rgba(5, 7, 10, 0.52) 0%,
+          rgba(5, 7, 10, 0.36) 45%,
+          rgba(5, 7, 10, 0.62) 100%
+        );
+      pointer-events: none;
+    }
+
+    .bg-layer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      opacity: 0.2;
+      mix-blend-mode: overlay;
+    }
+
+
+
+    .bg-layer::before { display: none; }
+
+    .bg-orb { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+
+      html { scroll-behavior: auto; }
+
+      * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+
+    }
+
+
+
+    main {
+
+      max-width: min(1020px, 100%);
+
+      margin: 0 auto;
+
+      position: relative;
+
+      z-index: 1;
+
+    }
+
+
+
+    .hero {
+
+      margin-bottom: clamp(1.05rem, 2.8vw, 1.85rem);
+
+    }
+
+
+
+    .hero-frame {
+
+      position: relative;
+
+      border-radius: 7px;
+
+      padding: clamp(1.35rem, 3.8vw, 2.35rem) clamp(1.4rem, 4.2vw, 2.85rem);
+
+      min-height: clamp(260px, 34vh, 400px);
+
+      display: flex;
+
+      flex-direction: column;
+
+      justify-content: center;
+
+      background: rgba(26, 27, 30, 0.97);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(55, 57, 62, 0.92);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.045),
+        0 0 0 1px rgba(0, 0, 0, 0.62),
+        0 14px 40px rgba(0, 0, 0, 0.4);
+
+      overflow: hidden;
+
+    }
+
+    .hero-frame::after {
+
+      content: "";
+
+      position: absolute;
+
+      left: 0;
+
+      right: 0;
+
+      top: 0;
+
+      height: 1px;
+
+      background: linear-gradient(90deg, transparent 6%, rgba(255, 255, 255, 0.06), transparent 94%);
+
+      pointer-events: none;
+
+    }
+
+
+
+    .hero-banner-wrap {
+
+      position: relative;
+
+      max-width: min(504px, 88vw);
+
+      margin: 0 auto;
+
+      border-radius: 5px;
+
+      overflow: hidden;
+
+      border: 1px solid var(--line-dim);
+
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+
+      line-height: 0;
+
+    }
+
+    .hero-banner-wrap img {
+
+      width: 100%;
+
+      height: auto;
+
+      display: block;
+
+      vertical-align: top;
+
+    }
+
+
+
+    .badge-row {
+
+      position: relative;
+
+      display: flex;
+
+      flex-wrap: wrap;
+
+      align-items: center;
+
+      gap: 0.48rem;
+
+      justify-content: center;
+
+      margin-top: clamp(1rem, 2.8vw, 1.45rem);
+
+    }
+
+    .badge {
+
+      font-family: var(--font-display);
+
+      font-size: 0.62rem;
+
+      font-weight: 700;
+
+      text-transform: uppercase;
+
+      letter-spacing: 0.1em;
+
+      padding: 0.28rem 0.54rem 0.3rem;
+
+      border-radius: 3px;
+
+      background: rgba(0, 0, 0, 0.38);
+
+      color: var(--muted);
+
+      border: 1px solid var(--line);
+
+    }
+
+    .badge.gold {
+
+      background: rgba(166, 139, 53, 0.07);
+
+      color: #c4b698;
+
+      border-color: rgba(166, 139, 53, 0.35);
+
+    }
+
+
+
+    header {
+
+      margin-bottom: 0.75rem;
+
+      text-align: center;
+
+    }
+
+    .title-line {
+
+      display: flex;
+
+      flex-wrap: wrap;
+
+      align-items: baseline;
+
+      justify-content: center;
+
+      gap: 0.55rem;
+
+      margin: 0 0 0.38rem;
+
+    }
+
+    h1 {
+
+      font-family: var(--font-display);
+
+      font-size: clamp(2.05rem, 6.2vw, 3.05rem);
+
+      font-weight: 700;
+
+      line-height: 0.96;
+
+      letter-spacing: 0.05em;
+
+      text-transform: uppercase;
+
+      margin: 0;
+
+      color: var(--fg);
+
+      -webkit-text-fill-color: var(--fg);
+
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85);
+
+      transform: scaleX(1.02);
+
+      transform-origin: center;
+
+    }
+
+
+
+    .ver {
+
+      display: inline-block;
+
+      font-family: var(--font-display);
+
+      font-size: 0.65rem;
+
+      font-weight: 700;
+
+      text-transform: uppercase;
+
+      letter-spacing: 0.075em;
+
+      padding: 0.28rem 0.54rem;
+
+      border-radius: 3px;
+
+      background: #0c0d0f;
+
+      border: 1px solid var(--line);
+
+      color: var(--muted);
+
+      -webkit-text-fill-color: currentColor;
+
+      vertical-align: baseline;
+
+    }
+
+
+
+    .sub {
+
+      margin: 0 auto;
+
+      max-width: 52rem;
+
+      color: var(--muted);
+
+      -webkit-text-fill-color: currentColor;
+
+      font-size: clamp(0.82rem, 1.95vw, 0.97rem);
+
+      font-weight: 500;
+
+      letter-spacing: 0.03em;
+
+      text-wrap: balance;
+
+    }
+
+
+
+    .explain {
+
+      text-align: center;
+
+      margin-bottom: clamp(0.92rem, 2.8vw, 1.38rem);
+
+    }
+
+    .explain p {
+
+      margin: 0;
+
+      max-width: 48rem;
+
+      margin-inline: auto;
+
+      font-weight: 400;
+
+      font-size: clamp(0.82rem, 1.9vw, 0.98rem);
+
+      color: #9aa1ab;
+
+      line-height: 1.5;
+
+    }
+
+    .explain strong {
+
+      font-weight: 600;
+
+      color: #c2c6ce;
+
+    }
+
+
+
+    .deck {
+
+      display: grid;
+
+      gap: clamp(0.65rem, 2vw, 1.1rem);
+
+      margin: 0;
+
+    }
+
+    @media (min-width: 720px) {
+
+      .deck {
+
+        grid-template-columns: 1fr 1fr;
+
+        align-items: stretch;
+
+        gap: 1.05rem;
+
+      }
+
+    }
+
+
+
+    article {
+
+      display: flex;
+
+      flex-direction: column;
+
+      min-height: 11.5rem;
+
+      background: rgba(21, 22, 24, 0.96);
+
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(52, 54, 58, 0.95);
+
+      border-radius: 6px;
+
+      padding: clamp(1rem, 2.6vw, 1.45rem) clamp(1.05rem, 2.8vw, 1.55rem) clamp(1.05rem, 2.8vw, 1.5rem);
+
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.04),
+        0 6px 28px rgba(0, 0, 0, 0.52);
+
+      transition:
+
+        border-color 0.22s var(--ease),
+
+        transform 0.22s var(--ease),
+
+        box-shadow 0.22s var(--ease);
+
+      position: relative;
+
+    }
+
+    article::before {
+
+      content: "";
+
+      position: absolute;
+
+      left: 0.65rem;
+
+      right: 0.65rem;
+
+      top: 0;
+
+      height: 2px;
+
+      border-radius: 0 0 2px 2px;
+
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+
+      opacity: 0.7;
+
+      pointer-events: none;
+
+    }
+
+    article:hover {
+
+      border-color: #3d3f44;
+
+      transform: translateY(-3px);
+
+      box-shadow:
+
+        inset 0 1px 0 rgba(255, 255, 255, 0.03),
+
+        0 5px 18px rgba(0, 0, 0, 0.5);
+
+    }
+
+    article h2 {
+
+      font-family: var(--font-display);
+
+      margin: 0 0 0.4rem;
+
+      font-size: clamp(0.98rem, 2.2vw, 1.18rem);
+
+      font-weight: 700;
+
+      text-transform: uppercase;
+
+      letter-spacing: 0.07em;
+
+      line-height: 1.08;
+
+      color: var(--fg);
+
+    }
+
+    article p {
+
+      margin: 0 0 0.65rem;
+
+      color: var(--muted);
+
+      font-size: clamp(0.8rem, 1.85vw, 0.945rem);
+
+      flex: 1;
+
+      font-weight: 400;
+
+      line-height: 1.45;
+
+    }
+
+
+
+    .btn {
+
+      display: inline-flex;
+
+      align-items: center;
+
+      justify-content: center;
+
+      gap: 0.5rem;
+
+      width: 100%;
+
+      padding: 0.88rem 1.1rem;
+
+      min-height: 3rem;
+
+      border-radius: 4px;
+
+      font-family: var(--font-display);
+
+      font-weight: 700;
+
+      font-size: clamp(0.82rem, 2vw, 0.96rem);
+
+      text-transform: uppercase;
+
+      letter-spacing: 0.09em;
+
+      text-decoration: none;
+
+      cursor: pointer;
+
+      border: 1px solid transparent;
+
+      transition:
+
+        border-color 0.2s var(--ease),
+
+        background-color 0.2s var(--ease),
+
+        color 0.2s var(--ease),
+
+        box-shadow 0.25s var(--ease),
+
+        transform 0.18s var(--ease);
+
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+      margin-top: auto;
+
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+
+    .btn:active { transform: translateY(0); }
+
+
+
+    .btn-wg {
+
+      background: linear-gradient(180deg, #3f3a29 0%, #2e291e 52%, #201d15 100%);
+
+      border-color: #52492f;
+
+      color: #e9deb0;
+
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.82);
+
+      box-shadow:
+
+        inset 0 1px 0 rgba(210, 180, 84, 0.1),
+
+        0 0 0 1px rgba(0, 0, 0, 0.46);
+
+    }
+
+    .btn-wg:hover {
+
+      background: linear-gradient(180deg, #4d452f 0%, #393222 52%, #262118 100%);
+
+      border-color: var(--gold-hit);
+
+      color: #f5edd0;
+
+      box-shadow:
+
+        inset 0 1px 0 rgba(220, 190, 90, 0.16),
+
+        0 0 28px rgba(196, 160, 60, 0.38),
+
+        0 0 14px rgba(166, 139, 53, 0.22),
+
+        0 0 0 1px rgba(0, 0, 0, 0.52);
+
+    }
+
+
+
+    .btn-mt {
+
+      background: linear-gradient(180deg, #452525 0%, #341919 52%, #221010 100%);
+
+      border-color: #583232;
+
+      color: #f0e4e2;
+
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.82);
+
+      box-shadow:
+
+        inset 0 1px 0 rgba(200, 100, 90, 0.08),
+
+        0 0 0 1px rgba(0, 0, 0, 0.46);
+
+    }
+
+    .btn-mt:hover {
+
+      background: linear-gradient(180deg, #533030 0%, #3d1f1f 52%, #281414 100%);
+
+      border-color: #794545;
+
+      color: #fff8f7;
+
+      box-shadow:
+
+        inset 0 1px 0 rgba(230, 120, 100, 0.1),
+
+        0 0 28px rgba(130, 38, 38, 0.42),
+
+        0 0 14px rgba(90, 28, 28, 0.28),
+
+        0 0 0 1px rgba(0, 0, 0, 0.52);
+
+    }
+
+
+
+    .btn small {
+
+      opacity: 0.94;
+
+      font-weight: 700;
+
+      font-size: 0.64em;
+
+      letter-spacing: 0.13em;
+
+    }
+
+
+
+    .fname {
+
+      margin-top: 0.55rem;
+
+      font-size: 0.65rem;
+
+      font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+
+      color: #717882;
+
+      word-break: break-all;
+
+      line-height: 1.4;
+
+      letter-spacing: 0.02em;
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-photo" aria-hidden="true"></div>
+  </div>
+
+  <!-- Releases v2.1.4; рядом с index.html положены banner.png и favicon.ico -->
+
+  <main>
+
+    <section class="hero">
+
+      <div class="hero-frame">
+
+        <div class="hero-banner-wrap">
+
+          <img src="banner.png" width="302" height="170" alt="Обложка wormuZZ ModPack (как в списке сборки)" decoding="async" fetchpriority="high" />
+
+        </div>
+
+        <div class="badge-row">
+
+          <span class="badge gold">XVM · EXPROMT_MAX</span>
+
+          <span class="badge">WG + Lesta</span>
+
+          <span class="badge gold">installer</span>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <header>
+
+      <div class="title-line">
+
+        <h1>wormuZZ ModPack</h1>
+
+        <span class="ver">v2.1.4</span>
+
+      </div>
+
+      <p class="sub">WG / Steam · «Мир танков» (Lesta)</p>
+
+    </header>
+
+    <section class="explain">
+
+      <p>
+
+        Выберите <strong>World of Tanks</strong> или <strong>«Мир танков»</strong> и запустите скачанный .exe как обычный инсталлятор модпака.
+
+      </p>
+
+    </section>
+
+    <div class="deck">
+
+      <article>
+
+        <h2>World of Tanks</h2>
+
+        <p>Сервер WG или Steam-клиент. Этой сборкой не ставить клиент Лесты.</p>
+
+        <a class="btn btn-wg" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/download/v2.1.4/wormuZZ_ModPack_v2.1.4_Installer.exe"><span>Скачать</span><small>WoT</small></a>
+
+        <div class="fname">wormuZZ_ModPack_v2.1.4_Installer.exe</div>
+
+      </article>
+
+      <article>
+
+        <h2>Мир танков</h2>
+
+        <p>Клиент Лесты. Отдельный установщик и пути — только под Mir&nbsp;Tanks.</p>
+
+        <a class="btn btn-mt" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/download/v2.1.4/wormuZZ_ModPack_MirTanks_v2.1.4_Installer.exe"><span>Скачать</span><small>Mir</small></a>
+
+        <div class="fname">wormuZZ_ModPack_MirTanks_v2.1.4_Installer.exe</div>
+
+      </article>
+
+    </div>
+
+  </main>
+
+</body>
+
+</html>
+
