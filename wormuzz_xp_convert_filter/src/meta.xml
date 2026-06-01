@@ -1,0 +1,6 @@
+<root>
+	<id>wormuzz.xp_convert_filter</id>
+	<version>1.9.0</version>
+	<name>XP Convert Filter (wormuZZ)</name>
+	<description>Only premium/reward tanks in Free XP exchange dialog.</description>
+</root>
