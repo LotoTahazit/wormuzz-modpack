@@ -20,6 +20,7 @@ Staging всех .wotmod в репозитории: *\mods\payload\ (номер 
 Скрипт «Тащометр»                  | installer\Тащометр\wormuzz_tach.py
 Доп. разметка к тащометру          | installer\Тащометр\battleLabels.xc
 Мод F10 «рандомный танк»           | installer\mod_random_vehicle_filtered.wotmod
+Фильтр «Курс обмена» (wormuZZ)     | wormuzz_xp_convert_filter\ → installer\wormuzz.xp_convert_filter.wotmod (WG) / mir_tanki_mods\xp_convert_filter\…\.mtmod (Lesta)
 Утилита проверки обновления сборки | installer\ModPackUpdateChecker\ → в игру modpack_tools\update_check + ярлык «Пуск»
 Автопроверка в ангаре (один раз за запуск клиента): `wormuzz_pack_update.py` в `installer\xvm\res_mods\configs\xvm\py_macro\` и копия в дереве Mir Tanks (`mir_tanki_mods\xvm\lesta\res_mods\...`); требует установленный компонент XVM и те же semver/URL, что записывает установщик.
 Инсталлятор Inno Setup             | installer\installer.iss и сопутствующие файлы
@@ -106,14 +107,18 @@ izeberg.spotted.wotmod. Сохраняйте для себя точный URL с
 страницах WGMods и в пользовательских соглашениях Wargaming.
 
 --------------------------------------------------------------------------------
-6. LeBwa — tv.lebwa.gunmarks_1.3.07.wotmod
+6. ProTanki / Yusha — tv.protanki.gunmarkscalc_8.0.04.wotmod («Отметки на ствол»)
 --------------------------------------------------------------------------------
-Официальная карточка на WGMods (проверена заголовком страницы):
-  https://wgmods.net/6273/
-  «Marks Of Excellence Calculator By Lebwa»
+Файлы:
+  • installer\Отметки на ствол\WG\mods\2.3.0.0\tv.protanki.gunmarkscalc_8.0.04.wotmod;
+  • зависимости: izeberg.modssettingsapi, me.poliroid.modslistapi (см. разделы 4–5).
 
-Отдельной «открытой лицензии» в быстром публичном обзоре не фиксировалось —
-руководствуйтесь правилами портала модов и указаниями автора на странице мода.
+Страницы ProTanki (калькулятор отметок на ствол):
+  https://protanki.tv/
+  https://protanki.eu/
+
+Лицензия: на сайте автора в ходе обзора отдельный SPDX-/OSS текст не извлекался —
+руководствуйтесь условиями ProTanki и правилами Wargaming.
 
 --------------------------------------------------------------------------------
 7. Винтик (Smart Equipment) — tv.protanki.smartequipment_8.0.02.wotmod (+ конфиг)

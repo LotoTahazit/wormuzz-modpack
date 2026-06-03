@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Log of applied damage (XVM 13, EXPROMT).
  * В бою панель создаётся через battleLabels (def.hitLogBody) в @xvm.xc.
  * PROD: 1-я стр. + trail space; #2 ник 1 sp; leading -4; Tahoma (без квадратов при отсутствии Micramax/Zurich)

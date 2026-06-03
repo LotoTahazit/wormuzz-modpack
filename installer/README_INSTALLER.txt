@@ -3,7 +3,7 @@ WoT ModPack — сборка Inno Setup
 
 1) Установи Inno Setup 6: https://jrsoftware.org/isdl.php
 
-2) Рядом с installer.iss: mod_random_vehicle_filtered.wotmod, boot_xvm.xc, папка xvm\ (xvm\res_mods\..., xvm\mods\payload\ — бинарники XVM), Wintik\mods\configs\..., Винтик\mods\payload\, Светофор\mods\payload\, Отметки на ствол\mods\payload\, Светлячок\mods\payload\; в игру .wotmod копируются в mods\<версия из version.xml> (см. GetModsDir; запасной вариант в .iss — #define WotClientVersion).
+2) Рядом с installer.iss: mod_random_vehicle_filtered.wotmod, boot_xvm.xc, папка xvm\wg\ (mods\2.3.0.0\ — .wotmod XVM/OpenWG; res_mods\ — default, py_macro, shared_resources), Wintik\..., Винтик\..., Светофор\..., Отметки\..., Светлячок\; в игру .wotmod → mods\<версия из version.xml> (GetModsDir; fallback — #define WotClientVersion).
 
 3) При правках EXPROMT_MAX в МОДЫ_… сначала sync_expromt.cmd, затем открой installer.iss → Compile. EXE: installer\Output\wormuZZ_ModPack_v<версия из #define ModPackVersion>_Installer.exe
 
