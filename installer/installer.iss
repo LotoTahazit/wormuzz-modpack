@@ -1,19 +1,20 @@
 ; =========================
 ; WoT Mod Installer (FINAL CLEAN)
 ; =========================
-; 1) mod_random_vehicle_filtered.wotmod; Wintik\ (configs); Винтик\mods\payload\; xvm\mods\payload\; …/mods\payload\; boot_xvm.xc; EXPROMT_MAX\
+; 1) mod_random_vehicle_filtered.wotmod; Винтик\WG\mods\2.3.0.0\; xvm\wg\mods\2.3.0.0\; …/mods\payload\; boot_xvm.xc; EXPROMT_MAX\
 ; 2) ISCC. Обновить конфиг: sync_expromt.cmd
 ; 3) iscustom: сразу страница чекбоксов компонентов; все галочки отмечены по умолчанию (см. [Code]);
 ;    под списком — TLabel с подробным описанием выделенного мода (обновляется по клику).
 
 #define ConfigSource "EXPROMT_MAX"
 #define WotModFile "mod_random_vehicle_filtered.wotmod"
+#define XpConvertFilterMod "wormuzz.xp_convert_filter.wotmod"
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.1.4"
+#define ModPackVersion "2.1.5"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве (везде mods\payload\).
-#define WotClientVersion "2.2.1.2"
+#define WotClientVersion "2.3.0.0"
 
 ; ── Автопроверка сборки модпака (утилита modpack_tools\update_check\) ──
 ; Страница скачивания (общая для WG и Лесты)
@@ -49,9 +50,9 @@ ShowLanguageDialog=no
 
 ; Версия в свойствах setup.exe (четырёхзначная для Windows) и в «Программы и компоненты».
 ; четырёхзначная строка для PE VERSIONINFO (нельзя оставить «2.0» одной строкой)
-VersionInfoVersion=2.1.4.0
+VersionInfoVersion=2.1.5.0
 VersionInfoProductName=wormuZZ's ModPack
-VersionInfoProductVersion=2.1.4.0
+VersionInfoProductVersion=2.1.5.0
 UninstallDisplayName=wormuZZ's ModPack {#ModPackVersion}
 UninstallDisplayIcon={app}\WorldOfTanks.exe
 UninstallFilesDir={app}\modpack_uninstall
@@ -67,41 +68,43 @@ Name: "custom"; Description: "Компоненты"; Flags: iscustom
 [Components]
 Name: "rvf"; Description: "▶ Игровые моды"; Types: custom
 Name: "rvf\core"; Description: "  • F10 — рандомный танк (wormuZZ)"; Types: custom
-Name: "rvf\wintik"; Description: "  • Винтик / Wintik (Spoter, WGMods)"; Types: custom
+Name: "rvf\wintik"; Description: "  • Винтик / Wintik (ProTanki / Yusha)"; Types: custom
 Name: "rvf\traffic"; Description: "  • Опасный светофор (ProTanki / Yusha)"; Types: custom
-Name: "rvf\gunmarks"; Description: "  • Отметки на ствол (LeBwa)"; Types: custom
+Name: "rvf\gunmarks"; Description: "  • Отметки на ствол (ProTanki / Yusha)"; Types: custom
 Name: "rvf\spotted"; Description: "  • Светлячок (WGMods)"; Types: custom
+Name: "rvf\xpfilter"; Description: "  • Фильтр «Курс обмена» — только прем/награда (wormuZZ)"; Types: custom
 Name: "xvm"; Description: "▶ Интерфейс (XVM, EXPROMT_MAX, адаптация wormuZZ)"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (wormuZZ)"; Types: custom
 
 [Files]
 Source: "{#WotModFile}"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: ignoreversion
+Source: "{#XpConvertFilterMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion
 ; EXPROMT_MAX целиком (вкл. hitLog/damageLog) — иначе @xvm.xc не собирается и XVM падает в default
 Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: recursesubdirs ignoreversion
-; Движок XVM: ресурсы, py_macro, default; в комплекте configs\xvm\xvm.xc → EXPROMT_MAX
-Source: "xvm\res_mods\*"; DestDir: "{app}\res_mods"; Components: xvm; Flags: recursesubdirs ignoreversion; Excludes: "wormuzz_tach.py;__pycache__;*.pyc"
-; Явно: при компиляции без этого файла на диске рекурсия молча не включит скрипт в .exe (чистый clone / CI).
-Source: "xvm\res_mods\configs\xvm\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
-Source: "xvm\res_mods\configs\xvm\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
+; Движок XVM 13.1.0.0026 (WG 2.3): xvm\wg\res_mods\ → default, py_macro, shared_resources; boot_xvm.xc → EXPROMT_MAX
+Source: "xvm\wg\res_mods\*"; DestDir: "{app}\res_mods"; Components: xvm; Flags: recursesubdirs ignoreversion; Excludes: "wormuzz_tach.py;__pycache__;*.pyc;{#WotClientVersion}"
+Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
+Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
 Source: "Прицел\reticle_preset_wg.xml"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
-; XVM .wotmod + зависимости: репо xvm\mods\payload\ → в игру mods\<версия из version.xml>
-Source: "xvm\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion
+; XVM .wotmod + OpenWG: xvm\wg\mods\2.3.0.0\ → в игру mods\<версия из version.xml>
+Source: "xvm\wg\mods\2.3.0.0\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\net.openwg.gameface_*.wotmod"
 Source: "Тащометр\wormuzz_tach.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
 Source: "Тащометр\battleLabels.xc"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
 ; Перезапись точки входа (тот же include, без зависимости от пордка копирования)
 Source: "boot_xvm.xc"; DestDir: "{app}\res_mods\configs\xvm"; DestName: "xvm.xc"; Components: xvm; Flags: ignoreversion
-; Винтик (быстрый ремонт): Spoter / WGMods; json в Wintik\, .wotmod в Винтик\mods\payload\
-Source: "Wintik\mods\configs\protanki\*"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion
-Source: "Винтик\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion
-; Опасный светофор (Enemy Announcer, ProTanki / Yusha)
-Source: "Светофор\mods\configs\protanki\*"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\traffic"; Flags: recursesubdirs createallsubdirs ignoreversion
-Source: "Светофор\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\traffic"; Flags: recursesubdirs createallsubdirs ignoreversion
-; Отметки на ствол (LeBwa): Отметки на ствол\mods\payload\
-Source: "Отметки на ствол\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion
-; Светлячок (WGMods): Светлячок\mods\payload\
-Source: "Светлячок\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\spotted"; Flags: recursesubdirs createallsubdirs ignoreversion
+; Винтик WG 2.3: smartequipment 8.0.04 + API + smartRepair.json (пробел); OpenWG только из XVM
+Source: "Винтик\WG\mods\configs\protanki\smartRepair.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\wintik"; Flags: onlyifdoesntexist
+Source: "Винтик\WG\mods\2.3.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*"
+; Опасный светофор WG 2.3: enemyannouncer 3.4.08 + enemyAnnouncer.json + API; OpenWG только из XVM
+Source: "Светофор\WG\mods\configs\protanki\enemyAnnouncer.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\traffic"; Flags: onlyifdoesntexist
+Source: "Светофор\WG\mods\2.3.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\traffic"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.gunmarkscalc_*"
+; Отметки WG 2.3 (ProTanki): gunmarkscalc + gunMarksCalculator.json + API
+Source: "Отметки на ствол\WG\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
+Source: "Отметки на ствол\WG\mods\2.3.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.enemyannouncer_*"
+; Светлячок WG 2.3: izeberg.spotted + API; без gameface (краш / res_map.json)
+Source: "Светлячок\WG\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\spotted"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg.gameface_*.wotmod;net.openwg\net.openwg.gameface_*.wotmod"
 ; Утилита проверки обновления (всегда; отдельного компонента в мастере нет)
 Source: "ModPackUpdateChecker\wormuZZ_check_update.cmd"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
 Source: "ModPackUpdateChecker\wormuZZ_check_update.ps1"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
@@ -111,7 +114,9 @@ Name: "{userprograms}\wormuZZ ModPack\Проверка обновления мо
 
 [UninstallDelete]
 Type: files; Name: "{code:GetModsDirForUninstall}\mod_random_vehicle_filtered.wotmod"
-Type: files; Name: "{code:GetModsDirForUninstall}\tv.lebwa.gunmarks_1.3.07.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.xp_convert_filter.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\tv.lebwa.gunmarks_*.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.gunmarkscalc_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.spotted.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.modssettingsapi_1.7.0.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\me.poliroid.modslistapi_1.7.8.wotmod"
@@ -121,8 +126,9 @@ Type: filesandordirs; Name: "{code:GetModsDirForUninstall}\com.modxvm.xfw"
 Type: filesandordirs; Name: "{code:GetModsDirForUninstall}\net.openwg"
 Type: files; Name: "{app}\mods\configs\protanki\smartRepair.json"
 Type: files; Name: "{app}\mods\configs\protanki\enemyAnnouncer.json"
-Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.enemyannouncer_3.4.08.wotmod"
-Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.smartequipment_8.0.02.wotmod"
+Type: files; Name: "{app}\mods\configs\protanki\gunMarksCalculator.json"
+Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.smartequipment_*.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.enemyannouncer_*.wotmod"
 Type: files; Name: "{app}\res_mods\configs\xvm\xvm.xc"
 Type: filesandordirs; Name: "{app}\res_mods\configs\xvm\EXPROMT_MAX"
 Type: filesandordirs; Name: "{app}\res_mods\configs\xvm\default"
@@ -148,12 +154,13 @@ begin
   case Idx of
     0: Txt := 'Группа клиентских модов в mods\<версия>\: исполняемая логика игры, не задевает интерфейс XVM.';
     1: Txt := 'F10 — выбор случайного танка из ангара с учётом всех фильтров (нация/уровень/тип/премиум и т.д.). Автор — wormuZZ.';
-    2: Txt := 'Винтик / Wintik: авто-ремонт и лечение экипажа по одной кнопке (SPACE). smartRepair.json: приоритет ходовая → орудие → башня → боеукладка → двигатель → экипаж. Авторы — Spoter, WGMods (не путать с ProTanki).';
-    3: Txt := 'Опасный светофор (Enemy Announcer): прямая видимость врага, звуки, опция на миникарте. ProTanki / Yusha.';
-    4: Txt := 'Отметки на ствол: прогресс к отметкам (% до 1/2/3) в ангаре и в бою. LeBwa.';
+    2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.0.04 + smartRepair.json — пробел (57), приоритет как в пресете модпака, «экономить на ремонте» включено. OpenWG не дублируется.';
+    3: Txt := 'Светофор (ProTanki / Yusha): enemyannouncer 3.4.08 + enemyAnnouncer.json + API. OpenWG не дублируется.';
+    4: Txt := 'Отметки на ствол (ProTanki / Yusha): gunmarkscalc 8.0.04 для WG 2.3 — прогресс к 1/2/3 отметкам в ангаре и в бою.';
     5: Txt := 'Светлячок: засвет и дамаг по засвету. WGMods.';
-    6: Txt := 'Сборка EXPROMT_MAX (линейка модпака 2.0.x), адаптация wormuZZ: уши WN8, миникарта, лог урона и т.д. Тащометр — подпункт ниже.';
-    7: Txt := 'Тащометр: «шкаляр» боя (урон, фраги, захват, ассисты, танкование).';
+    6: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне обмена боевого опыта на свободный остаются только премиум, наградная, коллекционная и ивентовая техника — без элиты из ветки исследований.';
+    7: Txt := 'Сборка EXPROMT_MAX (линейка модпака 2.0.x), адаптация wormuZZ: уши WN8, миникарта, лог урона и т.д. Тащометр — подпункт ниже.';
+    8: Txt := 'Тащометр: «шкаляр» боя (урон, фраги, захват, ассисты, танкование).';
   end;
   CompDescLabel.Caption := Txt;
 end;
@@ -163,7 +170,7 @@ var
   ReservedH, ContactH: Integer;
 begin
   WizardForm.Caption := 'v{#ModPackVersion} — ' + WizardForm.Caption;
-  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\gunmarks,rvf\spotted,xvm,xvm\tachometer');
+  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\xpfilter,xvm,xvm\tachometer');
 
   ReservedH := ScaleY(116);
   ContactH := ScaleY(16);
@@ -537,7 +544,10 @@ end;
 
 // ── Тихая очистка от прошлых установок (A + C) ─────────────────────────────
 // A — silent run uninstaller прошлой версии модпака.
-// C — прямое удаление наших известных файлов по маскам в mods\<v>\ и res_mods\<v>\.
+// C — снос наших артефактов в mods\<v>\ и res_mods\<v>\.
+//
+// Удалить (DeleteRel) — путь исчезает целиком (файл или каталог со всем деревом).
+// Очистить (CleanRelDir) — снять только содержимое; каталог RelPath остаётся (создаётся, если не было).
 procedure DeleteRel(const RelPath: String);
 var
   FullPath: String;
@@ -547,6 +557,40 @@ begin
     DeleteFile(FullPath)
   else if DirExists(FullPath) then
     DelTree(FullPath, True, True, True);
+end;
+
+procedure CleanRelDir(const RelPath: String);
+var
+  FullPath, ChildRel: String;
+  F: TFindRec;
+begin
+  FullPath := AddBackslash(ExpandConstant('{app}')) + RelPath;
+  if not DirExists(FullPath) then
+  begin
+    ForceDirectories(FullPath);
+    Exit;
+  end;
+  if FindFirst(AddBackslash(FullPath) + '*', F) then
+  try
+    repeat
+      if (F.Name <> '.') and (F.Name <> '..') then
+      begin
+        ChildRel := AddBackslash(RelPath) + F.Name;
+        if (F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+          DeleteRel(ChildRel)
+        else
+          DeleteFile(AddBackslash(FullPath) + F.Name);
+      end;
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+end;
+
+{ Клиент WG требует существование res_mods\<патч>\ (пустая оболочка). Не DeleteRel на <патч>. }
+procedure DeleteLegacyXvmResModsGui;
+begin
+  DeleteRel('res_mods\' + GetResolvedModsVersion + '\gui');
 end;
 
 procedure DeleteMaskInRel(const RelDir, Mask: String);
@@ -640,6 +684,23 @@ begin
   end;
 end;
 
+{ gameface / лишние ProTanki-моды, не входящие в выбранные компоненты. }
+procedure PurgeWg23UnsafeModsAfterInstall;
+var
+  ModsRel: String;
+begin
+  ModsRel := 'mods\' + GetResolvedModsVersion;
+  DeleteMaskInRel(ModsRel, 'net.openwg.gameface_*.wotmod');
+  if not WizardIsComponentSelected('rvf\wintik') then
+    DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.wotmod');
+  if not WizardIsComponentSelected('rvf\traffic') then
+    DeleteMaskInRel(ModsRel, 'tv.protanki.enemyannouncer_*.wotmod');
+  if not WizardIsComponentSelected('rvf\gunmarks') then
+    DeleteMaskInRel(ModsRel, 'tv.protanki.gunmarkscalc_*.wotmod');
+  DeleteMaskInRel(ModsRel, 'tv.lebwa.gunmarks_*.wotmod');
+  DeleteLegacyXvmResModsGui;
+end;
+
 procedure CleanupKnownArtifacts;
 var
   ModsRel, ResModsRel: String;
@@ -647,10 +708,12 @@ begin
   DeleteOpenWgLegacyCommonAllModsVersions;
   ModsRel := 'mods\' + GetResolvedModsVersion;
   DeleteMaskInRel(ModsRel, 'mod_random_vehicle*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.xp_convert_filter.wotmod');
   DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.enemyannouncer_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.lebwa.gunmarks_*.wotmod');
+  DeleteMaskInRel(ModsRel, 'tv.protanki.gunmarkscalc_*.wotmod');
   DeleteMaskInRel(ModsRel, 'izeberg.modssettingsapi_*.wotmod');
   DeleteMaskInRel(ModsRel, 'izeberg.spotted*.wotmod');
   DeleteMaskInRel(ModsRel, 'me.poliroid.modslistapi_*.wotmod');
@@ -662,6 +725,8 @@ begin
   DeleteMaskInRel(ModsRel, 'accounts_manager_*.wotmod');
   DeleteRel(ModsRel + '\com.modxvm.xfw');
   DeleteRel(ModsRel + '\net.openwg');
+  DeleteRel(ModsRel + '\_wormuzz_quarantine');
+  DeleteLegacyXvmResModsGui;
   // Подчистка мёртвого Region Editor 0.9.7-эпохи (если кто-то ставил предыдущую сборку модпака).
   ResModsRel := 'res_mods\' + GetResolvedModsVersion + '\scripts\client\mods';
   DeleteMaskInRel(ResModsRel, 'wotrc.pyc');
@@ -737,7 +802,7 @@ begin
   Cmd := ExpandConstant('{app}\modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd');
   if not FileExists(Cmd) then
     Exit;
-  Args := 'WG Install';
+  Args := 'WG';
   if Exec(Cmd, Args, ExpandConstant('{app}\modpack_tools\reticle_preset'),
     SW_HIDE, ewWaitUntilTerminated, Code) then
     { ignore }
@@ -745,10 +810,22 @@ begin
     { silent }
 end;
 
+procedure EnsureResModsVersionDir;
+var
+  P: String;
+begin
+  { Только оболочка каталога — без CleanRelDir (не трогаем уже скопированное в <патч>\). }
+  P := AddBackslash(ExpandConstant('{app}\res_mods')) + GetResolvedModsVersion;
+  if not ForceDirectories(P) then
+    RaiseException('Не удалось создать: ' + P);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
+    EnsureResModsVersionDir;
+    PurgeWg23UnsafeModsAfterInstall;
     SaveInstalledModsVersionMarker;
     SaveModpackUpdateCheckerArtifacts;
     ApplyReticlePresetIfNaked;

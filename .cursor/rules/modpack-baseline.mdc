@@ -5,29 +5,35 @@ alwaysApply: true
 
 # ModPack — эталон (фиксируем как основу)
 
-Актуальная линейка: **`#define ModPackVersion`** в `installer\installer.iss` (сейчас **2.1.2**). Имя инсталлятора: **`installer\Output\wormuZZ_ModPack_v<версия>_Installer.exe`** (World of Tanks / WG). Отдельно для клиента **«Мир танков» (Lesta)**: **`installer\installer_mirtanks.iss`**, сборка **`installer\build_installer_mirtanks.cmd`** → **`installer\Output\wormuZZ_ModPack_MirTanks_v<версия>_Installer.exe`** (свой **AppId**; автопуть только из реестра по `WorldOfTanks.exe` / `win64\…`, без угадывания имени папки на диске; без вопроса «похожа ли папка на клиент»).
+Актуальная линейка: **`#define ModPackVersion`** в `installer\installer.iss` (сейчас **2.1.5**). Имя инсталлятора: **`installer\Output\wormuZZ_ModPack_v<версия>_Installer.exe`** (World of Tanks / WG). Отдельно для клиента **«Мир танков» (Lesta)**: **`installer\installer_mirtanks.iss`**, сборка **`installer\build_installer_mirtanks.cmd`** → **`installer\Output\wormuZZ_ModPack_MirTanks_v<версия>_Installer.exe`** (свой **AppId**; автопуть только из реестра по `WorldOfTanks.exe` / `win64\…`, без угадывания имени папки на диске; без вопроса «похожа ли папка на клиент»).
 
-## Staging `.wotmod` (единая логика)
+## Staging (WG / Lesta — отдельные папки)
 
-В репозитории **не** привязывать каталог к номеру патча клиента. Все бинарники лежат в **`…\mods\payload\`**:
-
-| Компонент | Путь в `installer\` |
-|-----------|----------------------|
-| XVM + openwg | `xvm\mods\payload\` |
-| Винтик | `Винтик\mods\payload\` (+ `Wintik\mods\configs\protanki\`) |
-| Опасный светофор | `Светофор\mods\payload\` (+ `Светофор\mods\configs\protanki\`) |
-| Отметки | `Отметки на ствол\mods\payload\` |
-| Светлячок | `Светлячок\mods\payload\` |
+| Компонент | WG (`installer.iss`) | Lesta (`installer_mirtanks.iss`) |
+|-----------|----------------------|----------------------------------|
+| XVM | `xvm\wg\mods\2.3.0.0\`, `xvm\wg\res_mods\` | `xvm\lesta\mods\1.42.0.0\`, `xvm\lesta\res_mods\` |
+| Винтик | `Винтик\WG\mods\2.3.0.0\` + `mods\configs\protanki\` | `Винтик\Lesta\mods\1.42.0.0\` + configs |
+| Светофор | `Светофор\WG\mods\2.3.0.0\` + configs | `Светофор\Lesta\mods\1.42.0.0\` + configs |
+| Отметки | `Отметки на ствол\WG\mods\2.3.0.0\` + configs | `Отметки на ствол\Lesta\mods\1.42.0.0\` + configs |
+| Светлячок | `Светлячок\WG\` | `Светлячок\Lesta\` |
+| F10 / XP-filter | корень `installer\` (*.wotmod) | `mir_tanki_mods\…` (*.mtmod) |
 
 В игру установщик копирует в **`mods\<папка из version.xml>`** через **`{code:GetModsDir}`**.  
 `define WotClientVersion` в `.iss` — **только fallback**, если нет `version.xml`, не путь к файлам в дистрибутиве.
 
+## Винтик — эталон `smartRepair.json` (ProTanki Smart Repair)
+
+- **Канон в репозитории:** `installer\Wintik\mods\configs\protanki\smartRepair.json` — приоритеты, пробел (**`actionKeySet: [57]`**), **`repeirOnRoundFinished: true`** («экономить на ремонте»).
+- **Копии для установщиков:** `installer\Винтик\WG\mods\configs\protanki\` и `installer\Винтик\Lesta\mods\configs\protanki\` — держать **синхронно** с каноном.
+- Установщики кладут файл с **`onlyifdoesntexist`** (переустановка не затирает правки игрока).
+
 ## Компоненты установщика (rvf / xvm)
 
 - **`rvf\core`** — F10 рандомный танк  
-- **`rvf\wintik`** — Винтик (**Spoter, WGMods**; не путать с ProTanki)  
+- **`rvf\wintik`** — Винтик (**ProTanki / Yusha**, smartequipment)  
 - **`rvf\traffic`** — Опасный светофор (**ProTanki / Yusha**, Enemy Announcer)  
-- **`rvf\gunmarks`**, **`rvf\spotted`** — LeBwa / WGMods  
+- **`rvf\gunmarks`** — Отметки на ствол (**ProTanki / Yusha**, gunmarkscalc)  
+- **`rvf\spotted`** — Светлячок (WGMods / izeberg.spotted)  
 - **`xvm`** — движок + **`installer\EXPROMT_MAX\`** (конфиг EXPROMT_MAX)  
 - **`xvm\tachometer`** — `installer\Тащометр\wormuzz_tach.py` → `py_macro`; **`installer\Тащометр\battleLabels.xc`** подменяет список лейблов (добавляет `def.battleScore`)
 
@@ -37,7 +43,7 @@ alwaysApply: true
 2. Перед компиляцией Inno: **`installer\sync_expromt.cmd`** → копирование в **`installer\EXPROMT_MAX\`**.  
 3. Не править только `installer\EXPROMT_MAX\` без синхронизации с `МОДЫ_…` — иначе sync затрёт изменения.
 
-**Мир танков (Lesta):** `installer_mirtanks.iss` ставит **`com.modxvm.xvm_*.mtmod`** из **`installer\mir_tanki_mods\xvm\lesta\mods\payload\`** и **`res_mods`** из **`installer\mir_tanki_mods\xvm\lesta\res_mods\`**, плюс **`EXPROMT_MAX\`** после sync. На диске игры моды попадают в **`mods\<версия>`** через `{code:GetModsDir}` (читается `version.xml` / самая свежая `mods\*`). В `.mtmod` — **билд XVM под Lesta** под патч клиента. Конфиги ProTanki для винтика/светофора — те же файлы, что у WG: **`installer\Wintik\mods\configs\protanki\`**, **`installer\Светофор\mods\configs\protanki\`** → `{app}\mods\configs\protanki\`.
+**Мир танков (Lesta):** те же компоненты из **`Винтик\Lesta\`**, **`Светофор\Lesta\`**, **`Отметки на ствол\Lesta\`**, **`Светлячок\Lesta\`**, XVM из **`xvm\lesta\`**, плюс **`EXPROMT_MAX\`** после sync. OpenWG/gameface не дублируются из RVF-папок (только XVM).
 
 Уши и точка засвета — по-прежнему **`.cursor\rules\expromt-baseline.mdc`**.
 

@@ -1,0 +1,20 @@
+{
+    "actionKeySet": [57],
+    "enable": true,
+    "items": [
+        ["stun", null],
+        ["engine", "destroyed"],
+        ["chassis", "destroyed"],
+        ["turretRotator", "destroyed"],
+        ["engine", "critical"],
+        ["turretRotator", "critical"],
+        ["ammoBay", "critical"],
+        ["gun", "destroyed"],
+        ["gun", "critical"],
+        ["loader", null],
+        ["gunner", null],
+        ["driver", null],
+        ["commander", null]
+    ],
+    "repeirOnRoundFinished": true
+}
