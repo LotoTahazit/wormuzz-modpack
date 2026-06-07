@@ -404,6 +404,124 @@ def _hook_carousel_classes():
         _log('carousel data-provider not found (will fallback to inventory)')
 
 
+def wormuzz_random_pick():
+    """Публичный API для UI (кнопка / ПКМ). F10 по-прежнему мгновенный."""
+    _switch_random()
+
+
+def wormuzz_random_pick_animated(on_step=None, on_done=None):
+    """Горизонтальная «рулетка»: карусель прокручивается, затем финальный танк."""
+    global _last_f10_switch
+    if not _hangar_ok():
+        return
+    try:
+        import time
+        now = time.time()
+        if now - _last_f10_switch < 0.35:
+            return
+        _last_f10_switch = now
+    except Exception:
+        pass
+    pool, pick = _random_pool_and_pick()
+    if not pool or pick is None:
+        return
+    steps = min(32, max(20, len(pool) // 2 + 14))
+    seq = [random.choice(pool) for _ in xrange(steps - 1)] + [pick]
+
+    def _veh_label(inv_id):
+        try:
+            from helpers import dependency
+            from skeletons.gui.shared import IItemsCache
+            v = dependency.instance(IItemsCache).items.getVehicle(inv_id)
+            if v is not None:
+                return getattr(v, 'userName', None) or unicode(inv_id)
+        except Exception:
+            pass
+        return unicode(inv_id)
+
+    def _select(inv_id):
+        try:
+            from CurrentVehicle import g_currentVehicle
+            try:
+                g_currentVehicle.selectVehicle(inv_id)
+            except TypeError:
+                g_currentVehicle.selectVehicle(inv_id, True)
+        except Exception as e:
+            _log('selectVehicle err: %s' % e)
+
+    _FINAL_MARK = u'@@FINAL@@'
+    _FINAL_PAUSE = 2.5
+
+    def _finish_last(inv_id):
+        _select(inv_id)
+        _log('roulette stop invID=%s' % inv_id)
+        if callable(on_done):
+            try:
+                on_done(_veh_label(inv_id))
+            except Exception:
+                pass
+
+    def _run(i):
+        if i >= len(seq):
+            return
+        inv = seq[i]
+        is_last = (i + 1 >= len(seq))
+        lbl = _veh_label(inv)
+        if is_last:
+            lbl = _FINAL_MARK + lbl
+        if callable(on_step):
+            try:
+                on_step(lbl)
+            except Exception:
+                pass
+        if is_last:
+            BigWorld.callback(_FINAL_PAUSE, lambda iid=inv: _finish_last(iid))
+            return
+        delay = 0.045 + (i * 0.004)
+        if i + 2 >= len(seq):
+            delay = max(delay, 0.12)
+        if i + 1 >= len(seq):
+            delay = max(delay, 0.22)
+        BigWorld.callback(0.0 if i == 0 else delay, lambda idx=i: _run(idx + 1))
+
+    _run(0)
+
+
+def _random_pool_and_pick():
+    try:
+        from CurrentVehicle import g_currentVehicle
+    except Exception as e:
+        _log('CurrentVehicle err: %s' % e)
+        return None, None
+    cur = None
+    try:
+        if g_currentVehicle.isPresent():
+            cur = int(g_currentVehicle.invID)
+    except Exception:
+        pass
+    _refresh_carousel_ids_from_ui()
+    cf_ids = _ids_via_game_carousel_filter()
+    dp_ids = list(_carousel_ids) if _carousel_ids else []
+    ids = None
+    if cf_ids is not None and dp_ids:
+        inter = list(set(cf_ids) & set(dp_ids))
+        ids = inter if inter else list(cf_ids)
+    elif cf_ids is not None:
+        ids = list(cf_ids)
+        if not ids:
+            _log('CarouselFilter: empty pool (filters?)')
+            return None, None
+    elif dp_ids:
+        ids = dp_ids
+    else:
+        ids = _iter_inventory_ids()
+    if not ids:
+        _log('nothing to choose from')
+        return None, None
+    pool = [i for i in ids if i != cur] or list(ids)
+    return pool, random.choice(pool)
+
+
 # ─── Выбор случайного танка ──────────────────────────────────────────────────
 def _switch_random():
     global _last_f10_switch
@@ -417,60 +535,16 @@ def _switch_random():
         _last_f10_switch = now
     except Exception:
         pass
+    pool, pick = _random_pool_and_pick()
+    if pick is None:
+        return
     try:
         from CurrentVehicle import g_currentVehicle
-    except Exception as e:
-        _log('CurrentVehicle err: %s' % e)
-        return
-
-    cur = None
-    try:
-        if g_currentVehicle.isPresent():
-            cur = int(g_currentVehicle.invID)
-    except Exception:
-        pass
-
-    _refresh_carousel_ids_from_ui()
-
-    cf_ids = _ids_via_game_carousel_filter()
-    dp_ids = list(_carousel_ids) if _carousel_ids else []
-    ids = None
-
-    if cf_ids is not None and dp_ids:
-        inter = list(set(cf_ids) & set(dp_ids))
-        if inter:
-            ids = inter
-            _log('pool CF∩DP %d (CF=%d DP=%d)' % (len(ids), len(cf_ids), len(dp_ids)))
-        else:
-            ids = list(cf_ids)
-            _log('pool CF only %d (no DP overlap)' % len(ids))
-    elif cf_ids is not None:
-        ids = list(cf_ids)
-        if not ids:
-            _log('CarouselFilter: empty pool (filters?)')
-            return
-        _log('pool CF %d' % len(ids))
-    elif dp_ids:
-        ids = dp_ids
-        _log('pool DP %d' % len(ids))
-    else:
-        ids = _iter_inventory_ids()
-        _log('pool inventory %d' % len(ids))
-
-    if not ids:
-        _log('nothing to choose from')
-        return
-
-    pool = [i for i in ids if i != cur]
-    if not pool:
-        pool = ids
-
-    pick = random.choice(pool)
-    try:
         g_currentVehicle.selectVehicle(pick)
         _log('selected invID=%s' % pick)
     except TypeError:
         try:
+            from CurrentVehicle import g_currentVehicle
             g_currentVehicle.selectVehicle(pick, True)
             _log('selected invID=%s (2-arg)' % pick)
         except Exception as e2:

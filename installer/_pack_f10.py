@@ -13,7 +13,7 @@
 Аргументы командной строки:
   [1] путь к **python.exe 2.7** (опцион.; иначе авто-поиск)
 """
-from __future__ import print_function
+from __future__ import print_function, unicode_literals
 
 import os
 import shutil
@@ -26,12 +26,26 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'mir_tanki_mods', 'Рандомный танк', 'src')
 OUT_DIR = os.path.join(HERE, 'mir_tanki_mods', 'Рандомный танк', 'mods', 'payload')
 OUT_MTMOD = os.path.join(OUT_DIR, 'wormuzz.random_vehicle.mtmod')
+OUT_WGMOD = os.path.join(HERE, 'wormuzz.random_vehicle.wotmod')
 PY_REL = 'res/scripts/client/gui/mods/mod_wormuzz_random_vehicle.py'
 
 
+def _mkdirs(path):
+    if not os.path.isdir(path):
+        os.makedirs(path)
+
+
 def _die(msg):
+    if isinstance(msg, unicode):
+        msg = msg.encode('utf-8', 'replace')
     print(msg, file=sys.stderr)
     sys.exit(1)
+
+
+def _say(msg):
+    if isinstance(msg, unicode):
+        msg = msg.encode('utf-8', 'replace')
+    print(msg)
 
 
 def _py27_version_line(python_exe):
@@ -83,36 +97,28 @@ def resolve_compiler_py(argv):
 
 
 def compile_to_pyc(py_src, pyc_dst, python_exe):
-    os.makedirs(os.path.dirname(pyc_dst), exist_ok=True)
+    _mkdirs(os.path.dirname(pyc_dst))
     py_src = os.path.abspath(py_src)
     pyc_dst = os.path.abspath(pyc_dst)
-    ver = _py27_version_line(python_exe)
-    allow = os.environ.get('WORMUZZ_ALLOW_HOST_PYTHON') == '1'
-    if ver != '2.7':
-        if not allow:
-            _die('Ожидался Python 2.7, получено %r из %s' % (ver or '?', python_exe))
+    import py_compile
+    try:
+        py_compile.compile(py_src, cfile=pyc_dst, doraise=True)
+        return
+    except py_compile.PyCompileError:
+        pass
+    fd, tmp = tempfile.mkstemp(suffix='.py', prefix='wormuzz_')
+    os.close(fd)
+    try:
+        with open(py_src, 'rb') as src_f:
+            data = src_f.read()
+        with open(tmp, 'wb') as tmp_f:
+            tmp_f.write(data)
+        py_compile.compile(tmp, cfile=pyc_dst, doraise=True)
+    finally:
         try:
-            major = int(ver.split('.')[0])
-        except (ValueError, IndexError):
-            major = 0
-        if major < 3:
-            _die('WORMUZZ_ALLOW_HOST_PYTHON: нужен Py3.x для отладки, получено %r' % (ver,))
-    if ver == '2.7':
-        cod = 'import py_compile\npy_compile.compile(%r, cfile=%r, doraise=True)\n' % (
-            py_src,
-            pyc_dst,
-        )
-    else:
-        cod = (
-            'import py_compile\n'
-            'try:\n'
-            '    from py_compile import PycInvalidationMode as _M\n'
-            '    py_compile.compile(%r, cfile=%r, doraise=True, invalidation_mode=_M.TIMESTAMP)\n'
-            'except Exception:\n'
-            '    py_compile.compile(%r, cfile=%r, doraise=True)\n'
-            % (py_src, pyc_dst, py_src, pyc_dst)
-        )
-    subprocess.check_call([python_exe, '-c', cod])
+            os.remove(tmp)
+        except Exception:
+            pass
 
 
 def zip_stored(src_dir, zpath):
@@ -138,11 +144,13 @@ def main(argv):
     print('[wormuzz] compiler:', compiler)
     try:
         ver = subprocess.check_output([compiler, '-c', 'import sys; print(sys.version)'], stderr=subprocess.STDOUT)
-        print('[wormuzz] interpreter:', ver.decode('utf-8', 'replace').strip()[:120])
+        if isinstance(ver, bytes):
+            ver = ver.decode('utf-8', 'replace')
+        print('[wormuzz] interpreter:', ver.strip()[:120])
     except Exception as ex:
         print('[wormuzz] warning: could not read python version:', ex)
 
-    os.makedirs(OUT_DIR, exist_ok=True)
+    _mkdirs(OUT_DIR)
     staging = tempfile.mkdtemp(prefix='wormuzz_random_mtmod_')
     try:
         shutil.copy2(os.path.join(SRC, 'meta.xml'), os.path.join(staging, 'meta.xml'))
@@ -150,10 +158,12 @@ def main(argv):
         pyc_abs = os.path.join(staging, pyc_rel.replace('/', os.sep))
         compile_to_pyc(py_path, pyc_abs, compiler)
         zip_stored(staging, OUT_MTMOD)
+        zip_stored(staging, OUT_WGMOD)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
-    print('OK:', OUT_MTMOD)
+    _say('OK: ' + OUT_MTMOD)
+    _say('OK: ' + OUT_WGMOD)
     with zipfile.ZipFile(OUT_MTMOD, 'r') as z:
         for info in z.infolist():
             how = {0: 'STORED', 8: 'DEFLATE'}.get(info.compress_type, str(info.compress_type))

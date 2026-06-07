@@ -20,7 +20,8 @@ def main():
         if not vers:
             continue
         payload = os.path.join(dirpath, 'payload')
-        os.makedirs(payload, exist_ok=True)
+        if not os.path.isdir(payload):
+            os.makedirs(payload)
         for v in vers:
             src = os.path.join(dirpath, v)
             for name in os.listdir(src):

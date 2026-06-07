@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="btn.css" />
+</head>
+<body>
+  <button id="wormuzzRandomBtn" type="button" title="Случайный танк (F10)"></button>
+  <script>
+    engine.whenReady.then(function () {
+      try {
+        viewEnv.resizeViewPx(1920, 1080);
+        viewEnv.setHitAreaPaddingsRem(0, 0, 0, 0, 15);
+      } catch (e) {}
+      var btn = document.getElementById('wormuzzRandomBtn');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        try { window.model.pick({}); } catch (e) {}
+      });
+    });
+  </script>
+</body>
+</html>

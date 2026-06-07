@@ -1,0 +1,12 @@
+[
+  {
+    "itemID": "wormuzz_random/btn",
+    "type": "Layout",
+    "path": "coui://gui/gameface/mods/wormuzz_random/btn.html",
+    "parameters": {
+      "extension": "",
+      "entrance": "wormuzz_random_btn",
+      "impl": "gameface"
+    }
+  }
+]

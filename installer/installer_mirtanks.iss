@@ -6,7 +6,7 @@
 ; Остальное: mir_tanki_mods\ (F10, отметки, светлячок, xp-filter, тащометр).
 ; Сборка: build_installer_mirtanks.cmd
 
-#define ModPackVersion "2.1.5"
+#define ModPackVersion "2.1.6"
 #define LestaClientVersion "1.42.0.0"
 #define ModpackDownloadPage "https://wormuzz-modpack.org/"
 #define RemoteModpackSemverURL "https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest"
@@ -36,9 +36,9 @@ WizardSmallImageFile=branding\wizard_small.png
 SetupIconFile=branding\modpack.ico
 ShowLanguageDialog=no
 
-VersionInfoVersion=2.1.5.0
+VersionInfoVersion=2.1.6.0
 VersionInfoProductName=wormuZZ's ModPack (Мир танков)
-VersionInfoProductVersion=2.1.5.0
+VersionInfoProductVersion=2.1.6.0
 UninstallDisplayName=wormuZZ's ModPack (Мир танков) {#ModPackVersion}
 UninstallDisplayIcon={app}\Tanki.exe
 UninstallFilesDir={app}\modpack_uninstall
@@ -51,7 +51,7 @@ Name: "custom"; Description: "Компоненты"; Flags: iscustom
 
 [Components]
 Name: "rvf"; Description: "▶ Игровые моды (.mtmod, Lesta)"; Types: custom
-Name: "rvf\core"; Description: "  • F10 — рандомный танк (wormuZZ, Lesta-edition)"; Types: custom
+Name: "rvf\core"; Description: "  • F10 + кнопка «Случайный танк» (wormuZZ, Lesta)"; Types: custom
 Name: "rvf\wintik"; Description: "  • Винтик / Wintik (ProTanki / Yusha)"; Types: custom
 Name: "rvf\traffic"; Description: "  • Опасный светофор (ProTanki / Yusha)"; Types: custom
 Name: "rvf\gunmarks"; Description: "  • Отметки на орудие (ProTanki / Yusha)"; Types: custom
@@ -64,12 +64,14 @@ Name: "xvm\tachometer"; Description: "  • Тащометр (макрос wormu
 [Files]
 ; ── F10 рандомайзер (wormuZZ, Lesta MT) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\Рандомный танк\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
+Source: "mir_tanki_mods\Рандомный танк ui\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
 ; ── XVM Lesta 13.1.0.0026: xvm\lesta\mods\{#LestaClientVersion}\ → mods\<версия клиента> ──
 Source: "xvm\lesta\mods\{#LestaClientVersion}\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\net.openwg.gameface_*.mtmod"
 ; ── XVM res_mods: default, py_macro, shared_resources ──
 Source: "xvm\lesta\res_mods\*"; DestDir: "{app}\res_mods"; Excludes: "xvm.xc.sample;__pycache__;*.pyc;{#LestaClientVersion}"; Components: xvm; Flags: recursesubdirs ignoreversion
 Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion skipifsourcedoesntexist
+Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: "xvm\expromt"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "Прицел Леста\reticle_preset_lesta.xml"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
@@ -90,6 +92,7 @@ Source: "Отметки на ствол\Lesta\mods\configs\protanki\gunMarksCalc
 Source: "Отметки на ствол\Lesta\mods\{#LestaClientVersion}\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.enemyannouncer_*"
 ; ── EXPROMT_MAX — тот же эталон, что и у WG (installer\EXPROMT_MAX после sync_expromt) ──
 Source: "EXPROMT_MAX\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: "xvm\expromt"; Flags: recursesubdirs ignoreversion
+Source: "mir_tanki_mods\lesta_expromt\carousel.xc"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: "xvm\expromt"; Flags: ignoreversion
 Source: "boot_xvm.xc"; DestDir: "{app}\res_mods\configs\xvm"; DestName: "xvm.xc"; Components: "xvm\expromt"; Flags: ignoreversion
 ; ── Тащометр ──
 Source: "mir_tanki_mods\Тащометр\wormuzz_tach.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: "xvm\tachometer"; Flags: ignoreversion
@@ -116,6 +119,7 @@ Type: files; Name: "{code:GetModsDirForUninstall}\svetofor*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.gunmarkscalc_*.mtmod"
 Type: files; Name: "{app}\mods\configs\protanki\gunMarksCalculator.json"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle*.mtmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle.ui*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.xp_convert_filter.mtmod"
 Type: files; Name: "{app}\mods\configs\protanki\smartRepair.json"
 Type: files; Name: "{app}\mods\configs\protanki\enemyAnnouncer.json"
@@ -139,7 +143,7 @@ begin
   Txt := '';
   case Idx of
     0: Txt := 'Группа клиентских модов (.mtmod) в mods\<актуальная_версия>\.';
-    1: Txt := 'F10 — переключение на случайный танк из ангара (wormuZZ, переписан под Lesta-MT, Py3).';
+    1: Txt := 'F10 + кнопка «Случайный танк» над каруселью (XVM, нужен xvm\expromt) + иконка в фильтрах карусели. Логика — wormuzz.random_vehicle (.mtmod).';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.0.03 + smartRepair.json — пробел (57), пресет модпака, «экономить на ремонте». OpenWG только из XVM.';
     3: Txt := 'Светофор (ProTanki / Yusha): enemyannouncer 3.4.08 + enemyAnnouncer.json из Светофор\Lesta\mods\{#LestaClientVersion}\.';
     4: Txt := 'Отметки на орудие (ProTanki / Yusha): gunmarkscalc 8.0.03 для Lesta 1.42 — прогресс к 1/2/3 отметкам в ангаре и в бою.';
@@ -189,42 +193,272 @@ begin
   WizardForm.ComponentsList.OnClickCheck := @UpdateComponentDescription;
 end;
 
-function WotClientRunning: Boolean;
+function NormalizeFsPath(const P: String): String;
+begin
+  Result := Lowercase(AddBackslash(RemoveQuotes(ExpandFileName(P))));
+end;
+
+function PathUnderRoot(const ExePath, Root: String): Boolean;
+var
+  E, R: String;
+begin
+  Result := False;
+  if (ExePath = '') or (Root = '') then
+    Exit;
+  E := NormalizeFsPath(ExtractFilePath(ExePath));
+  R := NormalizeFsPath(Root);
+  Result := (Length(E) >= Length(R)) and (CompareText(Copy(E, 1, Length(R)), R) = 0);
+end;
+
+function InstallRootDir: String;
+begin
+  if WizardDirValue <> '' then
+    Result := WizardDirValue
+  else
+    Result := ExpandConstant('{app}');
+end;
+
+function WmiAnyProcessUnderRoot(const ProcName, Root: String): Boolean; forward;
+function WmiKillProcessesUnderRoot(const ProcName, Root: String): Boolean; forward;
+
+function ProcessBaseName(const ProcName: String): String;
+begin
+  Result := ChangeFileExt(ProcName, '');
+end;
+
+function PsEscapeSingleQuotes(const S: String): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 1 to Length(S) do
+  begin
+    if S[I] = '''' then
+      Result := Result + ''''''
+    else
+      Result := Result + S[I];
+  end;
+end;
+
+function PsGetProcessPaths(const ProcName: String; var Paths: TArrayOfString): Boolean;
+var
+  TmpFile, Args: String;
+  Code: Integer;
+begin
+  Result := False;
+  SetArrayLength(Paths, 0);
+  TmpFile := ExpandConstant('{tmp}\wormuzz_pspaths.txt');
+  DeleteFile(TmpFile);
+  Args := '-NoProfile -ExecutionPolicy Bypass -Command "Get-Process -Name ' +
+    ProcessBaseName(ProcName) +
+    ' -ErrorAction SilentlyContinue | ForEach-Object { $_.Path } | Out-File -LiteralPath ''' +
+    PsEscapeSingleQuotes(TmpFile) + ''' -Encoding ascii"';
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    Args, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Exit;
+  if LoadStringsFromFile(TmpFile, Paths) then
+    Result := True;
+end;
+
+function WmiAnyProcessNamed(const ProcName: String): Boolean;
 var
   Locator, Svc, List: Variant;
-  Tmp: String;
-  T: AnsiString;
+begin
+  Result := False;
+  try
+    Locator := CreateOleObject('WBEMScripting.SWBEMLocator');
+    Svc := Locator.ConnectServer('', 'root\CIMV2');
+    List := Svc.ExecQuery(
+      'SELECT ProcessId FROM Win32_Process WHERE Name=''' + ProcName + '''');
+    Result := Integer(List.Count) > 0;
+  except
+  end;
+end;
+
+function WmiAnyProcessOutsideRoot(const ProcName, Root: String): Boolean;
+var
+  Locator, Svc, List, Enum, Item: Variant;
+  ExePath: String;
+begin
+  Result := False;
+  try
+    Locator := CreateOleObject('WBEMScripting.SWBEMLocator');
+    Svc := Locator.ConnectServer('', 'root\CIMV2');
+    List := Svc.ExecQuery(
+      'SELECT ExecutablePath FROM Win32_Process WHERE Name=''' + ProcName + '''');
+    Enum := List._NewEnum;
+    while not Enum.AtEnd do
+    begin
+      Item := Enum.Item;
+      ExePath := Item.ExecutablePath;
+      if (ExePath <> '') and not PathUnderRoot(ExePath, Root) then
+      begin
+        Result := True;
+        Exit;
+      end;
+      Enum.MoveNext;
+    end;
+  except
+  end;
+end;
+
+function PsAnyProcessUnderRoot(const ProcName, Root: String): Boolean;
+var
+  Paths: TArrayOfString;
+  I: Integer;
+  Line: String;
+begin
+  Result := False;
+  if not PsGetProcessPaths(ProcName, Paths) then
+    Exit;
+  for I := 0 to GetArrayLength(Paths) - 1 do
+  begin
+    Line := Trim(Paths[I]);
+    if (Line <> '') and PathUnderRoot(Line, Root) then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;
+
+function PsAnyProcessOutsideRoot(const ProcName, Root: String): Boolean;
+var
+  Paths: TArrayOfString;
+  I: Integer;
+  Line: String;
+begin
+  Result := False;
+  if not PsGetProcessPaths(ProcName, Paths) then
+    Exit;
+  for I := 0 to GetArrayLength(Paths) - 1 do
+  begin
+    Line := Trim(Paths[I]);
+    if (Line <> '') and not PathUnderRoot(Line, Root) then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;
+
+function AnyProcessUnderRoot(const ProcName, Root: String): Boolean;
+begin
+  Result :=
+    WmiAnyProcessUnderRoot(ProcName, Root) or
+    PsAnyProcessUnderRoot(ProcName, Root);
+end;
+
+function TargetClientProcessRunning(const ProcName, Root: String): Boolean;
+begin
+  if AnyProcessUnderRoot(ProcName, Root) then
+  begin
+    Result := True;
+    Exit;
+  end;
+  Result :=
+    WmiAnyProcessNamed(ProcName) and
+    not WmiAnyProcessOutsideRoot(ProcName, Root) and
+    not PsAnyProcessOutsideRoot(ProcName, Root);
+end;
+
+function PsKillProcessesUnderRoot(const ProcName, Root: String): Boolean;
+var
+  Args, RootNorm: String;
+  Code: Integer;
+begin
+  Result := False;
+  RootNorm := PsEscapeSingleQuotes(NormalizeFsPath(Root));
+  Args := '-NoProfile -ExecutionPolicy Bypass -Command "$r=''' + RootNorm +
+    '''; Get-Process -Name ' + ProcessBaseName(ProcName) +
+    ' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ($_.Path.ToLower() + ''\'' -like ($r + ''*'')) } | Stop-Process -Force -ErrorAction SilentlyContinue"';
+  if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    Args, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Result := True;
+end;
+
+function KillProcessesUnderRoot(const ProcName, Root: String): Boolean;
+begin
+  Result :=
+    WmiKillProcessesUnderRoot(ProcName, Root) or
+    PsKillProcessesUnderRoot(ProcName, Root);
+end;
+
+function WmiAnyProcessUnderRoot(const ProcName, Root: String): Boolean;
+var
+  Locator, Svc, List, Enum, Item: Variant;
+  ExePath: String;
+begin
+  Result := False;
+  try
+    Locator := CreateOleObject('WBEMScripting.SWBEMLocator');
+    Svc := Locator.ConnectServer('', 'root\CIMV2');
+    List := Svc.ExecQuery(
+      'SELECT ExecutablePath FROM Win32_Process WHERE Name=''' + ProcName + '''');
+    if Integer(List.Count) = 0 then
+      Exit;
+    Enum := List._NewEnum;
+    while not Enum.AtEnd do
+    begin
+      Item := Enum.Item;
+      ExePath := Item.ExecutablePath;
+      if PathUnderRoot(ExePath, Root) then
+      begin
+        Result := True;
+        Exit;
+      end;
+      Enum.MoveNext;
+    end;
+  except
+  end;
+end;
+
+function WmiKillProcessesUnderRoot(const ProcName, Root: String): Boolean;
+var
+  Locator, Svc, List, Enum, Item: Variant;
+  ExePath: String;
   C: Longint;
 begin
   Result := False;
   try
     Locator := CreateOleObject('WBEMScripting.SWBEMLocator');
     Svc := Locator.ConnectServer('', 'root\CIMV2');
-    List := Svc.ExecQuery('SELECT Name FROM Win32_Process WHERE Name=''WorldOfTanks.exe''');
-    Result := (Integer(List.Count) > 0);
-    if not Result then
+    List := Svc.ExecQuery(
+      'SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name=''' + ProcName + '''');
+    Enum := List._NewEnum;
+    while not Enum.AtEnd do
     begin
-      List := Svc.ExecQuery('SELECT Name FROM Win32_Process WHERE Name=''Tanki.exe''');
-      Result := (Integer(List.Count) > 0);
+      Item := Enum.Item;
+      ExePath := Item.ExecutablePath;
+      if PathUnderRoot(ExePath, Root) then
+      begin
+        Exec(ExpandConstant('{sys}\taskkill.exe'),
+          '/F /PID ' + IntToStr(Integer(Item.ProcessId)) + ' /T',
+          '', SW_HIDE, ewWaitUntilTerminated, C);
+        Result := True;
+      end;
+      Enum.MoveNext;
     end;
   except
   end;
-  if Result then
-    Exit;
-  Tmp := ExpandConstant('{tmp}\wot_tl.txt');
-  if Exec(ExpandConstant('{sys}\cmd.exe'),
-    '/c tasklist /FI "IMAGENAME eq WorldOfTanks.exe" /FI "IMAGENAME eq Tanki.exe" /FO LIST > "' + Tmp + '"',
-    '', SW_HIDE, ewWaitUntilTerminated, C) and (C = 0) then
-  begin
-    if LoadStringFromFile(Tmp, T) then
-      Result := (Pos('WorldOfTanks.exe', String(T)) > 0) or (Pos('Tanki.exe', String(T)) > 0);
-  end;
+end;
+
+function WotClientRunning: Boolean;
+var
+  Root: String;
+begin
+  Root := InstallRootDir;
+  Result :=
+    TargetClientProcessRunning('WorldOfTanks.exe', Root) or
+    TargetClientProcessRunning('Tanki.exe', Root);
 end;
 
 function TryCloseWotClient: Boolean;
 var
-  C, N: Longint;
+  N: Longint;
+  Root: String;
 begin
+  Root := InstallRootDir;
   for N := 1 to 4 do
   begin
     if not WotClientRunning then
@@ -232,8 +466,8 @@ begin
       Result := True;
       Exit;
     end;
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM WorldOfTanks.exe /T', '', SW_HIDE, ewWaitUntilTerminated, C);
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Tanki.exe /T', '', SW_HIDE, ewWaitUntilTerminated, C);
+    KillProcessesUnderRoot('WorldOfTanks.exe', Root);
+    KillProcessesUnderRoot('Tanki.exe', Root);
     Sleep(800);
   end;
   Result := not WotClientRunning;
@@ -715,6 +949,7 @@ begin
   DeleteMaskInRel(ModsRel, 'tv.lebwa.gunmarks_*.mtmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.gunmarkscalc_*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.random_vehicle*.mtmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.random_vehicle.ui*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.xp_convert_filter*.mtmod');
 end;
 

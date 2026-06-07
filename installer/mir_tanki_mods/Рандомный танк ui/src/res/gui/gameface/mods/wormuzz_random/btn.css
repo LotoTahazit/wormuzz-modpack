@@ -1,0 +1,25 @@
+html {
+  font-size: 2px;
+}
+body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+#wormuzzRandomBtn {
+  position: fixed;
+  right: 10rem;
+  bottom: 168rem;
+  width: 24rem;
+  height: 24rem;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  pointer-events: auto;
+  background: transparent url("coui://gui/gameface/mods/wormuzz_random/btn.png") center / contain no-repeat;
+}
+#wormuzzRandomBtn:active {
+  transform: scale(0.92);
+}

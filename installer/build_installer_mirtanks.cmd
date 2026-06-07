@@ -5,10 +5,11 @@ if not defined WORMUZZ_MT_PY27 if exist "C:\Python27\python.exe" set "WORMUZZ_MT
 if not defined WORMUZZ_MT_PY27 if exist "%HERE%.cache\py27\tools\python.exe" set "WORMUZZ_MT_PY27=%HERE%.cache\py27\tools\python.exe"
 if not defined WORMUZZ_MT_PY27 call "%HERE%fetch_python27.cmd" || exit /b 1
 if not defined WORMUZZ_MT_PY27 if exist "%HERE%.cache\py27\tools\python.exe" set "WORMUZZ_MT_PY27=%HERE%.cache\py27\tools\python.exe"
-python "%HERE%_pack_f10.py" || exit /b 1
-python "%HERE%_pack_xp_filter_mt.py" || exit /b 1
+"%WORMUZZ_MT_PY27%" "%HERE%_pack_f10.py" || exit /b 1
+"%WORMUZZ_MT_PY27%" "%HERE%_pack_random_ui.py" || exit /b 1
+"%WORMUZZ_MT_PY27%" "%HERE%_pack_xp_filter_mt.py" || exit /b 1
 call "%HERE%sync_expromt.cmd" || exit /b 1
-python "%HERE%_migrate_mir_mods_payload.py" || exit /b 1
+"%WORMUZZ_MT_PY27%" "%HERE%_migrate_mir_mods_payload.py" || exit /b 1
 set "ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=C:\Program Files\Inno Setup 6\ISCC.exe"
