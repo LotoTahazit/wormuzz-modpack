@@ -30,7 +30,7 @@
     "enableCrewAutoReturn": true,
     // true - Enable widgets
     // true - Включить виджеты
-    "widgetsEnabled": false,
+    "widgetsEnabled": true,
     // Ping servers
     // Пинг серверов
     "pingServers": {
@@ -119,6 +119,9 @@
       // Угол поворота в градусах [0..360].
       "rotation": 0
     },
+    // Floating widgets (random tank button above carousel)
+    // Плавающие виджеты (кнопка случайного танка над каруселью)
+    "widgets": ${"widgets.xc":"widgets.lobby"},
     // Parameters for tank carousel
     // Параметры карусели танков
     "carousel": ${"carousel.xc":"carousel"},

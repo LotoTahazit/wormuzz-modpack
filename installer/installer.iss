@@ -7,12 +7,13 @@
 ;    под списком — TLabel с подробным описанием выделенного мода (обновляется по клику).
 
 #define ConfigSource "EXPROMT_MAX"
-#define WotModFile "mod_random_vehicle_filtered.wotmod"
+#define WotModFile "wormuzz.random_vehicle.wotmod"
+#define RandomUiMod "wormuzz.random_vehicle.ui.wotmod"
 #define XpConvertFilterMod "wormuzz.xp_convert_filter.wotmod"
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.1.5"
+#define ModPackVersion "2.1.6"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве (везде mods\payload\).
 #define WotClientVersion "2.3.0.0"
 
@@ -67,7 +68,7 @@ Name: "custom"; Description: "Компоненты"; Flags: iscustom
 
 [Components]
 Name: "rvf"; Description: "▶ Игровые моды"; Types: custom
-Name: "rvf\core"; Description: "  • F10 — рандомный танк (wormuZZ)"; Types: custom
+Name: "rvf\core"; Description: "  • F10 + кнопка «Случайный танк» в ангаре (wormuZZ)"; Types: custom
 Name: "rvf\wintik"; Description: "  • Винтик / Wintik (ProTanki / Yusha)"; Types: custom
 Name: "rvf\traffic"; Description: "  • Опасный светофор (ProTanki / Yusha)"; Types: custom
 Name: "rvf\gunmarks"; Description: "  • Отметки на ствол (ProTanki / Yusha)"; Types: custom
@@ -78,6 +79,7 @@ Name: "xvm\tachometer"; Description: "  • Тащометр (wormuZZ)"; Types: 
 
 [Files]
 Source: "{#WotModFile}"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: ignoreversion
+Source: "{#RandomUiMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: ignoreversion
 Source: "{#XpConvertFilterMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion
 ; EXPROMT_MAX целиком (вкл. hitLog/damageLog) — иначе @xvm.xc не собирается и XVM падает в default
 Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: recursesubdirs ignoreversion
@@ -85,6 +87,7 @@ Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; 
 Source: "xvm\wg\res_mods\*"; DestDir: "{app}\res_mods"; Components: xvm; Flags: recursesubdirs ignoreversion; Excludes: "wormuzz_tach.py;__pycache__;*.pyc;{#WotClientVersion}"
 Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
 Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
+Source: "xvm\wg\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
 Source: "Прицел\reticle_preset_wg.xml"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
@@ -114,6 +117,8 @@ Name: "{userprograms}\wormuZZ ModPack\Проверка обновления мо
 
 [UninstallDelete]
 Type: files; Name: "{code:GetModsDirForUninstall}\mod_random_vehicle_filtered.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle.ui.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.xp_convert_filter.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.lebwa.gunmarks_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.gunmarkscalc_*.wotmod"
@@ -153,13 +158,13 @@ begin
   Txt := '';
   case Idx of
     0: Txt := 'Группа клиентских модов в mods\<версия>\: исполняемая логика игры, не задевает интерфейс XVM.';
-    1: Txt := 'F10 — выбор случайного танка из ангара с учётом всех фильтров (нация/уровень/тип/премиум и т.д.). Автор — wormuZZ.';
+    1: Txt := 'F10, ПКМ «Случайный танк», фильтр карусели (.wotmod). Кнопка F10 на экране — только вместе с компонентом «XVM» ниже.';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.0.04 + smartRepair.json — пробел (57), приоритет как в пресете модпака, «экономить на ремонте» включено. OpenWG не дублируется.';
     3: Txt := 'Светофор (ProTanki / Yusha): enemyannouncer 3.4.08 + enemyAnnouncer.json + API. OpenWG не дублируется.';
     4: Txt := 'Отметки на ствол (ProTanki / Yusha): gunmarkscalc 8.0.04 для WG 2.3 — прогресс к 1/2/3 отметкам в ангаре и в бою.';
     5: Txt := 'Светлячок: засвет и дамаг по засвету. WGMods.';
     6: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне обмена боевого опыта на свободный остаются только премиум, наградная, коллекционная и ивентовая техника — без элиты из ветки исследований.';
-    7: Txt := 'Сборка EXPROMT_MAX (линейка модпака 2.0.x), адаптация wormuZZ: уши WN8, миникарта, лог урона и т.д. Тащометр — подпункт ниже.';
+    7: Txt := 'XVM + EXPROMT_MAX: уши, миникарта, логи; сюда же входит кнопка «F10 / Случайный танк» над каруселью (py_macro + виджет). Тащометр — подпункт ниже.';
     8: Txt := 'Тащометр: «шкаляр» боя (урон, фраги, захват, ассисты, танкование).';
   end;
   CompDescLabel.Caption := Txt;
@@ -202,37 +207,267 @@ begin
   WizardForm.ComponentsList.OnClickCheck := @UpdateComponentDescription;
 end;
 
-function WotClientRunning: Boolean;
+function NormalizeFsPath(const P: String): String;
+begin
+  Result := Lowercase(AddBackslash(RemoveQuotes(ExpandFileName(P))));
+end;
+
+function PathUnderRoot(const ExePath, Root: String): Boolean;
+var
+  E, R: String;
+begin
+  Result := False;
+  if (ExePath = '') or (Root = '') then
+    Exit;
+  E := NormalizeFsPath(ExtractFilePath(ExePath));
+  R := NormalizeFsPath(Root);
+  Result := (Length(E) >= Length(R)) and (CompareText(Copy(E, 1, Length(R)), R) = 0);
+end;
+
+function InstallRootDir: String;
+begin
+  if WizardDirValue <> '' then
+    Result := WizardDirValue
+  else
+    Result := ExpandConstant('{app}');
+end;
+
+function WmiAnyProcessUnderRoot(const ProcName, Root: String): Boolean; forward;
+function WmiKillProcessesUnderRoot(const ProcName, Root: String): Boolean; forward;
+
+function ProcessBaseName(const ProcName: String): String;
+begin
+  Result := ChangeFileExt(ProcName, '');
+end;
+
+function PsEscapeSingleQuotes(const S: String): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 1 to Length(S) do
+  begin
+    if S[I] = '''' then
+      Result := Result + ''''''
+    else
+      Result := Result + S[I];
+  end;
+end;
+
+function PsGetProcessPaths(const ProcName: String; var Paths: TArrayOfString): Boolean;
+var
+  TmpFile, Args: String;
+  Code: Integer;
+begin
+  Result := False;
+  SetArrayLength(Paths, 0);
+  TmpFile := ExpandConstant('{tmp}\wormuzz_pspaths.txt');
+  DeleteFile(TmpFile);
+  Args := '-NoProfile -ExecutionPolicy Bypass -Command "Get-Process -Name ' +
+    ProcessBaseName(ProcName) +
+    ' -ErrorAction SilentlyContinue | ForEach-Object { $_.Path } | Out-File -LiteralPath ''' +
+    PsEscapeSingleQuotes(TmpFile) + ''' -Encoding ascii"';
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    Args, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Exit;
+  if LoadStringsFromFile(TmpFile, Paths) then
+    Result := True;
+end;
+
+function WmiAnyProcessNamed(const ProcName: String): Boolean;
 var
   Locator, Svc, List: Variant;
-  Tmp: String;
-  T: AnsiString;
+begin
+  Result := False;
+  try
+    Locator := CreateOleObject('WBEMScripting.SWBEMLocator');
+    Svc := Locator.ConnectServer('', 'root\CIMV2');
+    List := Svc.ExecQuery(
+      'SELECT ProcessId FROM Win32_Process WHERE Name=''' + ProcName + '''');
+    Result := Integer(List.Count) > 0;
+  except
+  end;
+end;
+
+function WmiAnyProcessOutsideRoot(const ProcName, Root: String): Boolean;
+var
+  Locator, Svc, List, Enum, Item: Variant;
+  ExePath: String;
+begin
+  Result := False;
+  try
+    Locator := CreateOleObject('WBEMScripting.SWBEMLocator');
+    Svc := Locator.ConnectServer('', 'root\CIMV2');
+    List := Svc.ExecQuery(
+      'SELECT ExecutablePath FROM Win32_Process WHERE Name=''' + ProcName + '''');
+    Enum := List._NewEnum;
+    while not Enum.AtEnd do
+    begin
+      Item := Enum.Item;
+      ExePath := Item.ExecutablePath;
+      if (ExePath <> '') and not PathUnderRoot(ExePath, Root) then
+      begin
+        Result := True;
+        Exit;
+      end;
+      Enum.MoveNext;
+    end;
+  except
+  end;
+end;
+
+function PsAnyProcessUnderRoot(const ProcName, Root: String): Boolean;
+var
+  Paths: TArrayOfString;
+  I: Integer;
+  Line: String;
+begin
+  Result := False;
+  if not PsGetProcessPaths(ProcName, Paths) then
+    Exit;
+  for I := 0 to GetArrayLength(Paths) - 1 do
+  begin
+    Line := Trim(Paths[I]);
+    if (Line <> '') and PathUnderRoot(Line, Root) then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;
+
+function PsAnyProcessOutsideRoot(const ProcName, Root: String): Boolean;
+var
+  Paths: TArrayOfString;
+  I: Integer;
+  Line: String;
+begin
+  Result := False;
+  if not PsGetProcessPaths(ProcName, Paths) then
+    Exit;
+  for I := 0 to GetArrayLength(Paths) - 1 do
+  begin
+    Line := Trim(Paths[I]);
+    if (Line <> '') and not PathUnderRoot(Line, Root) then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;
+
+function AnyProcessUnderRoot(const ProcName, Root: String): Boolean;
+begin
+  Result :=
+    WmiAnyProcessUnderRoot(ProcName, Root) or
+    PsAnyProcessUnderRoot(ProcName, Root);
+end;
+
+function TargetClientProcessRunning(const ProcName, Root: String): Boolean;
+begin
+  if AnyProcessUnderRoot(ProcName, Root) then
+  begin
+    Result := True;
+    Exit;
+  end;
+  Result :=
+    WmiAnyProcessNamed(ProcName) and
+    not WmiAnyProcessOutsideRoot(ProcName, Root) and
+    not PsAnyProcessOutsideRoot(ProcName, Root);
+end;
+
+function PsKillProcessesUnderRoot(const ProcName, Root: String): Boolean;
+var
+  Args, RootNorm: String;
+  Code: Integer;
+begin
+  Result := False;
+  RootNorm := PsEscapeSingleQuotes(NormalizeFsPath(Root));
+  Args := '-NoProfile -ExecutionPolicy Bypass -Command "$r=''' + RootNorm +
+    '''; Get-Process -Name ' + ProcessBaseName(ProcName) +
+    ' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ($_.Path.ToLower() + ''\'' -like ($r + ''*'')) } | Stop-Process -Force -ErrorAction SilentlyContinue"';
+  if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    Args, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Result := True;
+end;
+
+function KillProcessesUnderRoot(const ProcName, Root: String): Boolean;
+begin
+  Result :=
+    WmiKillProcessesUnderRoot(ProcName, Root) or
+    PsKillProcessesUnderRoot(ProcName, Root);
+end;
+
+function WmiAnyProcessUnderRoot(const ProcName, Root: String): Boolean;
+var
+  Locator, Svc, List, Enum, Item: Variant;
+  ExePath: String;
+begin
+  Result := False;
+  try
+    Locator := CreateOleObject('WBEMScripting.SWBEMLocator');
+    Svc := Locator.ConnectServer('', 'root\CIMV2');
+    List := Svc.ExecQuery(
+      'SELECT ExecutablePath FROM Win32_Process WHERE Name=''' + ProcName + '''');
+    if Integer(List.Count) = 0 then
+      Exit;
+    Enum := List._NewEnum;
+    while not Enum.AtEnd do
+    begin
+      Item := Enum.Item;
+      ExePath := Item.ExecutablePath;
+      if PathUnderRoot(ExePath, Root) then
+      begin
+        Result := True;
+        Exit;
+      end;
+      Enum.MoveNext;
+    end;
+  except
+  end;
+end;
+
+function WmiKillProcessesUnderRoot(const ProcName, Root: String): Boolean;
+var
+  Locator, Svc, List, Enum, Item: Variant;
+  ExePath: String;
   C: Longint;
 begin
   Result := False;
   try
     Locator := CreateOleObject('WBEMScripting.SWBEMLocator');
     Svc := Locator.ConnectServer('', 'root\CIMV2');
-    List := Svc.ExecQuery('SELECT Name FROM Win32_Process WHERE Name=''WorldOfTanks.exe''');
-    Result := (Integer(List.Count) > 0);
+    List := Svc.ExecQuery(
+      'SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name=''' + ProcName + '''');
+    Enum := List._NewEnum;
+    while not Enum.AtEnd do
+    begin
+      Item := Enum.Item;
+      ExePath := Item.ExecutablePath;
+      if PathUnderRoot(ExePath, Root) then
+      begin
+        Exec(ExpandConstant('{sys}\taskkill.exe'),
+          '/F /PID ' + IntToStr(Integer(Item.ProcessId)) + ' /T',
+          '', SW_HIDE, ewWaitUntilTerminated, C);
+        Result := True;
+      end;
+      Enum.MoveNext;
+    end;
   except
   end;
-  if Result then
-    Exit;
-  Tmp := ExpandConstant('{tmp}\wot_tl.txt');
-  if Exec(ExpandConstant('{sys}\cmd.exe'),
-    '/c tasklist /FI "IMAGENAME eq WorldOfTanks.exe" /FO LIST > "' + Tmp + '"',
-    '', SW_HIDE, ewWaitUntilTerminated, C) and (C = 0) then
-  begin
-    if LoadStringFromFile(Tmp, T) then
-      Result := Pos('WorldOfTanks.exe', String(T)) > 0;
-  end;
+end;
+
+function WotClientRunning: Boolean;
+begin
+  Result := TargetClientProcessRunning('WorldOfTanks.exe', InstallRootDir);
 end;
 
 function TryCloseWotClient: Boolean;
 var
-  C, N: Longint;
+  N: Longint;
+  Root: String;
 begin
+  Root := InstallRootDir;
   for N := 1 to 4 do
   begin
     if not WotClientRunning then
@@ -240,7 +475,7 @@ begin
       Result := True;
       Exit;
     end;
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM WorldOfTanks.exe /T', '', SW_HIDE, ewWaitUntilTerminated, C);
+    KillProcessesUnderRoot('WorldOfTanks.exe', Root);
     Sleep(800);
   end;
   Result := not WotClientRunning;
@@ -708,6 +943,8 @@ begin
   DeleteOpenWgLegacyCommonAllModsVersions;
   ModsRel := 'mods\' + GetResolvedModsVersion;
   DeleteMaskInRel(ModsRel, 'mod_random_vehicle*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.random_vehicle*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.random_vehicle.ui*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.xp_convert_filter.wotmod');
   DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.wotmod');

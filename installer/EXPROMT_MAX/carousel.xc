@@ -27,7 +27,8 @@
       "bonus":    { "enabled": true },
       "favorite": { "enabled": true },
       "elite":    { "enabled": true },
-      "premium":  { "enabled": true }
+      "premium":  { "enabled": true },
+      "wormuzz_random": { "enabled": false }
     },
     "filtersPadding": {
       "horizontal": 11,
