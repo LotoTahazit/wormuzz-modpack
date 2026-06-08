@@ -1,3 +1,7 @@
+wormuZZ ModPack 2.1.7 (WG + «Мир танков»). Кнопка F10 в ангаре: перетаскивание мышью, позиция сохраняется (userprefs wormuzz/random_btn). Короткий клик — рулетка; сдвиг — только перенос. WG и Lesta.
+
+wormuZZ ModPack 2.1.6 (WG + «Мир танков»). Кнопка «Случайный танк» в ангаре: надпись F10, рулетка с названием танка, клик или клавиша F10. World of Tanks — справа над каруселью; «Мир танков» — отдельная позиция под интерфейс Lesta. Установщик спрашивает закрыть игру только если запущен клиент из выбранной папки (не путает WG и Lesta на одном ПК). «Мир танков»: исправлена карусель танков и фильтры внизу ангара. Состав модов и XVM как в 2.1.5.
+
 wormuZZ ModPack 2.1.5 (WG + Мир танков). Staging **WG/Lesta** по клиенту: `xvm\wg|lesta\`, `Винтик\`, `Светофор\`, `Отметки на ствол\`, `Светлячок\`. XVM **13.1.0.0026** (WG 2.3.0.0) / Lesta **1.42.0.0**; без **gameface** в RVF. ProTanki: **smartequipment 8.0.04**, **enemyannouncer 3.4.08**, **gunmarkscalc 8.0.04** (LeBwa gunmarks сняты). Эталон **smartRepair.json** (пробел, «экономить на ремонте»); ProTanki JSON — **onlyifdoesntexist**; прицел без принудительного Install. **EnsureResModsVersionDir** / очистка legacy XVM gui. xp-filter v1.9.3.
 wormuZZ ModPack 2.1.2. Номер сборки установщиков и semver снова **2.1.2** (installer.iss, installer_mirtanks, modpack_latest_version.txt, лендинг).
 wormuZZ ModPack 2.1.3. Версия сборки 2.1.3: bump номера сборки и Raw semver (синхрон: installer.iss, installer_mirtanks, modpack_latest_version.txt, лендинг). Updater/GitHub Releases API без изменений логики.

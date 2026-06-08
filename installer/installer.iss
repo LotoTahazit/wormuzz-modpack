@@ -13,7 +13,7 @@
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.1.6"
+#define ModPackVersion "2.1.7"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве (везде mods\payload\).
 #define WotClientVersion "2.3.0.0"
 
@@ -51,7 +51,7 @@ ShowLanguageDialog=no
 
 ; Версия в свойствах setup.exe (четырёхзначная для Windows) и в «Программы и компоненты».
 ; четырёхзначная строка для PE VERSIONINFO (нельзя оставить «2.0» одной строкой)
-VersionInfoVersion=2.1.5.0
+VersionInfoVersion=2.1.7.0
 VersionInfoProductName=wormuZZ's ModPack
 VersionInfoProductVersion=2.1.5.0
 UninstallDisplayName=wormuZZ's ModPack {#ModPackVersion}

@@ -1,0 +1,74 @@
+---
+description: F10 «Случайный танк» — эталон кнопки, рулетки и staging (WG + Lesta, проверено 2026-06)
+alwaysApply: true
+---
+
+# F10 — случайный танк (эталон)
+
+Состояние **проверено в ангаре** на WG и Lesta. Любые правки сохраняют эту схему, если пользователь явно не просит другое.
+
+## Источник правды
+
+| Что | Путь |
+|-----|------|
+| Виджет XVM | `МОДЫ_…\EXPROMT_MAX\wormuzzRandomWidget.xc` → `sync_expromt.cmd` → `installer\EXPROMT_MAX\` |
+| Подключение | `widgets.xc` → `hangar.xc` (`widgets.lobby`) |
+| py_macro WG | `installer\xvm\wg\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py` |
+| py_macro Lesta | `installer\mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py` |
+| Логика F10 WG | `wormuzz.random_vehicle.wotmod` + `wormuzz.random_vehicle.ui.wotmod` |
+| Логика F10 Lesta | `mir_tanki_mods\Рандомный танк\` + `Рандомный танк ui\` (*.mtmod) |
+
+## Виджет — порядок слоёв (`formats`)
+
+1. Фон кнопки (120×132, рамка `#FFD966`)
+2. **Рулетка** — над кнопкой (`label_x` / `label_y`, 400×32)
+3. Текст **F10** (отдельный слой)
+4. **Случайный** / **танк**
+5. Прозрачный hitbox (mouseEvents) — **последним**
+
+Рулетка **не** внутри кнопки и **не** поверх текста F10 (слой рулетки идёт **до** текстовых слоёв).
+
+## Надпись F10
+
+- **Одна строка, одно слово:** литерал **`F10`** в HTML виджета (не py-макрос на весь `format`).
+- **Шрифт:** Tahoma **22**, bold, `width='120'`, `leftmargin/rightmargin='0'`, слой **height 32**.
+- **Цвет:** `{{py:wormuzz_random.text_color}}`.
+- **Не использовать:** `f10_label`, word joiner (U+2060), `size='26'`, py на весь format — ломает или режет «10».
+
+## Рулетка
+
+- **Позиция:** `label_y = btn_base_y - 32 - 6` (над кнопкой).
+- **Центр:** `label_x = btn_x + (120 - 400) // 2` **без clamp** к краю экрана.
+- **`screenHAlign: left`** (не `center` с абсолютным X — уезжает за экран).
+- **`roulette_label`** — только из py; финал с паузой ~2.5 с.
+
+## Координаты py_macro
+
+**WG:** `_FOOTER_H=308`, `_MARGIN_R=24`, `_SHIFT_L=110`, без `_LIFT_UP`.
+
+**Lesta:** `_FOOTER_H=248`, `_MARGIN_R=20`, `_SHIFT_L=48`, **`_LIFT_UP=210`** (выше промо справа).
+
+Строки текста: `_TEXT_PAD=14`, `_LINE_GAP=24`; Y второй/третьей строки — как в эталонном py.
+
+## Lesta — карусель и UI-мод
+
+- **`installer\mir_tanki_mods\lesta_expromt\carousel.xc`:** `carousel.enabled: false` (Gameface; иначе карусель съезжает).
+- **`mod_wormuzz_random_vehicle_ui.py`:** **не** патчить `TankCarousel._usedFilters` / фильтр `wormuzz_random` — опустошает карусель. Оставить ПКМ + refresh виджета.
+
+## carousel.xc (EXPROMT)
+
+- `wormuzz_random` в filters: **`enabled: false`** (иконка фильтра XVM не обязательна; кнопка — виджет).
+
+## Перетаскивание
+
+- Зажать ЛКМ на hitbox и тянуть; смещение в `userprefs` (`wormuzz/random_btn`, ключи `x`/`y` от эталонной позиции).
+- Короткий клик без сдвига — рулетка; сдвиг ≥6 px — только перенос, без запуска.
+- `mouseMove`: `wormuzz_random_move` в hitbox; при перетаскивании кнопка полупрозрачнее и оранжевее.
+
+## Чего избегать
+
+- Рулетка внутри кнопки или `screenHAlign: center` + `btn_cx`.
+- Clamp `label_x` у правого края — рулетка не по центру кнопки.
+- Общий py_macro WG/Lesta с одними константами — у клиентов разная геометрия ангара.
+
+После правок EXPROMT / py_macro — **`rebuild-installer.mdc`**: WG, Lesta или оба по затронутым артефактам.
