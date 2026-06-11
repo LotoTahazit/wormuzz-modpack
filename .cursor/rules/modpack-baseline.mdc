@@ -11,10 +11,10 @@ alwaysApply: true
 
 | Компонент | WG (`installer.iss`) | Lesta (`installer_mirtanks.iss`) |
 |-----------|----------------------|----------------------------------|
-| XVM | `xvm\wg\mods\2.3.0.0\`, `xvm\wg\res_mods\` | `xvm\lesta\mods\1.42.0.0\`, `xvm\lesta\res_mods\` |
-| Винтик | `Винтик\WG\mods\2.3.0.0\` + `mods\configs\protanki\` | `Винтик\Lesta\mods\1.42.0.0\` + configs |
-| Светофор | `Светофор\WG\mods\2.3.0.0\` + configs | `Светофор\Lesta\mods\1.42.0.0\` + configs |
-| Отметки | `Отметки на ствол\WG\mods\2.3.0.0\` + configs | `Отметки на ствол\Lesta\mods\1.42.0.0\` + configs |
+| XVM | `xvm\wg\mods\2.3.0.0\`, `xvm\wg\res_mods\` | `xvm\lesta\mods\1.43.0.0\`, `xvm\lesta\res_mods\` |
+| Винтик | `Винтик\WG\mods\2.3.0.0\` + `mods\configs\protanki\` | `Винтик\Lesta\mods\1.43.0.0\` + configs |
+| Светофор | `Светофор\WG\mods\2.3.0.1\` + configs | `Светофор\Lesta\mods\1.43.0.0\` + configs |
+| Отметки | `Отметки на ствол\WG\mods\2.3.0.1\` + configs | `Отметки на ствол\Lesta\mods\1.43.0.0\` + configs |
 | Светлячок | `Светлячок\WG\` | `Светлячок\Lesta\` |
 | F10 / XP-filter | корень `installer\` (*.wotmod) | `mir_tanki_mods\…` (*.mtmod) |
 

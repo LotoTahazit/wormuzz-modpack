@@ -7,7 +7,7 @@
 ; Сборка: build_installer_mirtanks.cmd
 
 #define ModPackVersion "2.1.7"
-#define LestaClientVersion "1.42.0.0"
+#define LestaClientVersion "1.43.0.0"
 #define ModpackDownloadPage "https://wormuzz-modpack.org/"
 #define RemoteModpackSemverURL "https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest"
 
@@ -65,8 +65,8 @@ Name: "xvm\tachometer"; Description: "  • Тащометр (макрос wormu
 ; ── F10 рандомайзер (wormuZZ, Lesta MT) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\Рандомный танк\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\Рандомный танк ui\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
-; ── XVM Lesta 13.1.0.0026: xvm\lesta\mods\{#LestaClientVersion}\ → mods\<версия клиента> ──
-Source: "xvm\lesta\mods\{#LestaClientVersion}\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\net.openwg.gameface_*.mtmod"
+; ── XVM Lesta 13.1.0.0030: xvm\lesta\mods\{#LestaClientVersion}\ → mods\<версия клиента> ──
+Source: "xvm\lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\net.openwg.gameface_*.mtmod"
 ; ── XVM res_mods: default, py_macro, shared_resources ──
 Source: "xvm\lesta\res_mods\*"; DestDir: "{app}\res_mods"; Excludes: "xvm.xc.sample;__pycache__;*.pyc;{#LestaClientVersion}"; Components: xvm; Flags: recursesubdirs ignoreversion
 Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion skipifsourcedoesntexist
@@ -77,19 +77,19 @@ Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 ; xvm.xc — из sample, только если у пользователя ещё нет своего
 Source: "xvm\lesta\res_mods\configs\xvm\xvm.xc.sample"; DestDir: "{app}\res_mods\configs\xvm"; DestName: "xvm.xc"; Components: xvm; Flags: onlyifdoesntexist
-; ── Винтик Lesta: tv.protanki.smartequipment_8.0.03; OpenWG из xvm ──
-Source: "Винтик\Lesta\mods\configs\protanki\smartRepair.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\wintik"; Flags: onlyifdoesntexist
-Source: "Винтик\Lesta\mods\{#LestaClientVersion}\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*"
+; ── Винтик Lesta: tv.protanki.smartequipment_8.0.04; OpenWG из xvm ──
+Source: "Wintik\mods\configs\protanki\smartRepair.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\wintik"; Flags: onlyifdoesntexist
+Source: "Винтик\Lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;net.openwg.gameface_*.mtmod;net.openwg\net.openwg.gameface_*.mtmod"
 ; ── Опасный светофор Lesta: tv.protanki.enemyannouncer_3.4.08 ──
 Source: "Светофор\Lesta\mods\configs\protanki\enemyAnnouncer.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\traffic"; Flags: onlyifdoesntexist
-Source: "Светофор\Lesta\mods\{#LestaClientVersion}\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\traffic"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.gunmarkscalc_*"
+Source: "Светофор\Lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\traffic"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.gunmarkscalc_*"
 ; ── Светлячок Lesta: izeberg.spotted + API (Светлячок\Lesta\) ──
-Source: "Светлячок\Lesta\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\spotted"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "Светлячок\Lesta\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\spotted"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg.gameface_*.mtmod;net.openwg\net.openwg.gameface_*.mtmod"
 ; ── Фильтр «Курс обмена» (wormuZZ) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\xp_convert_filter\mods\payload\wormuzz.xp_convert_filter.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion skipifsourcedoesntexist
 ; ── Отметки (ProTanki): Отметки на ствол\Lesta\mods\{#LestaClientVersion}\ ──
 Source: "Отметки на ствол\Lesta\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
-Source: "Отметки на ствол\Lesta\mods\{#LestaClientVersion}\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.enemyannouncer_*"
+Source: "Отметки на ствол\Lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.enemyannouncer_*"
 ; ── EXPROMT_MAX — тот же эталон, что и у WG (installer\EXPROMT_MAX после sync_expromt) ──
 Source: "EXPROMT_MAX\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: "xvm\expromt"; Flags: recursesubdirs ignoreversion
 Source: "mir_tanki_mods\lesta_expromt\carousel.xc"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: "xvm\expromt"; Flags: ignoreversion
@@ -144,12 +144,12 @@ begin
   case Idx of
     0: Txt := 'Группа клиентских модов (.mtmod) в mods\<актуальная_версия>\.';
     1: Txt := 'F10 + кнопка «Случайный танк» над каруселью (XVM, нужен xvm\expromt) + иконка в фильтрах карусели. Логика — wormuzz.random_vehicle (.mtmod).';
-    2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.0.03 + smartRepair.json — пробел (57), пресет модпака, «экономить на ремонте». OpenWG только из XVM.';
+    2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.0.04 + smartRepair.json — пробел (57), пресет модпака, «экономить на ремонте». OpenWG только из XVM.';
     3: Txt := 'Светофор (ProTanki / Yusha): enemyannouncer 3.4.08 + enemyAnnouncer.json из Светофор\Lesta\mods\{#LestaClientVersion}\.';
-    4: Txt := 'Отметки на орудие (ProTanki / Yusha): gunmarkscalc 8.0.03 для Lesta 1.42 — прогресс к 1/2/3 отметкам в ангаре и в бою.';
+    4: Txt := 'Отметки на орудие (ProTanki / Yusha): gunmarkscalc 8.0.04 для Lesta {#LestaClientVersion} — прогресс к 1/2/3 отметкам в ангаре и в бою.';
     5: Txt := 'Светлячок (WGMods): izeberg.spotted + API из Светлячок\Lesta\.';
     6: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне обмена боевого опыта на свободный остаются только премиум, наградная, коллекционная и ивентовая техника — без элиты из ветки исследований.';
-    7: Txt := 'XVM 13.1.0.0026 (Lesta): xvm\lesta\mods\{#LestaClientVersion}\ + res_mods; в игру → mods\<версия клиента>.';
+    7: Txt := 'XVM 13.1.0.0030 (Lesta): xvm\lesta\mods\{#LestaClientVersion}\ + res_mods; в игру → mods\<версия клиента>.';
     8: Txt := 'EXPROMT_MAX: уши, миникарта, логи, тащометр и остальной конфиг wormuZZ.';
     9: Txt := 'Тащометр: шкала боя (урон, фраги, захват, ассисты, танкование). Py_macro + battleLabels в EXPROMT_MAX.';
   end;
@@ -916,12 +916,43 @@ begin
     ewWaitUntilTerminated, C);
 end;
 
+{ gameface при первом запуске пишет res_map.json и принудительно перезапускает клиент — не ставим. }
+procedure DeleteGamefaceInModsRel(const ModsRel: String);
+begin
+  DeleteMaskInRel(ModsRel, 'net.openwg.gameface_*.mtmod');
+  DeleteMaskInRel(ModsRel + '\net.openwg', 'net.openwg.gameface_*.mtmod');
+end;
+
+procedure DeleteGamefaceAllModsVersions;
+var
+  ModRoot, Pat, Rel: String;
+  F: TFindRec;
+begin
+  ModRoot := AddBackslash(ExpandConstant('{app}\mods'));
+  if not DirExists(ModRoot) then
+    Exit;
+  Pat := ModRoot + '*';
+  if not FindFirst(Pat, F) then
+    Exit;
+  try
+    repeat
+      if ((F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and
+         (F.Name <> '.') and (F.Name <> '..') and
+         IsVersionDirName(F.Name) then
+        DeleteGamefaceInModsRel('mods\' + F.Name);
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+end;
+
 procedure PurgeLestaUnsafeModsAfterInstall;
 var
   ModsRel: String;
 begin
   ModsRel := 'mods\' + GetResolvedModsVersion;
-  DeleteMaskInRel(ModsRel, 'net.openwg.gameface_*.mtmod');
+  DeleteGamefaceInModsRel(ModsRel);
+  DeleteGamefaceAllModsVersions;
   if not WizardIsComponentSelected('rvf\wintik') then
     DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.mtmod');
   if not WizardIsComponentSelected('rvf\traffic') then
@@ -935,6 +966,7 @@ procedure CleanupKnownArtifacts;
 var
   ModsRel: String;
 begin
+  DeleteGamefaceAllModsVersions;
   ModsRel := 'mods\' + GetResolvedModsVersion;
   DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.mtmod');
   DeleteRel(ModsRel + '\com.modxvm.xfw');
@@ -1018,10 +1050,26 @@ begin
     { silent }
 end;
 
+procedure EnsureResModsVersionDir;
+var
+  P: String;
+begin
+  P := AddBackslash(ExpandConstant('{app}\res_mods')) + GetResolvedModsVersion;
+  if not ForceDirectories(P) then
+    RaiseException('Не удалось создать: ' + P);
+end;
+
+procedure DeleteLegacyXvmResModsGui;
+begin
+  DeleteRel('res_mods\' + GetResolvedModsVersion + '\gui');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
+    EnsureResModsVersionDir;
+    DeleteLegacyXvmResModsGui;
     PurgeLestaUnsafeModsAfterInstall;
     SaveInstalledModsVersionMarker;
     SaveModpackUpdateCheckerArtifacts;

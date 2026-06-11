@@ -90,6 +90,13 @@ def _isfile(path):
 
 def _appdata():
     try:
+        import os
+        p = os.environ.get('APPDATA') or os.environ.get('AppData')
+        if p:
+            return unicode(p)
+    except Exception:
+        pass
+    try:
         import ctypes
         buf = ctypes.create_unicode_buffer(260)
         if ctypes.windll.shell32.SHGetFolderPathW(None, 26, None, 0, buf) == 0:

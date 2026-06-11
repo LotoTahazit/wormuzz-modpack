@@ -24,18 +24,22 @@ _drag = None
 _dragged = False
 
 _FOOTER_H = 308
-_BTN_W = 120
+_BTN_W = 136
 _BTN_H = 132
 _MARGIN_R = 24
 _SHIFT_L = 110
 _TEXT_PAD = 14
 _LINE_GAP = 24
-_LABEL_W = 400
+_LABEL_W = 200
 _LABEL_H = 32
 _LABEL_GAP = 6
 
 
 def _refresh():
+    global _spin_cur, _spin_prev
+    if not _spinning and not _spin_final and (_spin_cur or _spin_prev):
+        _spin_cur = u''
+        _spin_prev = u''
     as_event(ON_WORMUZZ_ROULETTE)
 
 
@@ -122,24 +126,19 @@ def btn_y():
     return _pos_y() + _press_dy()
 
 
-@xvm.export('wormuzz_random.btn_text1_y', deterministic=False)
-def btn_text1_y():
-    return _pos_y() + _TEXT_PAD + _press_dy()
-
-
-@xvm.export('wormuzz_random.btn_line2_y', deterministic=False)
-def btn_line2_y():
-    return _pos_y() + _TEXT_PAD + 28 + _LINE_GAP + _press_dy()
-
-
 @xvm.export('wormuzz_random.btn_line3_y', deterministic=False)
 def btn_line3_y():
     return _pos_y() + _TEXT_PAD + 28 + _LINE_GAP + 14 + _LINE_GAP + _press_dy()
 
 
+@xvm.export('wormuzz_random.label_w', deterministic=False)
+def label_w():
+    return _LABEL_W
+
+
 @xvm.export('wormuzz_random.label_x', deterministic=False)
 def label_x():
-    return _pos_x() + (_BTN_W - _LABEL_W) // 2 + _press_dx()
+    return _pos_x() + (_BTN_W // 2) - (_LABEL_W // 2) + _press_dx()
 
 
 @xvm.export('wormuzz_random.label_y', deterministic=False)
@@ -177,10 +176,12 @@ def roulette_label():
     if not _spinning and not _spin_final:
         return u''
     t = _spin_cur or _spin_prev or u'\u2026'
+    w = unicode(_LABEL_W)
     if _spin_final:
-        return (u"<textformat align='center' leading='0'><font face='Tahoma' size='18' color='#FFFFFF'><b>" + t +
-                u"</b></font></textformat>")
-    return (u"<textformat align='center' leading='0'><font face='Tahoma' size='13' color='#FFD966'>" + t + u"</font></textformat>")
+        return (u"<textformat align='center' leading='2' indent='0' leftmargin='0' rightmargin='0' width='" + w +
+                u"'><font face='Tahoma' size='14' color='#FFFFFF'><b>" + t + u"</b></font></textformat>")
+    return (u"<textformat align='center' leading='2' indent='0' leftmargin='0' rightmargin='0' width='" + w +
+            u"'><font face='Tahoma' size='11' color='#FFD966'>" + t + u"</font></textformat>")
 
 
 def _pulse_final():
@@ -318,10 +319,45 @@ def _btn_up(data):
     _refresh()
 
 
+def _reset_hangar_ui():
+    global _pressed, _drag, _dragged, _spinning, _spin_cur, _spin_prev, _spin_final
+    _pressed = False
+    _drag = None
+    _dragged = False
+    if _spinning or _spin_cur or _spin_final:
+        _spinning = False
+        _spin_final = False
+        _spin_cur = u''
+        _spin_prev = u''
+    _refresh()
+
+
+try:
+    from xvm_main import Xvm
+    @registerEvent(Xvm, 'hangarInit')
+    def _wormuzz_random_hangar_init(*_a, **_k):
+        _reset_hangar_ui()
+except Exception:
+    pass
+
+def _hook_lobby_loaded():
+    try:
+        from gui.shared.events import GUICommonEvent
+        from gui.shared import g_eventBus
+        if getattr(_hook_lobby_loaded, '_done', False):
+            return
+        g_eventBus.addListener(GUICommonEvent.LOBBY_VIEW_LOADED,
+                               lambda _e=None: _reset_hangar_ui())
+        _hook_lobby_loaded._done = True
+    except Exception as ex:
+        _LOG.debug('lobby hook: %s', ex)
+
+
 _load_prefs()
+_hook_lobby_loaded()
 as_callback('wormuzz_random_down', _btn_down)
 as_callback('wormuzz_random_up', _btn_up)
 as_callback('wormuzz_random_move', _btn_move)
 as_callback('wormuzz_random_click', _start_roulette)
 
-_LOG.info('py_macro v2.1.32 drag wg x=%s off=%s,%s', _pos_x(), _off_x, _off_y)
+_LOG.info('py_macro v2.1.8 drag wg x=%s off=%s,%s', _pos_x(), _off_x, _off_y)

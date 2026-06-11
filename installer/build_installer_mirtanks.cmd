@@ -9,6 +9,7 @@ if not defined WORMUZZ_MT_PY27 if exist "%HERE%.cache\py27\tools\python.exe" set
 "%WORMUZZ_MT_PY27%" "%HERE%_pack_random_ui.py" || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%_pack_xp_filter_mt.py" || exit /b 1
 call "%HERE%sync_expromt.cmd" || exit /b 1
+"%WORMUZZ_MT_PY27%" "%HERE%_sync_mods_payload.py" || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%_migrate_mir_mods_payload.py" || exit /b 1
 set "ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
