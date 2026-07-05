@@ -5,6 +5,8 @@ alwaysApply: true
 
 # Installer rebuild
 
+**Сначала QA gate** — см. `.cursor/rules/qa-department-gate.mdc` (`sanity_check.py` + `tools/qa/run_smart_coach_qa.py`). Release при QA FAIL не собирать.
+
 After edits, **rebuild only the installer whose inputs you changed** — no need to assemble both if the other tree was untouched.
 
 | What you changed | Run |

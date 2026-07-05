@@ -1,0 +1,13 @@
+{
+  "name": "spg_same_pos_two_shots",
+  "vehicle_class": "spg",
+  "lit": false,
+  "fired_recently": true,
+  "shots_same_pos": 2,
+  "enemy_spg_alive": true,
+  "phase": "mid",
+  "expected": {
+    "allowed_text": ["предсказуем", "контрбатар"],
+    "forbidden_text": ["тебя палят", "по тебе целятся"]
+  }
+}

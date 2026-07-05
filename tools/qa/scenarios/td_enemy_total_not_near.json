@@ -1,0 +1,16 @@
+{
+  "name": "td_enemy_total_not_near",
+  "vehicle_class": "td",
+  "role": "td_assault",
+  "subrole": "td_assault",
+  "lit": false,
+  "enemy_alive_total": 12,
+  "enemies_near": null,
+  "allies_near_radius": 0,
+  "allies_same_sector": 0,
+  "allies_supporting_line": 0,
+  "phase": "mid",
+  "expected": {
+    "forbidden_problem_ids": ["alone_flank"]
+  }
+}

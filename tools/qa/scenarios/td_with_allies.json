@@ -1,0 +1,23 @@
+{
+  "name": "td_with_allies_no_alone_flank",
+  "vehicle_class": "td",
+  "role": "td_assault",
+  "subrole": "td_assault",
+  "lit": false,
+  "ever_lit": false,
+  "hp_percent": 100,
+  "damage": 0,
+  "recent_damage_taken": false,
+  "allies_near_radius": 2,
+  "allies_same_sector": 1,
+  "allies_supporting_line": 2,
+  "support_available": true,
+  "enemy_alive_total": 12,
+  "enemies_near": null,
+  "team_spot": 0,
+  "phase": "mid",
+  "expected": {
+    "forbidden_problem_ids": ["alone_flank", "battle_alone"],
+    "forbidden_text": ["ты один", "без союзников"]
+  }
+}

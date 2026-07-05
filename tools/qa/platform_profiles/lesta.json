@@ -1,0 +1,30 @@
+{
+  "platform": "lesta",
+  "client_name": "Мир танков",
+  "client_id": "lesta",
+  "mods_root_patterns": [
+    "mods/{client_version}/",
+    "res_mods/{client_version}/"
+  ],
+  "expected_packages": [
+    "wormuzz.smart_guide.wotmod",
+    "wormuzz.ballistic_reticle.wotmod",
+    "wormuzz.random_vehicle.wotmod"
+  ],
+  "forbidden_hardcoded_paths": [
+    "World_of_Tanks_EU",
+    "Wargaming.net",
+    "login.p3.worldoftanks.eu"
+  ],
+  "expected_log_markers": [
+    "client=lesta",
+    "[SmartCoach]",
+    "Tactical Advisor enabled"
+  ],
+  "installer_name_contains": [
+    "MirTanks",
+    "wormuZZ_ModPack"
+  ],
+  "installer_script": "installer_mirtanks.iss",
+  "output_glob": "wormuZZ_ModPack_MirTanks_v*_Installer.exe"
+}

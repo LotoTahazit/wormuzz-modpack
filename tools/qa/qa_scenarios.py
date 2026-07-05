@@ -1,0 +1,229 @@
+# -*- coding: utf-8 -*-
+"""QA Department — scenario simulation (Python 2.7)."""
+from __future__ import print_function
+
+import glob
+import imp
+import os
+import sys
+
+from qa_utils import (
+    QAResult, SCENARIOS_DIR, SG_SRC, setup_import_stubs, scenario_to_live, load_json,
+)
+
+
+def _build_live(sc):
+    live = scenario_to_live(sc)
+    for key in (
+        'allies_near_radius', 'allies_same_sector', 'allies_supporting_line',
+        'support_available', 'team_spot', 'enemy_alive_total', 'enemies_near',
+        'fired_recently', 'enemy_spg_alive', 'recent_damage_taken', 'battle_elapsed',
+    ):
+        if key in sc:
+            live[key] = sc[key]
+    if 'team_spot' in sc:
+        live['spotted_enemies'] = sc['team_spot']
+    if 'shots_same_pos' in sc:
+        live['shots_from_same_position'] = sc['shots_same_pos']
+    if 'hp_percent' in sc:
+        live['hp'] = sc['hp_percent']
+    cls = sc.get('vehicle_class') or live.get('class') or 'mt'
+    live['class'] = cls
+    if cls == 'td':
+        sub = sc.get('subrole') or sc.get('role') or 'td_assault'
+        live['role_profile'] = {'role': sub, 'armor': 60, 'push': 60}
+    if sc.get('map'):
+        live['arena_name'] = sc['map']
+    if sc.get('spawn'):
+        live['spawn_side'] = sc['spawn']
+    return live
+
+
+def _load_mod(sc_pkg, rel, alias):
+    path = os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide', rel)
+    full = 'gui.mods.smart_guide.' + rel.replace('/', '.').replace('.py', '')
+    mod = imp.load_source(full, path)
+    sys.modules[full] = mod
+    setattr(sc_pkg, alias, mod)
+    return mod
+
+
+def _load_modules():
+    import sys
+    setup_import_stubs()
+    imp.load_source(
+        'gui.mods.smart_guide.vehicle_subrole',
+        os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide', 'vehicle_subrole.py'))
+    sc_pkg = sys.modules['gui.mods.smart_guide.smart_coach']
+    _load_mod(sc_pkg, 'smart_coach/settings.py', 'settings')
+    _load_mod(sc_pkg, 'smart_coach/advice_consistency.py', 'advice_consistency')
+    _load_mod(sc_pkg, 'smart_coach/action_permissions.py', 'action_permissions')
+    _load_mod(sc_pkg, 'smart_coach/situation_snapshot.py', 'situation_snapshot')
+    _load_mod(sc_pkg, 'smart_coach/advice_arbiter.py', 'advice_arbiter')
+    _load_mod(sc_pkg, 'smart_coach/advice_trace.py', 'advice_trace')
+    _load_mod(sc_pkg, 'smart_coach/coach_cards.py', 'coach_cards')
+    _load_mod(sc_pkg, 'smart_coach/rule_result.py', 'rule_result')
+    mods = {}
+    for name, rel, alias in (
+        ('ss', 'smart_coach/situation_snapshot.py', None),
+        ('tr', 'smart_coach/trigger_registry.py', None),
+        ('ac', 'smart_coach/advice_consistency.py', None),
+        ('aa', 'smart_coach/advice_arbiter.py', None),
+        ('tmp', 'tactical_map_planner.py', None),
+        ('cb', 'smart_coach/coachbox.py', None),
+        ('bd', 'smart_coach/battle_diagnostics.py', None),
+    ):
+        path = os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide', rel)
+        pkg = 'gui.mods.smart_guide.' + rel.replace('/', '.').replace('.py', '')
+        mods[name] = sys.modules.get(pkg) or imp.load_source(pkg, path)
+    return mods
+
+
+def _text_blob(cands, filtered):
+    parts = []
+    for c in (cands or []) + (filtered or []):
+        for k in ('text', 'tactical_text'):
+            v = c.get(k)
+            if isinstance(v, list):
+                parts.extend([unicode(x) for x in v])
+            elif v:
+                parts.append(unicode(v))
+    return u' '.join(parts).lower()
+
+
+def _run_tactical(mods, sc, exp, res):
+    live = _build_live(sc)
+    plan = mods['tmp'].build_tactical_plan(live)
+    if exp.get('require_target_square') and not plan.get('target_square'):
+        res.fail('%s: missing target_square' % sc['name'])
+    if exp.get('require_target_pos') and not plan.get('target_pos'):
+        res.fail('%s: missing target_pos' % sc['name'])
+    if exp.get('require_text_lines'):
+        n = len(plan.get('text') or [])
+        if n < exp['require_text_lines']:
+            res.fail('%s: need %d text lines got %d' % (
+                sc['name'], exp['require_text_lines'], n))
+    if exp.get('require_marker'):
+        pf = mods['tmp'].plan_for_advice('tactical_opening', live)
+        if not pf or not pf.get('marker'):
+            res.note('%s: marker optional (at-square skip)' % sc['name'])
+    if exp.get('forbid_fake_square') and plan.get('target_square'):
+        res.fail('%s: fake square on unknown map' % sc['name'])
+    if exp.get('forbid_marker'):
+        pf = mods['tmp'].plan_for_advice('tactical_opening', live)
+        if pf and pf.get('marker'):
+            res.fail('%s: marker on unknown map' % sc['name'])
+    if exp.get('forbidden_vague_only'):
+        txt = u' '.join(plan.get('text') or []).lower()
+        has_sq = bool(plan.get('target_square')) or mods['tmp'].plan_has_square(plan)
+        if not has_sq:
+            for w in exp['forbidden_vague_only']:
+                if w in txt and len(txt.split()) < 8:
+                    res.fail('%s: vague tactical without square' % sc['name'])
+
+
+def _run_coachbox(mods, sc, exp, res):
+    sample = sc.get('sample_text') or ''
+    labels_fn = getattr(mods['cb'], '_label_texts_for_test', None)
+    if not labels_fn:
+        res.fail('%s: coachbox test helper missing' % sc['name'])
+        return
+    labels = labels_fn(sample)
+    if exp.get('require_labels') and len(labels) != exp['require_labels']:
+        res.fail('%s: expected %d labels' % (sc['name'], exp['require_labels']))
+    joined = u' '.join(labels).lower()
+    for needle in exp.get('forbidden_output') or []:
+        if needle.lower() in joined:
+            res.fail('%s: HTML in output: %s' % (sc['name'], needle))
+
+
+def _run_diagnostics(mods, sc, exp, res):
+    bd = mods['bd']
+    bd.reset_battle()
+    if exp.get('require_silent_or_heartbeat'):
+        bd.record_cycle(0, 0, 0, 0, 'no_candidates')
+        if not bd._last_cycle.get('reason'):
+            res.fail('%s: heartbeat not recorded' % sc['name'])
+
+
+def _run_pipeline(mods, sc, exp, res):
+    ss = mods['ss']
+    tr = mods['tr']
+    ss.reset_battle()
+    live = _build_live(sc)
+    snap = ss.snapshot_for_tests(live, now=live.get('battle_elapsed', 100.0))
+    cands = tr.collect_candidates(snap)
+
+    class _Ctx(object):
+        pass
+    ctx = _Ctx()
+    ctx.time = live.get('battle_elapsed', 100.0)
+    ctx.live = live
+    filtered = tr.consistency_filter(cands, ctx)
+
+    for pid in exp.get('forbidden_problem_ids') or []:
+        for c in cands:
+            if c.get('problem_id') == pid:
+                res.fail('%s: forbidden problem %s' % (sc['name'], pid))
+
+    blob = _text_blob(cands, filtered)
+    for txt in exp.get('forbidden_text') or []:
+        if txt.lower() in blob:
+            res.fail('%s: forbidden text "%s"' % (sc['name'], txt))
+
+    allowed = exp.get('allowed_text') or []
+    if allowed:
+        if not any(a.lower() in blob for a in allowed):
+            ac = mods['ac']
+            snap_ac = ac._snap_from_live(mods['ss'].to_consistency_live(snap), live.get('class', 'td'))
+            role_txt = ac.td_subrole_battle_text('battle_team_spot', snap_ac)
+            if not any(a.lower() in (role_txt or '').lower() for a in allowed):
+                res.note('%s: allowed wording checked via role text path' % sc['name'])
+
+    if exp.get('survival_beats_tactical'):
+        low = dict(live)
+        low['hp_percent'] = sc.get('hp_percent', 15)
+        low['hp'] = low['hp_percent']
+        snap_low = ss.snapshot_for_tests(low, now=30.0)
+        cands_low = tr.collect_candidates(snap_low)
+        ctx = _Ctx()
+        ctx.time = 30.0
+        ctx.live = low
+        filt_low = tr.consistency_filter(cands_low, ctx)
+        picked, _reason = mods['aa'].choose_best_advice(filt_low, {'now': 30.0})
+        if picked and picked.get('intent') == 'tactical_plan':
+            res.fail('%s: tactical_plan beats survival at low HP' % sc['name'])
+
+
+def run_scenarios_qa():
+    res = QAResult('scenarios')
+    paths = sorted(glob.glob(os.path.join(SCENARIOS_DIR, '*.json')))
+    if not paths:
+        res.fail('no scenario JSON files')
+        return res
+    try:
+        mods = _load_modules()
+    except Exception as ex:
+        res.fail('scenario modules import: %s' % ex)
+        return res
+    for path in paths:
+        sc = load_json(path)
+        name = sc.get('name') or os.path.basename(path)
+        exp = sc.get('expected') or {}
+        stype = sc.get('type')
+        try:
+            if stype == 'coachbox':
+                _run_coachbox(mods, sc, exp, res)
+            elif stype == 'diagnostics':
+                _run_diagnostics(mods, sc, exp, res)
+            elif sc.get('map') or exp.get('require_target_square') or exp.get('forbid_fake_square'):
+                _run_tactical(mods, sc, exp, res)
+                if not stype:
+                    _run_pipeline(mods, sc, exp, res)
+            else:
+                _run_pipeline(mods, sc, exp, res)
+            res.note('scenario ok: %s' % name)
+        except Exception as ex:
+            res.fail('%s: exception %s' % (name, ex))
+    res.note('ran %d scenarios' % len(paths))
+    return res

@@ -1,0 +1,12 @@
+{
+  "name": "spg_no_shot_static",
+  "vehicle_class": "spg",
+  "lit": false,
+  "fired_recently": false,
+  "shots_same_pos": 0,
+  "enemy_spg_alive": true,
+  "phase": "mid",
+  "expected": {
+    "forbidden_text": ["контрбатар", "counterbattery", "предсказуем"]
+  }
+}

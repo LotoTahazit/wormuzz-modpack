@@ -1,0 +1,12 @@
+{
+  "name": "tactical_plan_without_square_forbidden",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "phase": "opening",
+  "expected": {
+    "require_target_square": true,
+    "forbidden_vague_only": ["переедь", "смени сектор", "держи позицию"]
+  }
+}

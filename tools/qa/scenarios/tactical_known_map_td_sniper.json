@@ -1,0 +1,15 @@
+{
+  "name": "tactical_known_map_td_sniper",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "phase": "opening",
+  "battle_elapsed": 5,
+  "expected": {
+    "require_target_square": true,
+    "require_target_pos": true,
+    "require_marker": true,
+    "require_text_lines": 3
+  }
+}

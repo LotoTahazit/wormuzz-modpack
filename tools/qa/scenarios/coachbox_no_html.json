@@ -1,0 +1,9 @@
+{
+  "name": "coachbox_no_html",
+  "type": "coachbox",
+  "sample_text": "<font color=\"#FFD24A\"><b>Title</b></font>\n<font color=\"#FFF4B0\">Reason</font>\n<font color=\"#FFFFFF\">Action</font>",
+  "expected": {
+    "forbidden_output": ["<font", "<b>", "<br"],
+    "require_labels": 3
+  }
+}

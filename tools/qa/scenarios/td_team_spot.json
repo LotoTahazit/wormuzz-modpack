@@ -1,0 +1,15 @@
+{
+  "name": "td_team_spot",
+  "vehicle_class": "td",
+  "role": "td_assault",
+  "subrole": "td_assault",
+  "lit": false,
+  "team_spot": 2,
+  "allies_near_radius": 1,
+  "support_available": true,
+  "phase": "mid",
+  "expected": {
+    "allowed_text": ["играй по свету союзников"],
+    "forbidden_text": ["дай свет", "посвети", "активный свет", "разведай"]
+  }
+}

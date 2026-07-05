@@ -1,0 +1,12 @@
+{
+  "name": "late_battle_no_advice",
+  "type": "diagnostics",
+  "vehicle_class": "td",
+  "subrole": "td_assault",
+  "phase": "late",
+  "battle_elapsed": 120,
+  "audit": true,
+  "expected": {
+    "require_silent_or_heartbeat": true
+  }
+}

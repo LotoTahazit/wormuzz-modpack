@@ -1,0 +1,13 @@
+{
+  "name": "tactical_unknown_map",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "unknown_map_xyz",
+  "phase": "opening",
+  "battle_elapsed": 5,
+  "expected": {
+    "allow_generic": true,
+    "forbid_fake_square": true,
+    "forbid_marker": true
+  }
+}

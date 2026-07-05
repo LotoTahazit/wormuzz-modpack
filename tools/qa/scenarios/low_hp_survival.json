@@ -1,0 +1,14 @@
+{
+  "name": "low_hp_survival",
+  "vehicle_class": "td",
+  "role": "td_sniper",
+  "subrole": "td_sniper",
+  "lit": false,
+  "hp_percent": 15,
+  "phase": "opening",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "expected": {
+    "survival_beats_tactical": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "lit_false_no_damage",
+  "vehicle_class": "td",
+  "role": "td_sniper",
+  "subrole": "td_sniper",
+  "lit": false,
+  "ever_lit": false,
+  "damage": 0,
+  "recent_damage_taken": false,
+  "phase": "mid",
+  "expected": {
+    "forbidden_problem_ids": ["confirmed_danger"],
+    "forbidden_text": ["тебя палят", "по тебе целятся", "тебя просчитали"]
+  }
+}

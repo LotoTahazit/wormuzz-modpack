@@ -1,0 +1,15 @@
+{
+  "name": "td_unknown_allies",
+  "vehicle_class": "td",
+  "role": "td_assault",
+  "subrole": "td_assault",
+  "lit": false,
+  "enemies_near": 2,
+  "allies_near_radius": null,
+  "allies_same_sector": null,
+  "allies_supporting_line": null,
+  "phase": "mid",
+  "expected": {
+    "forbidden_problem_ids": ["alone_flank"]
+  }
+}

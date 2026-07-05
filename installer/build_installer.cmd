@@ -1,5 +1,6 @@
 @echo off
 chcp 65001 >nul
+set "PYTHONIOENCODING=cp1251"
 set "HERE=%~dp0"
 call "%HERE%sync_expromt.cmd" || exit /b 1
 if not defined WORMUZZ_MT_PY27 if exist "C:\Python27\python.exe" set "WORMUZZ_MT_PY27=C:\Python27\python.exe"
@@ -15,11 +16,25 @@ set "PY27=%HERE%.cache\py27\tools\python.exe"
 if exist "%PY27%" (
   "%PY27%" "%HERE%..\wormuzz_xp_convert_filter\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_xp_convert_filter\output\wormuzz.xp_convert_filter.wotmod" "%HERE%wormuzz.xp_convert_filter.wotmod" >nul
+  "%PY27%" "%HERE%..\wormuzz_ballistic_reticle\_pack.py" || exit /b 1
+  copy /Y "%HERE%..\wormuzz_ballistic_reticle\output\wormuzz.ballistic_reticle.wotmod" "%HERE%wormuzz.ballistic_reticle.wotmod" >nul
+  "%PY27%" "%HERE%_pack_nidin_mt.py" || exit /b 1
+  "%PY27%" "%HERE%..\wormuzz_smart_guide\_pack.py" || exit /b 1
 )
 set "ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=C:\Program Files\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" (echo ISCC not found. Install Inno Setup 6. & exit /b 1)
+if not exist "%PY27%" if exist "C:\Python27\python.exe" set "PY27=C:\Python27\python.exe"
+if not exist "%PY27%" if exist "%HERE%.cache\py27\tools\python.exe" set "PY27=%HERE%.cache\py27\tools\python.exe"
+if exist "%PY27%" (
+  "%PY27%" "%HERE%..\tools\qa\run_smart_coach_qa.py" --platform wg --release
+  if errorlevel 1 (
+    echo QA FAIL — installer build blocked.
+    echo See tools/qa/reports/smart_coach_qa_report.txt
+    exit /b 1
+  )
+)
 if not exist "%HERE%Output" mkdir "%HERE%Output"
 del /q "%HERE%Output\wormuZZ_ModPack_v*_Installer.exe" 2>nul
 "%ISCC%" "%HERE%installer.iss"

@@ -1,0 +1,120 @@
+---
+description: Mandatory QA Department gate — release blocker for Smart Coach / ModPack
+alwaysApply: true
+---
+
+# wormuZZ ModPack / Smart Coach — Mandatory QA Gate
+
+QA Department — **обязательный release blocker**, не опциональный шаг.
+
+**Non-negotiable:** не предлагать сборку/release installer, пока QA не прогнан.  
+Любое изменение (feature, bugfix, UI, tactical maps, CoachBox, minimap marker, advice logic, platform, installer/package) — **сначала QA**.
+
+## Mindset
+
+```text
+No QA report = not ready.
+QA FAIL = do not build.
+QA CONDITIONAL PASS = dev installer only.
+QA PASS = release allowed.
+```
+
+## Порядок работы (installer)
+
+```text
+1. Implement change.
+2. python wormuzz_smart_guide/sanity_check.py
+3. python tools/qa/run_smart_coach_qa.py --platform …
+4. Review tools/qa/reports/smart_coach_qa_report.txt
+5. PASS → release installer; иначе — не release.
+6. Live battle test — только после PASS + сборки.
+```
+
+**Never build installer first and test later.**
+
+## Required QA commands
+
+По умолчанию — **обе платформы**:
+
+```bash
+python wormuzz_smart_guide/sanity_check.py
+python tools/qa/run_smart_coach_qa.py --platform all
+```
+
+| Сборка | QA |
+|--------|-----|
+| WG only (явный запрос) | `--platform wg` |
+| Lesta only (явный запрос) | `--platform lesta` |
+| Infrastructure / early check | `--platform all --dry-run` |
+
+Release scripts (уже с `--release`):
+
+- `installer\build_installer.cmd` → `--platform wg --release`
+- `installer\build_installer_mirtanks.cmd` → `--platform lesta --release`
+
+## Release gate
+
+| Final verdict | Release decision |
+|---------------|------------------|
+| **PASS** | release installer allowed |
+| **CONDITIONAL PASS** | dev/test installer only — **не** предлагать release |
+| **FAIL** | installer blocked — **остановиться и чинить** |
+
+FAIL → `QA FAIL — installer build blocked.` → `tools/qa/reports/smart_coach_qa_report.txt`
+
+## Required report after every task
+
+```text
+Commands run:
+- python wormuzz_smart_guide/sanity_check.py
+- python tools/qa/run_smart_coach_qa.py --platform ...
+
+QA Department:
+- Common QA: PASS/FAIL
+- WG QA: PASS/FAIL/SKIPPED
+- Lesta QA: PASS/FAIL/SKIPPED
+- Installer QA: PASS/FAIL/CONDITIONAL
+- Final verdict: PASS/CONDITIONAL PASS/FAIL
+
+Release decision:
+- PASS: release installer allowed
+- CONDITIONAL PASS: dev installer only
+- FAIL: installer blocked
+```
+
+## QA scope
+
+**Common QA:** py2.7; no f-strings / dataclasses / pathlib / type hints / eval / exec; no forbidden `__import__` in XVM/PyMacro runtime; advice consistency; tactical scenarios; CoachBox readability (no HTML); tactical_maps.json validity; minimap marker safety; installer manifest.
+
+**Platform QA:** profiles `tools/qa/platform_profiles/wg.json` / `lesta.json`; no WG-only paths in Lesta build; no Lesta-only paths in WG build; correct packages, log markers, installer naming per profile.
+
+## Mandatory gameplay absurdity checks (pre-battle)
+
+QA must catch before live battle:
+
+- TD/PT: no «дай свет», «посвети», «активный свет», «разведай» unless `td_scout_like`.
+- TD/PT + allies/support: no «ты один», «без союзников», no `alone_flank`.
+- `enemy_alive_total` ≠ `enemies_near`.
+- Unknown allies → no `alone_flank`.
+- SPG without shots → no counterbattery warning.
+- `lit=false` + no damage → no confirmed danger.
+- CoachBox → plain text, no HTML tags.
+- Known map tactical plan → square, pos, marker request, 3 text lines.
+- Unknown map → no fake square/marker.
+- Survival/confirmed danger overrides tactical plan; role hint must not override opening tactical plan.
+
+## Tactical standard
+
+Generic hints alone («переедь», «смени сектор», «держи позицию») — **недостаточно** для `tactical_plan`.
+
+Valid plan includes: target square, minimap position, hold sector/fireline, fallback square, marker request, 3 short CoachBox lines.
+
+Example:
+
+```text
+ПТ-снайпер: займи E5.
+Держи прострел E5→F6.
+Если фланг падает — откат D6.
+```
+
+См. также `tools/qa/scenarios/` и `.cursor/rules/rebuild-installer.mdc`.
