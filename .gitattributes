@@ -1,0 +1,9 @@
+# Windows batch / installer scripts
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.iss text eol=crlf
+
+# Source / data — keep LF
+*.py text eol=lf
+*.json text eol=lf
