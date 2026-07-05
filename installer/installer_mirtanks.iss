@@ -71,8 +71,8 @@ Source: "mir_tanki_mods\Рандомный танк ui\mods\payload\*"; DestDir:
 Source: "xvm\lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\net.openwg.gameface_*.mtmod"
 ; ── XVM res_mods: default, py_macro, shared_resources ──
 Source: "xvm\lesta\res_mods\*"; DestDir: "{app}\res_mods"; Excludes: "xvm.xc.sample;__pycache__;*.pyc;{#LestaClientVersion}"; Components: xvm; Flags: recursesubdirs ignoreversion
-Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion skipifsourcedoesntexist
-Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion skipifsourcedoesntexist
+Source: "shared\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion skipifsourcedoesntexist
+Source: "shared\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: "xvm\expromt"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "Прицел Леста\reticle_preset_lesta.xml"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion

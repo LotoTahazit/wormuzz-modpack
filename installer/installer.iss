@@ -2,8 +2,7 @@
 ; WoT Mod Installer (FINAL CLEAN)
 ; =========================
 ; WG installer: wormuzz.random_vehicle.wotmod, EXPROMT_MAX, xvm\wg\…
-; Shared py_macro (Phase 2: move out of mir_tanki_mods\lesta tree):
-;   mir_tanki_mods\xvm\lesta\…\wormuzz_pack_update.py, wormuzz_reticle_preset.py
+; Shared py_macro (WG + Lesta): shared\py_macro\wormuzz_pack_update.py, wormuzz_reticle_preset.py
 ; 2) ISCC. Обновить конфиг: sync_expromt.cmd
 ; 3) iscustom: сразу страница чекбоксов компонентов; все галочки отмечены по умолчанию (см. [Code]);
 ;    под списком — TLabel с подробным описанием выделенного мода (обновляется по клику).
@@ -101,8 +100,8 @@ Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; 
 Source: "xvm\wg\res_mods\*"; DestDir: "{app}\res_mods"; Components: xvm; Flags: recursesubdirs ignoreversion; Excludes: "wormuzz_tach.py;__pycache__;*.pyc;{#WotClientVersion}"
 ; Готовый res_map (ModsListButton) — UiResourceManager читает его при старте; без перезапуска клиента.
 Source: "xvm\wg\res_map_seed\res_map.json"; DestDir: "{app}\modpack_tools\res_map_seed"; Components: xvm; Flags: ignoreversion
-Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
-Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
+Source: "shared\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
+Source: "shared\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
 Source: "xvm\wg\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion
 Source: "Прицел\reticle_preset_wg.xml"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion

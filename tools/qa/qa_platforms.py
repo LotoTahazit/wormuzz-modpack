@@ -133,6 +133,22 @@ def run_platform_qa(platform, dry_run, release_mode):
                         res.fail('Lesta ISS missing smart_guide component')
                 elif platform == 'wg':
                     res.note('package ref not in ISS (may be staged by script): %s' % pkg)
+        if platform == 'wg':
+            for line in iss_txt.splitlines():
+                s = line.strip()
+                if s.startswith(';') or not s.lower().startswith('source:'):
+                    continue
+                low = s.lower()
+                if 'mir_tanki_mods' in low and 'lesta' in low:
+                    res.fail('WG ISS sources Lesta staging path')
+            for name in ('wormuzz_pack_update.py', 'wormuzz_reticle_preset.py'):
+                if not os.path.isfile(os.path.join(
+                        INSTALLER_DIR, 'shared', 'py_macro', name)):
+                    res.fail('WG shared macro missing: %s' % name)
+        elif platform == 'lesta':
+            for name in ('wormuzz_pack_update.py', 'wormuzz_reticle_preset.py'):
+                if 'shared\\py_macro\\%s' % name not in iss_txt.replace('/', '\\'):
+                    res.fail('Lesta ISS missing shared macro: %s' % name)
     else:
         res.fail('installer script missing: %s' % iss_name)
 

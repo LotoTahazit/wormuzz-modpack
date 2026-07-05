@@ -3,9 +3,8 @@
 
 WG: reticle_preset_wg.xml → %AppData%\\Wargaming.net\\…
 Lesta (Мир танков): reticle_preset_lesta.xml → %AppData%\\Lesta\\MirTankov\\…
-Общие ключи replayPrefs — одинаковые значения; Lesta-only допишем отдельно при появлении эталона.
+PyMacro: os/sys не использовать (XVM parser).
 """
-
 from __future__ import print_function
 
 print('[WormuzzReticle] MODULE IMPORTED')
@@ -88,23 +87,23 @@ def _isfile(path):
         return False
 
 
+def _et():
+    return __import__('xml.etree.ElementTree', globals(), locals(), ['ElementTree'], -1)
+
+
+def _ctypes():
+    return __import__('ctypes')
+
+
 def _appdata():
     try:
-        import os
-        p = os.environ.get('APPDATA') or os.environ.get('AppData')
-        if p:
-            return unicode(p)
-    except Exception:
-        pass
-    try:
-        import ctypes
-        buf = ctypes.create_unicode_buffer(260)
-        if ctypes.windll.shell32.SHGetFolderPathW(None, 26, None, 0, buf) == 0:
+        ct = _ctypes()
+        buf = ct.create_unicode_buffer(260)
+        if ct.windll.shell32.SHGetFolderPathW(None, 26, None, 0, buf) == 0:
             return buf.value
     except Exception:
         pass
     return u''
-
 
 def _find_preset_xml(preset_rel):
     for roots in ((), ('..',), ('..', '..')):
@@ -119,7 +118,7 @@ def _load_preset_values(preset_rel):
     if not px:
         return None
     try:
-        import xml.etree.ElementTree as ET
+        ET = _et()
         root = ET.parse(px).getroot()
         rp = root.find('replayPrefs')
         if rp is None:
@@ -175,7 +174,7 @@ def _matches_preset(replay, preset):
 
 
 def _apply_to_prefs(prefs_path, preset):
-    import xml.etree.ElementTree as ET
+    ET = _et()
     tree = ET.parse(prefs_path)
     root = tree.getroot()
     scripts = root.find('scriptsPreferences')
@@ -194,8 +193,8 @@ def _apply_to_prefs(prefs_path, preset):
     try:
         open(tmp, 'rb').close()
         try:
-            import ctypes
-            k = ctypes.windll.kernel32
+            ct = _ctypes()
+            k = ct.windll.kernel32
             k.MoveFileExW(tmp, prefs_path, 1)
         except Exception:
             data = open(tmp, 'rb').read()
@@ -223,7 +222,7 @@ def _try_apply_once():
         _log('skip (' + label + '): preferences.xml not found')
         return
     try:
-        import xml.etree.ElementTree as ET
+        ET = _et()
         root = ET.parse(prefs_path).getroot()
         scripts = root.find('scriptsPreferences')
         replay = scripts.find('replayPrefs') if scripts is not None else None

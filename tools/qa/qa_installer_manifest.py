@@ -26,6 +26,43 @@ _RUNTIME_FILES = (
     'common.py',
 )
 _CONFIG_FILES = ('tactical_maps.json',)
+_SHARED_MACROS = (
+    'shared/py_macro/wormuzz_pack_update.py',
+    'shared/py_macro/wormuzz_reticle_preset.py',
+)
+
+
+def _iss_active_source(txt):
+    lines = []
+    for line in txt.splitlines():
+        s = line.strip()
+        if not s or s.startswith(';'):
+            continue
+        if s.lower().startswith('source:'):
+            lines.append(s)
+    return lines
+
+
+def _check_shared_py_macro(res):
+    for rel in _SHARED_MACROS:
+        path = os.path.join(INSTALLER_DIR, rel.replace('/', os.sep))
+        if not os.path.isfile(path):
+            res.fail('shared py_macro missing: %s' % rel)
+    for iss in ('installer.iss', 'installer_mirtanks.iss'):
+        path = os.path.join(INSTALLER_DIR, iss)
+        if not os.path.isfile(path):
+            continue
+        active = '\n'.join(_iss_active_source(read_text(path)))
+        for rel in _SHARED_MACROS:
+            win = rel.replace('/', '\\')
+            if win not in active and rel not in active:
+                res.fail('%s missing shared macro: %s' % (iss, os.path.basename(rel)))
+    wg = os.path.join(INSTALLER_DIR, 'installer.iss')
+    if os.path.isfile(wg):
+        for line in _iss_active_source(read_text(wg)):
+            low = line.lower()
+            if 'mir_tanki_mods' in low and 'lesta' in low:
+                res.fail('WG installer references Lesta staging: %s' % line[:100])
 
 
 def _find_wotmod(platform):
@@ -77,6 +114,8 @@ def run_installer_qa(platform, dry_run, release_mode):
                 res.fail('profile missing: %s' % p)
     elif not os.path.isfile(prof_path):
         res.fail('profile missing: %s' % prof_path)
+
+    _check_shared_py_macro(res)
 
     wotmod = _find_wotmod(platform if platform != 'all' else 'wg')
     if wotmod:
