@@ -1,4 +1,4 @@
-/** @typedef {{ ASSETS: Fetcher; GIT_REPO: string; GIT_BRANCH: string }} Env */
+/** @typedef {{ ASSETS: Fetcher; GIT_REPO: string; GIT_BRANCH: string; GIT_SHA: string }} Env */
 
 const SITE_DIR = 'Сайт';
 
@@ -35,9 +35,9 @@ export default {
 /** @param {Env} env @param {string} file @param {ExecutionContext} ctx */
 async function fetchSiteFromGit(env, file, ctx) {
   const repo = env.GIT_REPO || 'LotoTahazit/wormuzz-mod';
-  const branch = env.GIT_BRANCH || 'main';
+  const ref = (env.GIT_SHA && env.GIT_SHA.length > 6) ? env.GIT_SHA : (env.GIT_BRANCH || 'main');
   const ghUrl =
-    `https://raw.githubusercontent.com/${repo}/${branch}/installer/${SITE_DIR}/${file}`;
+    `https://raw.githubusercontent.com/${repo}/${ref}/installer/${SITE_DIR}/${file}`;
 
   const cache = caches.default;
   const cacheKey = new Request(ghUrl, { method: 'GET' });
