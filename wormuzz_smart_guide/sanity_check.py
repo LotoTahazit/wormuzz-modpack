@@ -6,11 +6,45 @@ import json
 import os
 import subprocess
 import sys
+import warnings
 import zipfile
+
+warnings.filterwarnings(
+    'ignore', category=RuntimeWarning,
+    message='.*Parent module .* not found while handling absolute import')
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'src')
 FAILS = 0
+_SG_STUBS = (
+    'gui', 'gui.mods', 'gui.mods.smart_guide', 'gui.mods.smart_guide.smart_coach')
+
+
+def _sg_client_root():
+    return os.path.join(HERE, 'src', 'res', 'scripts', 'client')
+
+
+def _ensure_sg_stubs(root=None):
+    import imp
+    root = root or _sg_client_root()
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    if 'BigWorld' not in sys.modules:
+        bw = imp.new_module('BigWorld')
+        bw.time = lambda: 0.0
+        sys.modules['BigWorld'] = bw
+    for stub in _SG_STUBS:
+        parts = stub.split('.')
+        if stub not in sys.modules:
+            mod = imp.new_module(stub)
+            mod.__path__ = [os.path.join(root, *parts)]
+            mod.__package__ = stub
+            sys.modules[stub] = mod
+        elif not getattr(sys.modules[stub], '__path__', None):
+            sys.modules[stub].__path__ = [os.path.join(root, *parts)]
+        if len(parts) > 1:
+            parent = sys.modules['.'.join(parts[:-1])]
+            setattr(parent, parts[-1], sys.modules[stub])
 
 
 def fail(msg):
@@ -378,18 +412,7 @@ def check_absurd_advice():
         bw = imp.new_module('BigWorld')
         bw.time = lambda: 0.0
         sys.modules['BigWorld'] = bw
-    for stub in ('gui', 'gui.mods', 'gui.mods.smart_guide'):
-        parts = stub.split('.')
-        if stub not in sys.modules:
-            mod = imp.new_module(stub)
-            mod.__path__ = [os.path.join(root, *parts)]
-            mod.__package__ = stub
-            sys.modules[stub] = mod
-        elif not hasattr(sys.modules[stub], '__path__'):
-            sys.modules[stub].__path__ = [os.path.join(root, *parts)]
-        if len(parts) > 1:
-            parent = sys.modules['.'.join(parts[:-1])]
-            setattr(parent, parts[-1], sys.modules[stub])
+    _ensure_sg_stubs(root)
     import gui.mods.smart_guide as sg
     common_path = os.path.join(root, 'gui', 'mods', 'smart_guide', 'common.py')
     common = imp.load_source('gui.mods.smart_guide.common', common_path)
@@ -989,6 +1012,7 @@ def run_smoke():
 
 def main():
     print('=== sanity-check v0.9.2 ===')
+    _ensure_sg_stubs()
     clean_src_pyc()
     check_version()
     check_shipped_settings()
@@ -1015,7 +1039,10 @@ def main():
         check_wotmod_after_pack()
         check_wotmod_markers()
     print('=== done: %d failures ===' % FAILS)
-    return 1 if FAILS else 0
+    code = 1 if FAILS else 0
+    print('Final result: %s' % ('PASS' if not FAILS else 'FAIL'))
+    print('Exit code: %d' % code)
+    return code
 
 
 if __name__ == '__main__':

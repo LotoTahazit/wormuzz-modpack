@@ -1,0 +1,505 @@
+# -*- coding: utf-8 -*-
+"""Smart Coach — маркеры тактики на миникарте (мигание click-click-click)."""
+from __future__ import print_function
+
+from gui.mods.smart_guide import common
+
+_TARGET = None
+_FALLBACK = None
+_HOLD = None
+_RING = None
+_LABEL = None
+_ACTIVE_PLAN = None
+_VISIBLE = False
+_PULSE_TOKEN = 0
+_LAST_WORLD = None
+
+_PULSE_CLICKS = 7
+_PULSE_ON = 0.22
+_PULSE_OFF = 0.14
+_HOLD_AFTER = 45.0
+_KEEPALIVE_SEC = 14.0
+_KEEPALIVE_MAX = 120.0
+_Z_MAIN = 4.65
+_Z_RING = 4.75
+_Z_LABEL = 4.80
+
+
+def _screen_size():
+    try:
+        import GUI
+        sw, sh = GUI.screenResolution()
+        return float(sw), float(sh)
+    except Exception:
+        return 1920.0, 1080.0
+
+
+def _minimap_rect():
+    sw, sh = _screen_size()
+    ms = max(sh / 6.5, 100.0)
+    margin = max(sh * 0.006, 2.0)
+    left = max(sw - ms - margin, 0.0)
+    top = max(sh - ms - margin, 0.0)
+    return sw, sh, left, top, ms
+
+
+def _log(msg):
+    common.log_info('[SmartCoach][tactical_marker] ' + msg)
+
+
+def _norm_to_clip(nx, ny):
+    sw, sh, left, top, ms = _minimap_rect()
+    px = left + float(nx) * ms
+    # ny=0 юг (низ карты), ny=1 север (верх карты)
+    py = top + (1.0 - float(ny)) * ms
+    screen_x = px / sw
+    screen_y = py / sh
+    gx = (screen_x - 0.5) * 2.0
+    gy = 1.0 - (screen_y * 2.0)
+    return gx, gy, px, py
+
+
+def _world_from_norm(pos):
+    global _LAST_WORLD
+    if not pos or len(pos) < 2:
+        return None
+    try:
+        import BigWorld
+        from Avatar import PlayerAvatar
+        from gui.mods.smart_guide import tactical_recorder as tr
+        p = BigWorld.player()
+        if not isinstance(p, PlayerAvatar):
+            return None
+        bbox = tr._arena_bbox(p.arena)
+        if bbox is None:
+            return None
+        min_x, min_z, max_x, max_z = bbox
+        w = max(max_x - min_x, 1.0)
+        h = max(max_z - min_z, 1.0)
+        wx = min_x + float(pos[0]) * w
+        wz = min_z + (1.0 - float(pos[1])) * h
+        _LAST_WORLD = (wx, wz)
+        return wx, wz
+    except Exception:
+        return None
+
+
+def _terrain_y(space_id, wx, wz, fallback=0.0):
+    try:
+        import BigWorld
+        import Math
+        hit = BigWorld.wg_collideSegment(
+            space_id,
+            Math.Vector3(wx, 400.0, wz),
+            Math.Vector3(wx, -400.0, wz))
+        if hit:
+            return hit[0][0].y
+    except Exception:
+        pass
+    return fallback
+
+
+def _in_arty_sight():
+    """САУ в арт-прицеле — native ping выбивает из sight (sendAttention + forced GUI)."""
+    try:
+        import BigWorld
+        from Avatar import PlayerAvatar
+        p = BigWorld.player()
+        if not isinstance(p, PlayerAvatar):
+            return False
+        veh = p.getVehicleAttached()
+        if veh is None:
+            return False
+        tags = getattr(
+            getattr(getattr(veh, 'typeDescriptor', None), 'type', None),
+            'tags', ()) or ()
+        if 'SPG' not in tags:
+            return False
+        ih = getattr(p, 'inputHandler', None)
+        if ih is None:
+            return False
+        mode = getattr(ih, 'ctrlModeName', None)
+        if mode is None:
+            return False
+        try:
+            from constants import CTRL_MODE_NAMES
+            arty_modes = tuple(x for x in (
+                CTRL_MODE_NAMES.ARTY,
+                getattr(CTRL_MODE_NAMES, 'ARTY_TRAJECTORY', None),
+                getattr(CTRL_MODE_NAMES, 'STRATEGIC', None),
+            ) if x is not None)
+            return mode in arty_modes
+        except Exception:
+            return unicode(mode) in (u'arty', u'ARTY', u'strategic')
+    except Exception:
+        return False
+
+
+def _native_ping(pos):
+    """Видимый ping «Внимание на точку» — тот же путь, что Ctrl+ЛКМ по миникарте."""
+    if _in_arty_sight():
+        _log('ping skipped reason=arty_sight')
+        return False
+    w = _world_from_norm(pos)
+    if not w:
+        return False
+    wx, wz = w
+    try:
+        import BigWorld
+        import Math
+        from Avatar import PlayerAvatar
+        p = BigWorld.player()
+        if not isinstance(p, PlayerAvatar):
+            return False
+        wy = _terrain_y(p.spaceID, wx, wz)
+        try:
+            wy = max(wy, float(p.position.y) - 5.0)
+        except Exception:
+            pass
+        position = Math.Vector3(wx, wy, wz)
+        gsp = getattr(p, 'guiSessionProvider', None)
+        chat = getattr(getattr(gsp, 'shared', None), 'chatCommands', None)
+        if chat is None:
+            return False
+        send = getattr(chat, 'sendAttentionToPosition3D', None)
+        if not callable(send):
+            return False
+        cmd = None
+        try:
+            from chat_commands_consts import BATTLE_CHAT_COMMAND_NAMES
+            cmd = BATTLE_CHAT_COMMAND_NAMES.ATTENTION_TO_POSITION
+        except Exception:
+            pass
+        from gui.battle_control import avatar_getter
+        avatar_getter.setForcedGuiControlMode(True)
+        try:
+            if cmd is not None:
+                send(position, cmd)
+            else:
+                send(position)
+        finally:
+            avatar_getter.setForcedGuiControlMode(False)
+        return True
+    except Exception as ex:
+        _log('ping fail=%s' % ex)
+    return False
+
+
+def _make_dot(text, color, z, font='default_small.font'):
+    import GUI
+    t = GUI.Text(text)
+    t.font = font
+    t.horizontalAnchor = 'CENTER'
+    t.verticalAnchor = 'CENTER'
+    t.horizontalPositionMode = 'CLIP'
+    t.verticalPositionMode = 'CLIP'
+    t.colour = color
+    t.visible = False
+    t.position = (0.0, 0.0, z)
+    GUI.addRoot(t)
+    return t
+
+
+def _ensure_widgets():
+    global _TARGET, _FALLBACK, _HOLD, _RING, _LABEL
+    if _TARGET is not None:
+        return True
+    try:
+        _TARGET = _make_dot(u'***', (255, 220, 40, 255), _Z_MAIN)
+        _FALLBACK = _make_dot(u'**', (255, 140, 40, 230), _Z_MAIN - 0.01)
+        _HOLD = _make_dot(u'***', (255, 255, 255, 255), _Z_MAIN)
+        _RING = _make_dot(u'+++', (255, 255, 80, 255), _Z_RING)
+        _LABEL = _make_dot(u'>>', (255, 255, 120, 255), _Z_LABEL)
+        return True
+    except Exception as ex:
+        _log('widgets created=false reason=%s' % ex)
+        return False
+
+
+def _place(widget, pos):
+    if widget is None or not pos or len(pos) < 2:
+        return None
+    gx, gy, px, py = _norm_to_clip(pos[0], pos[1])
+    widget.position = (gx, gy, widget.position[2])
+    widget.visible = True
+    return gx, gy, px, py
+
+
+def _place_label(square, pos):
+    if _LABEL is None or not square or not pos:
+        return
+    clip = _place(_LABEL, pos)
+    if clip is None:
+        return
+    gx, gy, px, py = clip
+    # подпись слева от точки на миникарте
+    sw, sh = _screen_size()
+    lx = (max(px - 42.0, 0.0) / sw - 0.5) * 2.0
+    ly = gy + 0.06
+    _LABEL.text = u'\u2192 ' + unicode(square)
+    _LABEL.position = (lx, ly, _Z_LABEL)
+    _LABEL.visible = True
+
+
+def _hide_all():
+    for w in (_TARGET, _FALLBACK, _HOLD, _RING, _LABEL):
+        if w is not None:
+            try:
+                w.visible = False
+            except Exception:
+                pass
+
+
+def _pulse_finish(token, widgets, pos):
+    global _VISIBLE
+    if token != _PULSE_TOKEN:
+        return
+    for w in widgets:
+        if w is not None:
+            try:
+                w.visible = True
+            except Exception:
+                pass
+    if _RING is not None:
+        try:
+            _RING.visible = False
+        except Exception:
+            pass
+    if pos:
+        _native_ping(pos)
+    _VISIBLE = True
+
+
+def _pulse_step(token, widgets, pos, clicks_left, lit):
+    if token != _PULSE_TOKEN:
+        return
+    for w in widgets:
+        if w is not None:
+            try:
+                w.visible = lit
+            except Exception:
+                pass
+    if _RING is not None:
+        try:
+            _RING.visible = lit
+        except Exception:
+            pass
+    if lit and pos:
+        _native_ping(pos)
+    try:
+        import BigWorld
+    except Exception:
+        _pulse_finish(token, widgets, pos)
+        return
+    if lit:
+        BigWorld.callback(
+            _PULSE_ON,
+            lambda: _pulse_step(token, widgets, pos, clicks_left, False))
+        return
+    left = clicks_left - 1
+    if left <= 0:
+        BigWorld.callback(
+            _PULSE_OFF,
+            lambda: _pulse_finish(token, widgets, pos))
+        return
+    BigWorld.callback(
+        _PULSE_OFF,
+        lambda: _pulse_step(token, widgets, pos, left, True))
+
+
+def _start_pulse(widgets, pos, square):
+    global _PULSE_TOKEN
+    _PULSE_TOKEN += 1
+    tok = _PULSE_TOKEN
+    if _RING is not None and pos:
+        _place(_RING, pos)
+        _RING.visible = False
+    _place_label(square, pos)
+    _pulse_step(tok, widgets, pos, _PULSE_CLICKS, True)
+    ping_ok = _native_ping(pos) if pos else False
+    _log('pulse clicks=%d ping=%s' % (
+        _PULSE_CLICKS, 'attention' if ping_ok else 'no'))
+
+
+def show_tactical_marker(plan):
+    global _ACTIVE_PLAN, _VISIBLE
+    if not plan or not plan.get('marker'):
+        _log('show skipped reason=no_marker_data')
+        return False
+    if not _ensure_widgets():
+        return False
+    _ACTIVE_PLAN = plan
+    sq = plan.get('target_square', '')
+    pos = plan.get('target_pos') or []
+    kind = plan.get('advice_kind') or plan.get('phase') or 'target'
+    _hide_all()
+    widgets = []
+    clip = None
+    if kind in ('hold', 'fireline'):
+        clip = _place(_HOLD, pos)
+        widgets = [_HOLD]
+    else:
+        clip = _place(_TARGET, pos)
+        widgets = [_TARGET]
+    fb_sq = plan.get('fallback_square', '')
+    fb_pos = plan.get('fallback_pos') or []
+    if _FALLBACK is not None:
+        if fb_sq and fb_pos and kind not in ('retreat', 'regroup', 'cover'):
+            _place(_FALLBACK, fb_pos)
+            widgets.append(_FALLBACK)
+    _VISIBLE = True
+    _start_pulse(widgets, pos, sq)
+    _, _, _, _, ms = _minimap_rect()
+    if clip:
+        _log('show square=%s pos=%.2f,%.2f clip=%.2f,%.2f ms=%.0f kind=%s' % (
+            sq, pos[0], pos[1], clip[0], clip[1], ms, kind))
+    return True
+
+
+def update_tactical_marker(plan, reason='update'):
+    if not plan:
+        return hide_tactical_marker('no_plan')
+    _log('update square=%s reason=%s' % (plan.get('target_square', ''), reason))
+    return show_tactical_marker(plan)
+
+
+def hide_tactical_marker(reason='manual'):
+    global _VISIBLE, _ACTIVE_PLAN, _PULSE_TOKEN
+    _PULSE_TOKEN += 1
+    _hide_all()
+    if _VISIBLE:
+        _log('hide reason=%s' % reason)
+    _VISIBLE = False
+    _ACTIVE_PLAN = None
+
+
+def reping_plan(plan):
+    """Повторный ping без полного цикла совета (пока ситуация активна)."""
+    global _ACTIVE_PLAN, _VISIBLE
+    if not plan or not plan.get('marker'):
+        return False
+    pos = plan.get('target_pos') or []
+    if not pos or not _ensure_widgets():
+        return False
+    _ACTIVE_PLAN = plan
+    sq = plan.get('target_square', '')
+    _place(_TARGET, pos)
+    if _TARGET is not None:
+        _TARGET.visible = True
+    _place_label(sq, pos)
+    ping_ok = _native_ping(pos)
+    _VISIBLE = True
+    _log('reping square=%s ping=%s' % (sq or '?', 'attention' if ping_ok else 'no'))
+    return True
+
+
+def ping_tactical_square(plan):
+    return show_tactical_marker(plan)
+
+
+def _keepalive_step(token, pos, square, started):
+    global _VISIBLE
+    if token != _PULSE_TOKEN or not pos:
+        return
+    try:
+        import BigWorld
+        now = BigWorld.time()
+    except Exception:
+        return
+    if now - started > _KEEPALIVE_MAX:
+        hide_tactical_marker('keepalive_end')
+        return
+    ping_ok = _native_ping(pos)
+    if _TARGET is not None:
+        _place(_TARGET, pos)
+        _TARGET.visible = True
+    if _RING is not None:
+        _place(_RING, pos)
+        _RING.visible = True
+        BigWorld.callback(0.35, lambda t=token: _ring_off(t))
+    if square:
+        _place_label(square, pos)
+    _VISIBLE = True
+    _log('keepalive ping=%s square=%s' % (
+        'attention' if ping_ok else 'no', square or '?'))
+    BigWorld.callback(
+        _KEEPALIVE_SEC,
+        lambda: _keepalive_step(token, pos, square, started))
+
+
+def _ring_off(token):
+    if token != _PULSE_TOKEN or _RING is None:
+        return
+    try:
+        _RING.visible = False
+    except Exception:
+        pass
+
+
+def _start_keepalive(token, pos, square):
+    if token != _PULSE_TOKEN or not pos:
+        return
+    try:
+        import BigWorld
+        started = BigWorld.time()
+    except Exception:
+        return
+    _keepalive_step(token, pos, square, started)
+
+
+def show_preview_marker(plan, duration=None):
+    ok = show_tactical_marker(plan)
+    if not ok:
+        return False
+    hold = _HOLD_AFTER if duration is None else float(duration)
+    try:
+        import BigWorld
+        tok = _PULSE_TOKEN
+        sq = plan.get('target_square', '') if plan else ''
+        pos = (plan.get('target_pos') or []) if plan else []
+        pulse_end = _PULSE_CLICKS * (_PULSE_ON + _PULSE_OFF) + 0.5
+        BigWorld.callback(pulse_end, lambda t=tok, p=pos, s=sq: _start_keepalive(t, p, s))
+        if hold > 0 and hold < _KEEPALIVE_MAX:
+            BigWorld.callback(hold, lambda t=tok: _hide_if_same(t))
+    except Exception:
+        pass
+    return True
+
+
+def _hide_if_same(token):
+    if token == _PULSE_TOKEN:
+        hide_tactical_marker('preview_timeout')
+
+
+def destroy():
+    global _TARGET, _FALLBACK, _HOLD, _RING, _LABEL
+    hide_tactical_marker('destroy')
+    try:
+        import GUI
+        for w in (_TARGET, _FALLBACK, _HOLD, _RING, _LABEL):
+            if w is not None:
+                GUI.delRoot(w)
+    except Exception:
+        pass
+    _TARGET = None
+    _FALLBACK = None
+    _HOLD = None
+    _RING = None
+    _LABEL = None
+
+
+def uses_mouse():
+    return False
+
+
+def sanity_run_minimap_tests():
+    tests = []
+    tests.append((uses_mouse(), 'no_mouse'))
+    gx, gy, _px, _py = _norm_to_clip(0.5, 0.5)
+    tests.append((not (-1.0 <= gx <= 1.0), 'clip_x_range'))
+    tests.append((not (-1.0 <= gy <= 1.0), 'clip_y_range'))
+    tests.append((gx < 0.4, 'clip_x_not_right'))
+    tests.append((gy > -0.3, 'clip_y_not_bottom'))
+    # J1 (юго-восток) ниже центра миникарты, B9 (северо-запад) выше
+    tests.append((_PULSE_CLICKS < 5, 'pulse_clicks'))
+    return tests

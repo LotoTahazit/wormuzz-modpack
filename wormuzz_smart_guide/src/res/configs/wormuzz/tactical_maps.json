@@ -1,0 +1,270 @@
+{
+  "prokhorovka": {
+    "north": {
+      "td_sniper": {
+        "opening": [
+          {
+            "square": "E5",
+            "pos": [0.52, 0.46],
+            "hold": "E5-F6",
+            "fireline_from": "E5",
+            "fireline_to": "F6",
+            "fallback": "D6",
+            "fallback_pos": [0.43, 0.57],
+            "reason": "safe_fireline"
+          }
+        ]
+      },
+      "td_assault": {
+        "opening": [
+          {
+            "square": "D5",
+            "pos": [0.40, 0.50],
+            "hold": "D5-E5",
+            "fireline_from": "D5",
+            "fireline_to": "E5",
+            "fallback": "C5",
+            "fallback_pos": [0.32, 0.50],
+            "reason": "support_heavy_lane"
+          }
+        ]
+      },
+      "spg": {
+        "opening": [
+          {
+            "square": "A3",
+            "pos": [0.18, 0.62],
+            "hold": "A3-B3",
+            "fallback": "A2",
+            "fallback_pos": [0.15, 0.72],
+            "reason": "rear_cover"
+          }
+        ]
+      },
+      "lt": {
+        "opening": [
+          {
+            "square": "F2",
+            "pos": [0.58, 0.78],
+            "hold": "F2-G2",
+            "fallback": "E2",
+            "fallback_pos": [0.48, 0.80],
+            "reason": "early_spot_lane"
+          }
+        ]
+      }
+    },
+    "south": {
+      "td_sniper": {
+        "opening": [
+          {
+            "square": "E6",
+            "pos": [0.52, 0.54],
+            "hold": "E6-F5",
+            "fireline_from": "E6",
+            "fireline_to": "F5",
+            "fallback": "D7",
+            "fallback_pos": [0.43, 0.63],
+            "reason": "safe_fireline"
+          }
+        ]
+      },
+      "td_assault": {
+        "opening": [
+          {
+            "square": "D6",
+            "pos": [0.40, 0.55],
+            "hold": "D6-E6",
+            "fallback": "C6",
+            "fallback_pos": [0.32, 0.55],
+            "reason": "support_heavy_lane"
+          }
+        ]
+      }
+    }
+  },
+  "malinovka": {
+    "north": {
+      "td_sniper": {
+        "opening": [
+          {
+            "square": "C4",
+            "pos": [0.35, 0.42],
+            "hold": "C4-D4",
+            "fireline_from": "C4",
+            "fireline_to": "D4",
+            "fallback": "B4",
+            "fallback_pos": [0.26, 0.44],
+            "reason": "hill_second_line"
+          }
+        ]
+      },
+      "td_assault": {
+        "opening": [
+          {
+            "square": "D5",
+            "pos": [0.42, 0.50],
+            "hold": "D5-E5",
+            "fallback": "C5",
+            "fallback_pos": [0.33, 0.52],
+            "reason": "village_support"
+          }
+        ]
+      }
+    },
+    "south": {
+      "td_sniper": {
+        "opening": [
+          {
+            "square": "F7",
+            "pos": [0.55, 0.62],
+            "hold": "F7-G6",
+            "fireline_from": "F7",
+            "fireline_to": "G6",
+            "fallback": "E7",
+            "fallback_pos": [0.46, 0.65],
+            "reason": "field_fireline"
+          }
+        ]
+      }
+    }
+  },
+  "lakeville": {
+    "north": {
+      "td_sniper": {
+        "opening": [
+          {
+            "square": "G5",
+            "pos": [0.60, 0.48],
+            "hold": "G5-H5",
+            "fireline_from": "G5",
+            "fireline_to": "H5",
+            "fallback": "F5",
+            "fallback_pos": [0.50, 0.48],
+            "reason": "city_second_line"
+          }
+        ]
+      },
+      "td_assault": {
+        "opening": [
+          {
+            "square": "E6",
+            "pos": [0.48, 0.56],
+            "hold": "E6-F6",
+            "fallback": "D6",
+            "fallback_pos": [0.38, 0.58],
+            "reason": "alley_push"
+          }
+        ]
+      }
+    },
+    "south": {
+      "td_sniper": {
+        "opening": [
+          {
+            "square": "B6",
+            "pos": [0.22, 0.58],
+            "hold": "B6-C6",
+            "fireline_from": "B6",
+            "fireline_to": "C6",
+            "fallback": "A6",
+            "fallback_pos": [0.14, 0.60],
+            "reason": "west_ridge"
+          }
+        ]
+      }
+    }
+  },
+  "mines": {
+    "north": {
+      "td_sniper": {
+        "opening": [
+          {
+            "square": "D3",
+            "pos": [0.38, 0.35],
+            "hold": "D3-E3",
+            "fireline_from": "D3",
+            "fireline_to": "E3",
+            "fallback": "C3",
+            "fallback_pos": [0.30, 0.36],
+            "reason": "ridge_line"
+          }
+        ]
+      },
+      "td_assault": {
+        "opening": [
+          {
+            "square": "E4",
+            "pos": [0.46, 0.44],
+            "hold": "E4-F4",
+            "fallback": "D4",
+            "fallback_pos": [0.38, 0.45],
+            "reason": "hill_support"
+          }
+        ]
+      }
+    },
+    "south": {
+      "td_sniper": {
+        "opening": [
+          {
+            "square": "G7",
+            "pos": [0.58, 0.68],
+            "hold": "G7-H7",
+            "fireline_from": "G7",
+            "fireline_to": "H7",
+            "fallback": "F7",
+            "fallback_pos": [0.50, 0.70],
+            "reason": "valley_cover"
+          }
+        ]
+      }
+    }
+  },
+  "murovanka": {
+    "north": {
+      "td_sniper": {
+        "opening": [
+          {
+            "square": "C5",
+            "pos": [0.34, 0.50],
+            "hold": "C5-D5",
+            "fireline_from": "C5",
+            "fireline_to": "D5",
+            "fallback": "B5",
+            "fallback_pos": [0.25, 0.52],
+            "reason": "forest_second_line"
+          }
+        ]
+      },
+      "td_assault": {
+        "opening": [
+          {
+            "square": "E5",
+            "pos": [0.48, 0.50],
+            "hold": "E5-F5",
+            "fallback": "D5",
+            "fallback_pos": [0.40, 0.52],
+            "reason": "lane_support"
+          }
+        ]
+      }
+    },
+    "south": {
+      "td_sniper": {
+        "opening": [
+          {
+            "square": "F6",
+            "pos": [0.56, 0.58],
+            "hold": "F6-G6",
+            "fireline_from": "F6",
+            "fireline_to": "G6",
+            "fallback": "E6",
+            "fallback_pos": [0.47, 0.60],
+            "reason": "south_bush_line"
+          }
+        ]
+      }
+    }
+  }
+}

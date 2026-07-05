@@ -1,0 +1,1181 @@
+# -*- coding: utf-8 -*-
+"""Smart Coach — Tactical Map Planner: квадраты, секторы, fallback."""
+from __future__ import print_function
+
+import json
+import os
+import re
+
+from gui.mods.smart_guide import common
+
+_SQUARE_RE = re.compile(r'[A-J]\d{1,2}', re.I)
+_MAP_DB = None
+_BASE_COUNT = 0
+_USER_COUNT = 0
+_ACTIVE = None
+_OPENING_DONE = False
+_LAST_EMIT = 0.0
+_LAST_SQUARE = u''
+_PHASE = 'opening'
+_UPDATE_REASON = ''
+
+_ROLE_LABELS = {
+    'td_sniper': u'ПТ-снайпер',
+    'td_assault': u'Штурмовая ПТ',
+    'td_support': u'ПТ поддержки',
+    'td_brawler': u'ПТ-штурмовик',
+    'td_ambush': u'ПТ засада',
+    'td_scout_like': u'ПТ-разведчик',
+    'spg': u'САУ',
+    'arty_support': u'САУ',
+    'lt': u'ЛТ',
+    'light_scout': u'ЛТ',
+    'mt': u'СТ',
+    'medium_flex': u'СТ флекс',
+    'medium_support': u'СТ поддержка',
+    'ht': u'ТТ',
+    'heavy_push': u'ТТ пуш',
+    'heavy_anchor': u'ТТ якорь',
+}
+
+_GENERIC_CLASS_ROLES = frozenset((
+    'mt', 'ht', 'lt', 'td', 'spg', 'generic', 'unknown', '',
+))
+
+# подроль → класс танка (защита от «САУ-совета» на ЛТ и т.п.)
+_SUBROLE_CLASS = {
+    'spg': 'spg', 'arty_support': 'spg',
+    'lt': 'lt', 'light_scout': 'lt', 'lighttank': 'lt',
+    'ht': 'ht', 'heavy_push': 'ht', 'heavy_anchor': 'ht',
+    'mt': 'mt', 'medium_flex': 'mt', 'medium_support': 'mt',
+    'td_sniper': 'td', 'td_assault': 'td', 'td_support': 'td',
+    'td_ambush': 'td', 'td_brawler': 'td', 'td_scout_like': 'td',
+}
+
+
+def _vehicle_cls(snapshot):
+    cls = ((snapshot or {}).get('vehicle_class')
+           or (snapshot or {}).get('class') or 'mt').lower()
+    if cls in ('at-spg', 'at_spg'):
+        return 'td'
+    if cls in ('lighttank', 'light_tank', 'wheeledvehicle'):
+        return 'lt'
+    if cls in ('mediumtank', 'medium_tank'):
+        return 'mt'
+    if cls in ('heavytank', 'heavy_tank'):
+        return 'ht'
+    return cls or 'mt'
+
+
+def _subrole_matches_class(subrole, cls):
+    if not subrole or subrole in _GENERIC_CLASS_ROLES:
+        return True
+    want = _SUBROLE_CLASS.get(subrole)
+    return want is None or want == cls
+
+
+def _default_subrole(cls):
+    if cls == 'lt':
+        return 'light_scout'
+    if cls == 'spg':
+        return 'spg'
+    if cls == 'td':
+        return 'td_sniper'
+    if cls == 'ht':
+        return 'heavy_anchor'
+    if cls == 'mt':
+        return 'medium_flex'
+    return cls
+
+_SUBROLE_LOOKUP_ALIASES = {
+    'medium_flex': ('medium_flex', 'mt'),
+    'medium_support': ('medium_support', 'mt'),
+    'heavy_push': ('heavy_push', 'ht'),
+    'heavy_anchor': ('heavy_anchor', 'ht'),
+    'light_scout': ('light_scout', 'lt'),
+    'arty_support': ('arty_support', 'spg'),
+}
+
+_MAP_HINTS = (
+    ('prokhorovka', ('prohorovka', 'prokhorovka', '07_prohorovka')),
+    ('malinovka', ('malinovka', '02_malinovka')),
+    ('lakeville', ('lakeville', '04_lakeville')),
+    ('mines', ('mines', '10_hills', 'hills')),
+    ('murovanka', ('murovanka', '06_ensk', 'ensk')),
+    ('karelia', ('karelia', '01_karelia', u'карелия')),
+    ('caucasus', ('caucasus', '37_caucasus')),
+    ('japort', ('japort', '127_japort', 'japan')),
+)
+
+
+def _audit():
+    try:
+        from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+        return sc_cfg.battle_advice_audit()
+    except Exception:
+        return False
+
+
+def _log(msg):
+    if _audit():
+        common.log_info('[SmartCoach][tactical] ' + msg)
+
+
+def _log_db(msg):
+    common.log_info('[SmartCoach][tactical_db] ' + msg)
+
+
+def invalidate_map_db():
+    global _MAP_DB, _BASE_COUNT, _USER_COUNT
+    _MAP_DB = None
+    _BASE_COUNT = 0
+    _USER_COUNT = 0
+
+
+def _read_json(path):
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        with open(path, 'rb') as f:
+            return json.loads(f.read().decode('utf-8'))
+    except Exception:
+        return None
+
+
+def _base_map_paths():
+    paths = []
+    try:
+        cwd = os.getcwd()
+        if cwd:
+            paths.append(os.path.join(
+                cwd, 'res_mods', 'configs', 'wormuzz', 'tactical_maps.json'))
+    except Exception:
+        pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    paths.append(os.path.normpath(os.path.join(
+        here, '..', '..', '..', '..', '..', 'configs', 'wormuzz',
+        'tactical_maps.json')))
+    return paths
+
+
+def _user_map_paths():
+    paths = []
+    try:
+        cwd = os.getcwd()
+        if cwd:
+            paths.append(os.path.join(
+                cwd, 'res_mods', 'configs', 'wormuzz', 'tactical_maps_user.json'))
+    except Exception:
+        pass
+    return paths
+
+
+def _deep_copy_map(db):
+    if not isinstance(db, dict):
+        return {}
+    out = {}
+    for k, v in db.iteritems():
+        if isinstance(v, dict):
+            out[k] = _deep_copy_map(v)
+        elif isinstance(v, list):
+            out[k] = [dict(x) if isinstance(x, dict) else x for x in v]
+        else:
+            out[k] = v
+    return out
+
+
+def _merge_entry_into_db(db, entry):
+    if not isinstance(entry, dict):
+        return
+    map_key = normalize_map_key(entry.get('map') or '')
+    spawn = entry.get('spawn') or 'north'
+    subrole = entry.get('subrole') or 'generic'
+    phase = entry.get('phase') or 'opening'
+    if not map_key:
+        return
+    slot = {
+        'square': entry.get('square', ''),
+        'pos': list(entry.get('pos') or []),
+        'hold': entry.get('hold', ''),
+        'fallback': entry.get('fallback', ''),
+        'fallback_pos': list(entry.get('fallback_pos') or []),
+        'reason': entry.get('reason', 'manual_recorded'),
+    }
+    if entry.get('fireline_from'):
+        slot['fireline_from'] = entry.get('fireline_from')
+    if entry.get('fireline_to'):
+        slot['fireline_to'] = entry.get('fireline_to')
+    if map_key not in db:
+        db[map_key] = {}
+    if spawn not in db[map_key]:
+        db[map_key][spawn] = {}
+    if subrole not in db[map_key][spawn]:
+        db[map_key][spawn][subrole] = {}
+    db[map_key][spawn][subrole][phase] = [slot]
+    _log_db('override map=%s spawn=%s subrole=%s' % (map_key, spawn, subrole))
+
+
+def _merge_nested(dst, src):
+    if not isinstance(src, dict):
+        return
+    for k, v in src.iteritems():
+        if isinstance(v, dict):
+            if k not in dst or not isinstance(dst[k], dict):
+                dst[k] = {}
+            _merge_nested(dst[k], v)
+        else:
+            dst[k] = v
+
+
+def _load_maps():
+    global _MAP_DB, _BASE_COUNT, _USER_COUNT
+    if _MAP_DB is not None:
+        return _MAP_DB
+    base = {}
+    for path in _base_map_paths():
+        data = _read_json(path)
+        if isinstance(data, dict) and data:
+            base = data
+            break
+    db = _deep_copy_map(base)
+    _BASE_COUNT = len(base.keys()) if base else 0
+    _log_db('base maps loaded=%d' % _BASE_COUNT)
+    user_entries = []
+    for path in _user_map_paths():
+        data = _read_json(path)
+        if not isinstance(data, dict):
+            continue
+        if isinstance(data.get('entries'), list):
+            user_entries = data['entries']
+        else:
+            _merge_nested(db, data)
+    for entry in user_entries:
+        if isinstance(entry, dict):
+            _merge_entry_into_db(db, entry)
+    _USER_COUNT = len(user_entries)
+    if _USER_COUNT:
+        _log_db('user maps loaded=%d' % _USER_COUNT)
+    _MAP_DB = db
+    return _MAP_DB
+
+
+def reset_battle():
+    global _ACTIVE, _OPENING_DONE, _LAST_EMIT, _LAST_SQUARE, _PHASE, _UPDATE_REASON
+    _ACTIVE = None
+    _OPENING_DONE = False
+    _LAST_EMIT = 0.0
+    _LAST_SQUARE = u''
+    _PHASE = 'opening'
+    _UPDATE_REASON = ''
+
+
+def _live_map_key():
+    try:
+        import BigWorld
+        from Avatar import PlayerAvatar
+        p = BigWorld.player()
+        if isinstance(p, PlayerAvatar) and getattr(p, 'arena', None) is not None:
+            return map_key_from_arena_type(p.arena.arenaType)
+    except Exception:
+        pass
+    return u''
+
+
+def _plan_stale(plan):
+    """План с другой карты (прошлый бой) — не использовать."""
+    if not plan:
+        return False
+    pm = plan.get('map') or u''
+    if pm in (u'', 'generic'):
+        return False
+    live = _live_map_key()
+    if not live:
+        return False
+    return pm != live
+
+
+def get_active_plan():
+    return _ACTIVE
+
+
+# rule_id → куда вести на миникарте
+_ADVICE_KIND = {
+    'battle_low_hp': 'retreat',
+    'low_hp': 'retreat',
+    'low_hp_alone': 'retreat',
+    'battle_alone': 'regroup',
+    'alone_on_flank': 'regroup',
+    'battle_blind_dmg': 'retreat',
+    'blind_damage': 'retreat',
+    'no_support': 'retreat',
+    'battle_lit': 'cover',
+    'battle_stale': 'hold',
+    'stale_position': 'hold',
+    'battle_no_dmg': 'fireline',
+    'idle_too_long': 'fireline',
+    'battle_team_spot': 'fireline',
+    'battle_tactic_heavy_alone': 'hold',
+    'heavy_alone': 'hold',
+    'tactical_opening': 'hold',
+    'tactical_update': 'hold',
+    'ht_tac_go': 'hold',
+    'spg_counterbattery_risk': 'relocate',
+}
+
+
+def _player_class(snapshot):
+    cls = ((snapshot or {}).get('vehicle_class')
+           or (snapshot or {}).get('class') or 'mt').lower()
+    if cls in ('at-spg', 'at_spg'):
+        return 'td'
+    return cls or 'mt'
+
+
+def _kind_for_rule(rule_id, cls):
+    kind = _ADVICE_KIND.get(rule_id) or 'hold'
+    if cls == 'spg':
+        if rule_id in (
+                'battle_stale', 'stale_position', 'spg_counterbattery_risk',
+                'spg_static', 'spg_nodmg', 'spg_static_unlit',
+                'battle_no_dmg', 'idle_too_long'):
+            return 'relocate'
+    if cls == 'lt' and rule_id in (
+            'battle_stale', 'stale_position', 'battle_no_dmg', 'idle_too_long'):
+        return 'scout'
+    return kind
+
+
+def _current_pos_sq():
+    try:
+        from gui.mods.smart_guide import tactical_recorder as tr
+        pos = tr.get_current_minimap_pos()
+        sq = tr.get_current_square()
+        return pos, sq or u''
+    except Exception:
+        return None, u''
+
+
+def _pos_close(pos_a, pos_b, eps=0.042):
+    if not pos_a or not pos_b or len(pos_a) < 2 or len(pos_b) < 2:
+        return False
+    dx = float(pos_a[0]) - float(pos_b[0])
+    dy = float(pos_a[1]) - float(pos_b[1])
+    return (dx * dx + dy * dy) <= eps * eps
+
+
+def _same_target(target_sq, target_pos, cur_sq, cur_pos):
+    if target_sq and cur_sq and target_sq.upper() == cur_sq.upper():
+        return True
+    return _pos_close(target_pos, cur_pos)
+
+
+def _relocate_point(snapshot=None, step_norm=0.075):
+    """Соседняя клетка — для САУ после залпа, не текущая точка."""
+    try:
+        import math
+        from gui.mods.smart_guide import tactical_recorder as tr
+        cur = tr.get_current_minimap_pos()
+        if not cur:
+            return None, u''
+        cx, cy = 0.5, 0.5
+        dx, dy = cx - cur[0], cy - cur[1]
+        mag = math.sqrt(dx * dx + dy * dy) or 1.0
+        nx = cur[0] + (dx / mag) * step_norm
+        ny = cur[1] + (dy / mag) * step_norm
+        npos = [
+            round(max(0.06, min(0.94, nx)), 4),
+            round(max(0.06, min(0.94, ny)), 4),
+        ]
+        sq = tr._square_from_norm(npos)
+        if sq == tr.get_current_square():
+            npos = [
+                round(max(0.06, min(0.94, cur[0] + step_norm)), 4),
+                round(max(0.06, min(0.94, cur[1])), 4),
+            ]
+            sq = tr._square_from_norm(npos)
+        if _pos_close(npos, cur):
+            return None, u''
+        return npos, sq
+    except Exception:
+        return None, u''
+
+
+def _plan_no_marker(kind, base=None):
+    plan = _advice_plan(u'', [], kind, base)
+    plan['marker'] = False
+    return plan
+
+
+def _norm_from_square(sq):
+    """A1..J10 → нормализованные координаты миникарты (центр клетки)."""
+    if not sq or len(sq) < 2:
+        return None
+    try:
+        col = ord(sq[0].upper()) - ord('A')
+        row = int(sq[1:])
+    except Exception:
+        return None
+    if col < 0 or col > 9 or row < 1 or row > 10:
+        return None
+    return [round((col + 0.5) / 10.0, 4), round((row - 0.5) / 10.0, 4)]
+
+
+def _advice_plan(sq, pos, kind, base=None):
+    plan = dict(base or {})
+    pos = list(pos) if pos else []
+    if (not pos or len(pos) < 2) and sq:
+        pos = _norm_from_square(sq) or []
+    if not sq and pos and len(pos) >= 2:
+        try:
+            from gui.mods.smart_guide import tactical_recorder as tr
+            sq = tr._square_from_norm(pos)
+        except Exception:
+            pass
+    plan['target_square'] = sq or u''
+    plan['target_pos'] = pos
+    plan['advice_kind'] = kind
+    plan['marker'] = bool(pos and len(pos) >= 2)
+    plan['phase'] = kind
+    return plan
+
+
+def _retreat_point(snapshot=None):
+    """Откат от ближайших врагов (не wotstat fallback / opening)."""
+    try:
+        import BigWorld
+        import math
+        from gui.mods.smart_guide import tactical_recorder as tr
+        p, veh = tr._player_vehicle()
+        if p is None or veh is None:
+            return None, u''
+        cur = tr.get_current_minimap_pos()
+        if not cur:
+            return None, u''
+        my_id = getattr(p, 'playerVehicleID', None)
+        my_team = (p.arena.vehicles or {}).get(my_id, {}).get('team')
+        my_pos = veh.position
+        ex, ez, n_en = 0.0, 0.0, 0
+        for vid, vinfo in (p.arena.vehicles or {}).iteritems():
+            if not isinstance(vinfo, dict) or vinfo.get('team') == my_team:
+                continue
+            if vinfo.get('isAlive') is False:
+                continue
+            ent = BigWorld.entity(vid)
+            if ent is None:
+                continue
+            pos = ent.position
+            dx = pos[0] - my_pos[0]
+            dz = pos[2] - my_pos[2]
+            d2 = dx * dx + dz * dz
+            if d2 < 400.0:
+                continue
+            w = 1.0 / max(d2, 3600.0)
+            ex += dx * w
+            ez += dz * w
+            n_en += 1
+        if n_en > 0:
+            mag = math.sqrt(ex * ex + ez * ez) or 1.0
+            wx = my_pos[0] - (ex / mag) * 130.0
+            wz = my_pos[2] - (ez / mag) * 130.0
+            npos = tr._world_to_norm(p, wx, wz)
+        else:
+            nx, ny = cur[0], cur[1]
+            rx = nx + (0.5 - nx) * 0.42
+            ry = ny + (0.5 - ny) * 0.42
+            npos = [round(rx, 4), round(ry, 4)]
+        if not npos:
+            return None, u''
+        return npos, tr._square_from_norm(npos)
+    except Exception:
+        return None, u''
+
+
+def _ally_rally_point():
+    """Точка между игроком и ближайшим союзником → квадрат отката."""
+    try:
+        import BigWorld
+        from Avatar import PlayerAvatar
+        p = BigWorld.player()
+        if not isinstance(p, PlayerAvatar):
+            return None, u''
+        veh = p.getVehicleAttached()
+        arena = getattr(p, 'arena', None)
+        if veh is None or arena is None:
+            return None, u''
+        my_id = getattr(p, 'playerVehicleID', None)
+        info = (arena.vehicles or {}).get(my_id) or {}
+        my_team = info.get('team')
+        my_pos = veh.position
+        best = None
+        best_d = 1e18
+        for vid, vinfo in (arena.vehicles or {}).iteritems():
+            if vid == my_id or not isinstance(vinfo, dict):
+                continue
+            if vinfo.get('team') != my_team:
+                continue
+            if vinfo.get('isAlive') is False:
+                continue
+            ent = BigWorld.entity(vid)
+            if ent is None:
+                continue
+            pos = ent.position
+            dx = pos[0] - my_pos[0]
+            dz = pos[2] - my_pos[2]
+            d = dx * dx + dz * dz
+            if 100.0 < d < best_d:
+                best_d = d
+                best = pos
+        if best is None:
+            return None, u''
+        wx = my_pos[0] + (best[0] - my_pos[0]) * 0.55
+        wz = my_pos[2] + (best[2] - my_pos[2]) * 0.55
+        from gui.mods.smart_guide import tactical_recorder as tr
+        npos = tr._world_to_norm(p, wx, wz)
+        if not npos:
+            return None, u''
+        return npos, tr._square_from_norm(npos)
+    except Exception:
+        return None, u''
+
+
+def plan_for_advice(rule_id, snapshot=None):
+    """План точки на миникарте под боевой совет.
+
+    Не ставит маркер на клетку, где уже стоишь (особенно САУ).
+    """
+    snapshot = snapshot or {}
+    cls = _player_class(snapshot)
+    kind = _kind_for_rule(rule_id, cls)
+    active = get_active_plan() or {}
+    if _plan_stale(active):
+        if _audit():
+            _log('plan_for_advice stale map=%s sq=%s' % (
+                active.get('map'), active.get('target_square')))
+        active = {}
+    cur_pos, cur_sq = _current_pos_sq()
+
+    def _emit(sq, pos, k, base=None):
+        if _same_target(sq, pos, cur_sq, cur_pos):
+            if cls == 'spg' or k == 'relocate':
+                pos, sq = _relocate_point(snapshot)
+                k = 'relocate'
+            elif k in ('retreat', 'regroup', 'cover'):
+                pos, sq = _retreat_point(snapshot)
+            else:
+                return _plan_no_marker(k, base or active)
+        if not pos or len(pos) < 2:
+            return _plan_no_marker(k, base or active)
+        return _advice_plan(sq, pos, k, base or active)
+
+    if kind == 'relocate':
+        pos, sq = _relocate_point(snapshot)
+        if pos:
+            return _emit(sq, pos, kind, active)
+        fb_sq = active.get('fallback_square') or u''
+        fb_pos = active.get('fallback_pos') or []
+        if fb_sq and not _same_target(fb_sq, fb_pos, cur_sq, cur_pos):
+            return _advice_plan(fb_sq, fb_pos, kind, active)
+        return _plan_no_marker(kind, active)
+
+    if kind == 'scout':
+        pos, sq = _relocate_point(snapshot, step_norm=0.09)
+        if pos:
+            return _emit(sq, pos, kind, active)
+        return _plan_no_marker(kind, active)
+
+    if kind in ('retreat', 'regroup', 'cover'):
+        pos, sq = _ally_rally_point()
+        if pos and sq:
+            return _emit(sq, pos, kind, active)
+        pos, sq = _retreat_point(snapshot)
+        if pos and sq:
+            return _emit(sq, pos, kind, active)
+        return _plan_no_marker(kind, active)
+
+    sq = active.get('target_square') or u''
+    pos = active.get('target_pos') or []
+    if sq or pos:
+        if not _same_target(sq, pos, cur_sq, cur_pos):
+            return _advice_plan(sq, pos, kind, active)
+        if cls == 'spg':
+            pos, sq = _relocate_point(snapshot)
+            if pos:
+                return _advice_plan(sq, pos, 'relocate', active)
+    return _plan_no_marker(kind, active)
+
+
+def inject_square_into_advice(msg, plan):
+    """Вшивает квадрат в текст совета (последняя строка карточки)."""
+    if not plan:
+        return msg
+    sq = plan.get('target_square') or u''
+    if not sq:
+        return msg
+    kind = plan.get('advice_kind') or 'hold'
+    lines = {
+        'retreat': u'Откат на %s — точка на миникарте.',
+        'regroup': u'К союзникам на %s — точка на миникарте.',
+        'cover': u'Укрытие у %s — точка на миникарте.',
+        'hold': u'Держи %s — точка на миникарте.',
+        'fireline': u'Работай с %s — точка на миникарте.',
+        'relocate': u'Смени клетку на %s — точка на миникарте.',
+        'scout': u'Свет или фланг — точка %s.',
+    }
+    line = lines.get(kind, u'Точка: %s.') % sq
+    parts = [p for p in (msg or u'').split(u'\n') if p.strip()]
+    if len(parts) >= 3:
+        parts[2] = line
+    elif parts:
+        parts.append(line)
+    else:
+        parts = [line]
+    return u'\n'.join(parts)
+
+
+def _arena_slug(low):
+    if not low:
+        return u''
+    s = low.replace('\\', '/')
+    if '/' in s:
+        s = s.rsplit('/', 1)[-1]
+    parts = s.split('_')
+    while parts and parts[0].isdigit():
+        parts.pop(0)
+    return u'_'.join(parts) if parts else u''
+
+
+def _ascii_slug(s):
+    slug = _arena_slug(s)
+    if slug and all(ord(c) < 128 for c in slug):
+        return slug
+    return u''
+
+
+def _key_from_arena_string(raw):
+    low = unicode(raw or '').lower()
+    if not low:
+        return u''
+    for key, hints in _MAP_HINTS:
+        for h in hints:
+            if h in low:
+                return key
+    return _ascii_slug(low)
+
+
+def _arena_id_strings(ctx):
+    if isinstance(ctx, dict):
+        live = ctx
+    else:
+        live = getattr(ctx, 'live', None) or {}
+    if not isinstance(live, dict):
+        live = {}
+    out = []
+    for k in ('arena_geometry', 'geometry_name', 'geometryName'):
+        v = live.get(k)
+        if v:
+            out.append(unicode(v))
+            break
+    for k in ('map', 'arena_name'):
+        v = live.get(k)
+        if v:
+            out.append(unicode(v))
+    return out
+
+
+def normalize_map_key(key):
+    if not key:
+        return u''
+    return get_map_key({'map': unicode(key)})
+
+
+def map_key_from_arena_type(at):
+    if at is None:
+        return u''
+    geo = unicode(getattr(at, 'geometryName', '') or getattr(at, 'geometryID', '') or '')
+    disp = unicode(getattr(at, 'name', '') or '')
+    return get_map_key({'arena_geometry': geo, 'arena_name': disp})
+
+
+def get_map_key(ctx):
+    for raw in _arena_id_strings(ctx):
+        key = _key_from_arena_string(raw)
+        if key:
+            return key
+    return u''
+
+
+def get_spawn_side(ctx):
+    if isinstance(ctx, dict):
+        side = ctx.get('spawn_side')
+        if side:
+            return side
+        live = ctx
+    else:
+        live = getattr(ctx, 'live', None) or {}
+        side = live.get('spawn_side')
+        if side:
+            return side
+    try:
+        import BigWorld
+        p = BigWorld.player()
+        veh = p.getVehicleAttached() if p is not None else None
+        if veh is None:
+            return 'north'
+        at = p.arena.arenaType
+        bb = at.boundingBox
+        cz = (bb[0][2] + bb[1][2]) / 2.0
+        return 'north' if veh.position[2] > cz else 'south'
+    except Exception:
+        return 'north'
+
+
+def _subrole_lookup_keys(subrole):
+    if not subrole:
+        return ('generic',)
+    if subrole in _SUBROLE_LOOKUP_ALIASES:
+        return _SUBROLE_LOOKUP_ALIASES[subrole]
+    if subrole.startswith('td_'):
+        return (subrole, 'td_sniper')
+    return (subrole,)
+
+
+def get_vehicle_tactical_role(snapshot):
+    cls = _vehicle_cls(snapshot)
+    sub = snapshot.get('vehicle_subrole') or ''
+    if sub and sub not in _GENERIC_CLASS_ROLES and _subrole_matches_class(sub, cls):
+        return sub
+    role = snapshot.get('role')
+    if isinstance(role, dict):
+        r = role.get('role')
+        if r and r not in _GENERIC_CLASS_ROLES and _subrole_matches_class(r, cls):
+            return r
+    elif isinstance(role, basestring) and role not in _GENERIC_CLASS_ROLES:
+        if _subrole_matches_class(role, cls):
+            return role
+    if isinstance(role, basestring) and role.startswith('td_') and cls == 'td':
+        return role
+    if cls == 'td':
+        return 'td_sniper'
+    return _default_subrole(cls)
+
+
+def resolve_tactical_subrole(snapshot, veh=None):
+    """Каноническая подроль для записи/поиска: класс + роль внутри класса."""
+    snap = snapshot or {}
+    sub = snap.get('vehicle_subrole') or ''
+    if sub and sub not in _GENERIC_CLASS_ROLES and _subrole_matches_class(sub, cls):
+        return sub
+    cls = _vehicle_cls(snap)
+    if cls == 'td':
+        try:
+            from gui.mods.smart_guide.vehicle_subrole import detect_vehicle_subrole
+            rp = snap.get('role_profile') or {}
+            if not rp:
+                role = snap.get('role')
+                if isinstance(role, dict):
+                    rp = role
+            sub, conf, _ = detect_vehicle_subrole(
+                cls, rp, snap.get('tank') or snap.get('vehicle_name'), None)
+            if sub and conf >= 70:
+                return sub
+        except Exception:
+            pass
+    if veh is not None:
+        try:
+            from gui.mods.smart_guide.smart_coach.tactics.tank_roles import (
+                get_vehicle_role, vehicle_info_from_entity)
+            vi = vehicle_info_from_entity(veh)
+            if vi:
+                r = get_vehicle_role(vi).get('role')
+                if r and r not in _GENERIC_CLASS_ROLES and _subrole_matches_class(r, cls):
+                    return r
+        except Exception:
+            pass
+    return get_vehicle_tactical_role(snap) or 'generic'
+
+
+def _battle_phase(snapshot):
+    t = int(snapshot.get('battle_time') or snapshot.get('battle_elapsed') or 0)
+    if t < 90:
+        return 'opening'
+    if t < 300:
+        return 'mid'
+    return 'late'
+
+
+def _role_label(subrole):
+    return _ROLE_LABELS.get(subrole, subrole or u'Танк')
+
+
+def _pick_map_entry(map_key, spawn, subrole, phase):
+    db = _load_maps()
+    m = db.get(map_key) or {}
+    sp = m.get(spawn) or m.get('north') or {}
+    for sk in _subrole_lookup_keys(subrole):
+        role_blk = sp.get(sk) or {}
+        entries = role_blk.get(phase) or role_blk.get('opening') or []
+        if entries:
+            return entries[0]
+    return None
+
+
+def _build_text(subrole, entry, generic=False):
+    label = _role_label(subrole)
+    if generic or not entry.get('square'):
+        return list(_generic_text(subrole))
+    sq = entry.get('square', '')
+    fb = entry.get('fallback', '')
+    hold = entry.get('hold', '')
+    fl_f = entry.get('fireline_from') or sq
+    fl_t = entry.get('fireline_to') or ''
+    lines = []
+    lines.append(u'%s: займи %s.' % (label, sq))
+    if fl_t:
+        lines.append(u'Держи прострел %s\u2192%s.' % (fl_f, fl_t))
+    elif hold:
+        lines.append(u'Держи сектор %s.' % hold)
+    if fb:
+        lines.append(u'Если фланг падает \u2014 откат %s.' % fb)
+    while len(lines) < 3:
+        lines.append(u'')
+    return lines[:3]
+
+
+def _generic_text(subrole):
+    if subrole == 'td_sniper':
+        return (
+            u'ПТ-снайпер: держи вторую линию.',
+            u'Нужен прострел по активному флангу.',
+            u'Не открывай направление первым.',
+        )
+    if subrole == 'td_assault':
+        return (
+            u'Штурмовая ПТ: поддержи тяжёлое направление.',
+            u'Держи угол за союзниками.',
+            u'Вперёд только вместе с группой.',
+        )
+    if subrole == 'spg':
+        return (
+            u'САУ: встань за укрытие у края сектора.',
+            u'Работай по свету.',
+            u'После 2 выстрелов смени квадрат.',
+        )
+    if subrole in ('lt', 'lighttank'):
+        return (
+            u'ЛТ: займи ранний куст/линию света.',
+            u'Не стреляй без причины.',
+            u'Если засветился \u2014 откат.',
+        )
+    return (
+        u'Займи выгодный сектор по карте.',
+        u'Держи прострел по флангу.',
+        u'Откатывайся при давлении.',
+    )
+
+
+def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False):
+    subrole = get_vehicle_tactical_role(snapshot)
+    cls = (snapshot.get('vehicle_class') or snapshot.get('class') or 'mt').lower()
+    if cls in ('at-spg', 'at_spg'):
+        cls = 'td'
+    text = _build_text(subrole, entry or {}, generic=generic)
+    conf = 78 if entry and entry.get('square') else 52
+    sq = entry.get('square', '') if entry else ''
+    plan_id = '%s_%s_%s_%s' % (subrole, phase, map_key or 'generic', spawn)
+    plan = {
+        'plan_id': plan_id,
+        'map': map_key or 'generic',
+        'spawn': spawn,
+        'phase': phase,
+        'vehicle_class': cls,
+        'subrole': subrole,
+        'target_square': sq,
+        'target_pos': list(entry.get('pos', [0.5, 0.5])) if entry else [],
+        'hold_sector': entry.get('hold', '') if entry else '',
+        'fireline_from': entry.get('fireline_from', sq) if entry else '',
+        'fireline_to': entry.get('fireline_to', '') if entry else '',
+        'fallback_square': entry.get('fallback', '') if entry else '',
+        'fallback_pos': list(entry.get('fallback_pos', [])) if entry else [],
+        'reason': entry.get('reason', 'generic') if entry else 'generic_fallback',
+        'confidence': conf,
+        'text': text,
+        'generic': generic,
+        'marker': bool(sq and entry.get('pos')),
+    }
+    return plan
+
+
+def choose_opening_position(snapshot):
+    map_key = get_map_key(snapshot)
+    spawn = get_spawn_side(snapshot)
+    subrole = get_vehicle_tactical_role(snapshot)
+    entry = None
+    if map_key:
+        entry = _pick_map_entry(map_key, spawn, subrole, 'opening')
+    if entry:
+        return _plan_from_entry(map_key, spawn, 'opening', snapshot, entry, False)
+    return _plan_from_entry('', spawn, 'opening', snapshot, None, True)
+
+
+def choose_fallback_position(snapshot, current):
+    fb_sq = current.get('fallback_square', '')
+    fb_pos = current.get('fallback_pos') or []
+    if not fb_sq:
+        return None
+    subrole = current.get('subrole') or get_vehicle_tactical_role(snapshot)
+    label = _role_label(subrole)
+    text = [
+        u'%s: откат на %s.' % (label, fb_sq),
+        u'Держи укрытие, не открывайся.',
+        u'Жди поддержки союзников.',
+    ]
+    plan = dict(current)
+    plan['target_square'] = fb_sq
+    plan['target_pos'] = list(fb_pos) if fb_pos else plan.get('target_pos', [])
+    plan['phase'] = 'fallback'
+    plan['reason'] = 'flank_collapsing'
+    plan['confidence'] = max(70, int(current.get('confidence', 70)))
+    plan['text'] = text
+    plan['plan_id'] = current.get('plan_id', '') + '_fallback'
+    plan['marker'] = bool(fb_sq and plan['target_pos'])
+    return plan
+
+
+def choose_current_task(snapshot):
+    global _PHASE
+    _PHASE = _battle_phase(snapshot)
+    if not _ACTIVE:
+        return choose_opening_position(snapshot)
+    cur = _ACTIVE
+    if _should_fallback(snapshot, cur):
+        fb = choose_fallback_position(snapshot, cur)
+        if fb:
+            return fb
+    return cur
+
+
+def _should_fallback(snapshot, plan):
+    if plan.get('phase') == 'fallback':
+        return False
+    sa = snapshot.get('support_available')
+    fs = snapshot.get('flank_status')
+    if sa is False or fs == 'collapsing':
+        return True
+    if snapshot.get('is_alone_flank'):
+        return True
+    lit = snapshot.get('lit')
+    if lit is True and int(snapshot.get('hp_percent', 100) or 100) < 35:
+        return True
+    hfl = snapshot.get('has_fireline')
+    if hfl is False and int(snapshot.get('battle_elapsed', 0) or 0) > 45:
+        if plan.get('fireline_from'):
+            return True
+    return False
+
+
+def build_tactical_plan(snapshot):
+    phase = _battle_phase(snapshot)
+    if phase == 'opening' or not _ACTIVE:
+        return choose_opening_position(snapshot)
+    return choose_current_task(snapshot)
+
+
+def _snapshot_ctx(snapshot):
+    if isinstance(snapshot, dict) and snapshot.get('evidence'):
+        return snapshot
+    return snapshot
+
+
+def on_battle_tick(snapshot):
+    global _ACTIVE, _OPENING_DONE, _LAST_EMIT, _LAST_SQUARE, _UPDATE_REASON
+    if _ACTIVE and _plan_stale(_ACTIVE):
+        _log('drop stale plan map=%s sq=%s live=%s' % (
+            _ACTIVE.get('map'), _ACTIVE.get('target_square'), _live_map_key()))
+        _ACTIVE = None
+        _LAST_SQUARE = u''
+    snap = _snapshot_ctx(snapshot)
+    phase = _battle_phase(snap)
+    plan = build_tactical_plan(snap)
+    if not plan:
+        return
+    old_sq = _LAST_SQUARE
+    new_sq = plan.get('target_square') or ''
+    reason = ''
+    if _ACTIVE and new_sq and old_sq and new_sq != old_sq:
+        reason = plan.get('reason', 'update')
+        _log('update reason=%s from=%s to=%s' % (reason, old_sq, new_sq))
+        try:
+            from gui.mods.smart_guide import minimap_tactics as mmt
+            mmt.update_tactical_marker(plan, reason=reason)
+        except Exception:
+            pass
+    _ACTIVE = plan
+    if new_sq:
+        _LAST_SQUARE = new_sq
+    map_k = plan.get('map', '?')
+    spawn = plan.get('spawn', '?')
+    cls = plan.get('vehicle_class', '?')
+    sub = plan.get('subrole', '?')
+    fb = plan.get('fallback_square', '-')
+    sel = plan.get('target_square', '-')
+    conf = int(plan.get('confidence', 0))
+    if phase == 'opening' and not _OPENING_DONE:
+        _log('phase=opening map=%s spawn=%s cls=%s subrole=%s selected=%s fallback=%s conf=%d' % (
+            map_k, spawn, cls, sub, sel, fb, conf))
+
+
+def get_trigger_candidate(snapshot):
+    global _OPENING_DONE, _LAST_EMIT, _UPDATE_REASON
+    snap = _snapshot_ctx(snapshot)
+    on_battle_tick(snap)
+    plan = _ACTIVE
+    if not plan:
+        return None
+    conf = int(plan.get('confidence', 0) or 0)
+    if conf < 60:
+        return None
+    phase = _battle_phase(snap)
+    try:
+        import BigWorld
+        now = BigWorld.time()
+    except Exception:
+        now = 0.0
+
+    if phase == 'opening' and not _OPENING_DONE:
+        if int(snap.get('battle_elapsed', 0) or 0) > 120:
+            return None
+        if int(snap.get('hp_percent', 100) or 100) <= 25:
+            return None
+        if snap.get('lit') and int(snap.get('hp_percent', 100) or 100) < 40:
+            return None
+        cur_pos, cur_sq = _current_pos_sq()
+        if _same_target(plan.get('target_square'), plan.get('target_pos'),
+                        cur_sq, cur_pos):
+            _OPENING_DONE = True
+            if _audit():
+                _log('opening skip already_at=%s' % (cur_sq or '?'))
+            return None
+        _OPENING_DONE = True
+        _LAST_EMIT = now
+        return _make_trigger_candidate(plan, 'tactical_opening', 'opening')
+    if phase != 'opening' and plan.get('phase') == 'fallback':
+        if now - _LAST_EMIT < 60.0:
+            return None
+        if _LAST_SQUARE == plan.get('target_square'):
+            return None
+        _LAST_EMIT = now
+        return _make_trigger_candidate(plan, 'tactical_update', 'fallback')
+    return None
+
+
+def _make_trigger_candidate(plan, rule_id, tactical_phase):
+    text = plan.get('text') or []
+    msg = u'\n'.join([ln for ln in text if ln])
+    action = 'hold_angle'
+    if plan.get('phase') == 'fallback':
+        action = 'reposition'
+    ev = dict(plan)
+    ev['tactical_phase'] = tactical_phase
+    ev['tactical_plan'] = plan
+    return {
+        'problem_id': 'tactical_plan',
+        'intent': 'tactical_plan',
+        'severity': 4,
+        'confidence': int(plan.get('confidence', 70)),
+        'action': action,
+        'evidence': ev,
+        'cooldown_key': rule_id,
+        'source_trigger': 'tactical_plan',
+        'rule_id': rule_id,
+        'category': 'position',
+        'cooldown': 8 if tactical_phase == 'opening' else 60,
+        'once_per_battle': tactical_phase == 'opening',
+        'tactical_text': text,
+        'tactical_plan': plan,
+        'card_key': rule_id,
+    }
+
+
+def plan_has_square(plan):
+    if not plan:
+        return False
+    sq = plan.get('target_square') or ''
+    if sq and _SQUARE_RE.search(sq):
+        return True
+    for line in plan.get('text') or []:
+        if _SQUARE_RE.search(unicode(line)):
+            return True
+    return False
+
+
+def sanity_run_tactical_tests():
+    tests = []
+    reset_battle()
+    tests.append((get_map_key({'arena_geometry': '01_karelia', 'arena_name': u'карелия'}) != 'karelia', 'karelia_geometry_key'))
+    tests.append((normalize_map_key(u'карелия') != 'karelia', 'karelia_user_normalize'))
+
+    snap = {
+        'arena_name': '07_prohorovka',
+        'spawn_side': 'north',
+        'vehicle_class': 'td',
+        'vehicle_subrole': 'td_sniper',
+        'class': 'td',
+        'battle_elapsed': 5,
+    }
+    plan = build_tactical_plan(snap)
+    tests.append((not plan.get('target_square'), 'known_map_square'))
+    tests.append((not plan.get('target_pos'), 'known_map_pos'))
+    tests.append((len(plan.get('text') or []) < 3, 'known_map_text'))
+    tests.append((not plan_has_square(plan), 'known_has_square'))
+    tests.append((get_vehicle_tactical_role({
+        'vehicle_class': 'lt', 'class': 'lt',
+        'role': {'role': 'arty_support'},
+    }) != 'light_scout', 'lt_not_arty_subrole'))
+    tests.append((_kind_for_rule('battle_stale', 'spg') != 'relocate', 'spg_stale_relocate'))
+    spg_plan = plan_for_advice('battle_stale', {'class': 'spg', 'vehicle_class': 'spg'})
+    tests.append(((not spg_plan) or spg_plan.get('advice_kind') != 'relocate', 'spg_plan_relocate'))
+    tests.append((spg_plan is not None and spg_plan.get('marker'), 'spg_no_self_marker'))
+
+    snap2 = {
+        'arena_name': 'unknown_map_xyz',
+        'vehicle_class': 'td',
+        'vehicle_subrole': 'td_sniper',
+        'battle_elapsed': 5,
+    }
+    plan2 = build_tactical_plan(snap2)
+    tests.append((not plan2.get('generic'), 'unknown_generic'))
+    tests.append((plan2.get('target_square'), 'unknown_no_fake_square'))
+    tests.append((plan_has_square(plan2), 'unknown_no_square_in_text'))
+
+    bad = _build_text('td_sniper', {'square': ''}, generic=True)
+    joined = u' '.join(bad)
+    tests.append((u'переедь' in joined.lower(), 'generic_not_vague_move'))
+
+    snap3 = dict(snap)
+    snap3['vehicle_subrole'] = 'td_assault'
+    plan3 = build_tactical_plan(snap3)
+    txt3 = u' '.join(plan3.get('text') or [])
+    tests.append((u'scout' in txt3.lower(), 'assault_not_scout'))
+
+    cand = _make_trigger_candidate(plan, 'tactical_opening', 'opening')
+    tests.append((cand.get('intent') != 'tactical_plan', 'cand_intent'))
+    tests.append((not cand.get('tactical_plan'), 'cand_has_plan'))
+    tests.append((not cand.get('tactical_text'), 'cand_has_text'))
+
+    invalidate_map_db()
+    base = _deep_copy_map({'malinovka': {'north': {'td_sniper': {
+        'opening': [{'square': 'C4', 'pos': [0.3, 0.4]}]}}}})
+    db = _deep_copy_map(base)
+    _merge_entry_into_db(db, {
+        'map': 'malinovka', 'spawn': 'north', 'subrole': 'td_sniper',
+        'phase': 'opening', 'square': 'E5', 'pos': [0.52, 0.46],
+    })
+    slot = db['malinovka']['north']['td_sniper']['opening'][0]
+    tests.append((slot.get('square') != 'E5', 'user_override_square'))
+
+    tests.append((_subrole_lookup_keys('medium_flex') != ('medium_flex', 'mt'), 'flex_lookup_chain'))
+    tests.append((resolve_tactical_subrole({
+        'class': 'mediumTank', 'role': {'role': 'medium_support', 'flex': 40},
+    }) != 'medium_support', 'resolve_medium_support'))
+
+    return tests

@@ -1,0 +1,21 @@
+[
+  {
+    "id": "battle_low_hp_alone",
+    "category": "survival",
+    "phases": ["battle"],
+    "triggers": ["hp_low", "alone"],
+    "problem_id": "low_hp_alone",
+    "priority": 91,
+    "confidence": 82,
+    "cooldown": 180,
+    "once_per_battle": true,
+    "conditions": [
+      ["live.hp_percent", "<", 35],
+      ["live.allies_nearby", "<=", 1]
+    ],
+    "reasons": [
+      "HP ниже 35%",
+      "рядом почти нет союзников"
+    ]
+  }
+]

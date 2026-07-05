@@ -1,0 +1,14 @@
+<root>
+
+	<id>wormuzz.smart_guide</id>
+
+	<version>0.2.5</version>
+
+	<name>Личный тренер wormuZZ</name>
+
+	<author>wormuZZ</author>
+
+	<description>Личный тренер: подсказки в бою (HUD), разбор после боя, совет по танку. «Список модификаций».</description>
+
+</root>
+

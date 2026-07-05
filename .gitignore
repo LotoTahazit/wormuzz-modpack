@@ -25,6 +25,6 @@ innoextract*/
 **/097_*.exe
 installer/xvm_13*.exe
 
-# Локальные заметки у корня
-/*.url
-/Установка.txt
+# Smart Coach build/runtime artifacts (source of truth: src/, _pack.py)
+wormuzz_smart_guide/output/
+wormuzz_smart_guide/res_mods/
