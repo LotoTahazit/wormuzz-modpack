@@ -86,9 +86,16 @@ function Get-GhExe {
 
 function Invoke-Git {
     param([string[]]$GitArgs)
-    $out = & git -c "safe.directory=$RepoRoot" -C $RepoRoot @GitArgs 2>&1
-    if ($LASTEXITCODE -ne 0) { Fail ("git " + ($GitArgs -join ' ') + ": " + ($out -join ' ')) }
-    return ($out | Out-String).Trim()
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & git -c "safe.directory=$RepoRoot" -C $RepoRoot @GitArgs 2>&1
+        if ($LASTEXITCODE -ne 0) { Fail ("git " + ($GitArgs -join ' ') + ": " + ($out -join ' ')) }
+        return ($out | Out-String).Trim()
+    }
+    finally {
+        $ErrorActionPreference = $prev
+    }
 }
 
 function Test-VersionFormat {
@@ -245,8 +252,15 @@ function Publish-GithubRelease {
         (Join-Path $stage $WgLatest),
         (Join-Path $stage $MtLatest)
     )
-    & $Gh release view $TagName --repo $GhRepo 2>&1 | Out-Null
-    $exists = ($LASTEXITCODE -eq 0)
+    $exists = $false
+    try {
+        $ErrorActionPreference = 'Continue'
+        & $Gh release view $TagName --repo $GhRepo 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) { $exists = $true }
+    }
+    finally {
+        $ErrorActionPreference = 'Stop'
+    }
     if (-not $exists) {
         Write-Host 'Creating release...'
         & $Gh release create $TagName `
@@ -270,6 +284,20 @@ function Publish-GithubRelease {
     Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+function Get-SiteIndexFullPath {
+    $installer = Join-Path $RepoRoot 'installer'
+    foreach ($dir in Get-ChildItem -LiteralPath $installer -Directory -ErrorAction Stop) {
+        $idx = Join-Path $dir.FullName 'index.html'
+        if (Test-Path -LiteralPath $idx) { return $idx }
+    }
+    Fail 'installer site index.html not found'
+}
+
+function Get-SiteIndexGitPath {
+    $full = Get-SiteIndexFullPath
+    return ($full.Substring($RepoRoot.Length).TrimStart('\', '/') -replace '\\', '/')
+}
+
 function Update-OfficialSite {
     Write-Step 'Update official site metadata in main repo'
     $verFile = Join-Path $RepoRoot 'modpack_latest_version.txt'
@@ -277,7 +305,7 @@ function Update-OfficialSite {
     Add-Content -LiteralPath $verFile -Value '' -Encoding UTF8
     $Report.LatestVersionFile = 'yes'
 
-    $htmlPath = Join-Path $RepoRoot 'installer\Сайт\index.html'
+    $htmlPath = Get-SiteIndexFullPath
     if (-not (Test-Path -LiteralPath $htmlPath)) { Fail "Site file missing: $htmlPath" }
     $html = [IO.File]::ReadAllText($htmlPath, [Text.Encoding]::UTF8)
     $relId = ($Version -replace '\.', '')
@@ -289,7 +317,7 @@ function Update-OfficialSite {
     $html = [regex]::Replace($html, '(<span class="ver">)v[\d.]+(</span>)', "`${1}v$Version`${2}")
     $html = [regex]::Replace($html, 'id="rel-[\d]+"', "id=`"rel-$relId`"")
     $html = [regex]::Replace($html, 'aria-labelledby="rel-[\d]+"', "aria-labelledby=`"rel-$relId`"")
-    $html = [regex]::Replace($html, '<h2 id="rel-[\d]+">Что нового в v[\d.]+</h2>', "<h2 id=`"rel-$relId`">Что нового в v$Version</h2>")
+    $html = [regex]::Replace($html, '(<h2 id="rel-[\d]+">.*?v)[\d.]+(</h2>)', "`${1}$Version`${2}")
 
     $html = [regex]::Replace($html,
         'href="https://github\.com/LotoTahazit/wormuzz-modpack/releases/download/v[\d.]+/wormuZZ_ModPack_v[\d.]+_Installer\.exe"',
@@ -314,7 +342,7 @@ function Update-OfficialSite {
     if ($html -notmatch 'releases/tag/v') {
         $html = [regex]::Replace($html,
             '(</section>\s*\r?\n\s*<div class="deck">)',
-            "      <p><a rel=`"noopener noreferrer`" href=`"$changelogUrl`">Полный changelog v$Version на GitHub</a></p>`n`n    `${1}")
+            "      <p><a rel=`"noopener noreferrer`" href=`"$changelogUrl`">Changelog v$Version</a></p>`n`n    `${1}")
     }
     else {
         $html = [regex]::Replace($html,
@@ -336,7 +364,8 @@ function Commit-SiteMetadata {
     Write-Step 'Commit site/version metadata (no exe)'
     $branch = Invoke-Git @('rev-parse', '--abbrev-ref', 'HEAD')
     $Report.UpdaterBranch = "$branch (site + modpack_latest_version.txt; updater uses $UpdaterUrl)"
-    Invoke-Git @('add', 'modpack_latest_version.txt', 'installer/Сайт/index.html')
+    $siteGit = Get-SiteIndexGitPath
+    Invoke-Git @('add', 'modpack_latest_version.txt', $siteGit)
     $status = Invoke-Git @('status', '--porcelain')
     if (-not $status) {
         Write-Host 'No site metadata changes to commit'
@@ -372,7 +401,7 @@ function Write-FinalReport {
     Write-Host "  WG button: $($Report.WgButtonUrl)"
     Write-Host "  Lesta button: $($Report.MtButtonUrl)"
     Write-Host "  modpack_latest_version.txt: $($Report.LatestVersionFile)"
-    Write-Host "  updater: $($Report.UpdaterSource)"
+    Write-Host "  updater: $UpdaterSource"
     Write-Host "  updater URL: $UpdaterUrl"
     Write-Host "  push branch/file: $($Report.UpdaterBranch)"
     Write-Host "Release decision: $($Report.Decision)"
