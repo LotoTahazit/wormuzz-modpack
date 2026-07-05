@@ -75,10 +75,10 @@ def check_version():
     path = os.path.join(SRC, 'res', 'scripts', 'client', 'gui', 'mods', 'smart_guide', 'common.py')
     with open(path, 'rb') as f:
         txt = f.read()
-    if b"_VERSION = '0.9.51'" not in txt:
-        fail('common.VERSION is not 0.9.51')
+    if b"_VERSION = '0.9.52'" not in txt:
+        fail('common.VERSION is not 0.9.52')
     else:
-        ok('common.VERSION 0.9.51')
+        ok('common.VERSION 0.9.52')
     if b'rec.getSurvivedBattles()' in txt:
         fail('common.py has bare getSurvivedBattles() call')
     elif b'_stats_survived_battles' not in txt:
@@ -277,10 +277,10 @@ def check_wotmod_markers():
         for name in z.namelist():
             if name.endswith('.pyc'):
                 blob += z.read(name)
-    if b'0.9.51' not in blob:
-        fail('wotmod pyc missing v0.9.51 marker')
+    if b'0.9.52' not in blob:
+        fail('wotmod pyc missing v0.9.52 marker')
     else:
-        ok('wotmod pyc has v0.9.51')
+        ok('wotmod pyc has v0.9.52')
     if b'[SmartCoach][subrole]' not in blob:
         fail('wotmod pyc missing subrole log')
     else:

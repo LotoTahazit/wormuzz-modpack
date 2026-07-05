@@ -25,6 +25,8 @@ _Z_RING = 4.75
 _Z_LABEL = 4.80
 _QA_FORCE_OVERLAY_ONLY = False
 _QA_FORCE_UNAVAILABLE = False
+# Smart Coach: личный overlay на миникарте, без командного ping «Внимание»
+_TEAM_PING_ENABLED = False
 
 
 def _screen_size():
@@ -135,6 +137,13 @@ def _in_arty_sight():
             return unicode(mode) in (u'arty', u'ARTY', u'strategic')
     except Exception:
         return False
+
+
+def _team_ping(pos):
+    """Командный ping — только если явно включён; иначе только личный overlay."""
+    if not _TEAM_PING_ENABLED:
+        return False
+    return _native_ping(pos)
 
 
 def _native_ping(pos):
@@ -268,7 +277,7 @@ def _pulse_finish(token, widgets, pos):
         except Exception:
             pass
     if pos:
-        _native_ping(pos)
+        _team_ping(pos)
     _VISIBLE = True
 
 
@@ -287,7 +296,7 @@ def _pulse_step(token, widgets, pos, clicks_left, lit):
         except Exception:
             pass
     if lit and pos:
-        _native_ping(pos)
+        _team_ping(pos)
     try:
         import BigWorld
     except Exception:
@@ -318,9 +327,9 @@ def _start_pulse(widgets, pos, square):
         _RING.visible = False
     _place_label(square, pos)
     _pulse_step(tok, widgets, pos, _PULSE_CLICKS, True)
-    ping_ok = _native_ping(pos) if pos else False
-    _log('pulse clicks=%d ping=%s' % (
-        _PULSE_CLICKS, 'attention' if ping_ok else 'no'))
+    ping_ok = _team_ping(pos) if pos else False
+    _log('pulse clicks=%d team_ping=%s' % (
+        _PULSE_CLICKS, 'attention' if ping_ok else 'off'))
 
 
 def show_tactical_marker(plan):
@@ -389,9 +398,9 @@ def reping_plan(plan):
     if _TARGET is not None:
         _TARGET.visible = True
     _place_label(sq, pos)
-    ping_ok = _native_ping(pos)
+    ping_ok = _team_ping(pos)
     _VISIBLE = True
-    _log('reping square=%s ping=%s' % (sq or '?', 'attention' if ping_ok else 'no'))
+    _log('reping square=%s team_ping=%s' % (sq or '?', 'attention' if ping_ok else 'off'))
     return True
 
 
@@ -411,7 +420,7 @@ def _keepalive_step(token, pos, square, started):
     if now - started > _KEEPALIVE_MAX:
         hide_tactical_marker('keepalive_end')
         return
-    ping_ok = _native_ping(pos)
+    ping_ok = _team_ping(pos)
     if _TARGET is not None:
         _place(_TARGET, pos)
         _TARGET.visible = True
@@ -422,8 +431,8 @@ def _keepalive_step(token, pos, square, started):
     if square:
         _place_label(square, pos)
     _VISIBLE = True
-    _log('keepalive ping=%s square=%s' % (
-        'attention' if ping_ok else 'no', square or '?'))
+    _log('keepalive team_ping=%s square=%s' % (
+        'attention' if ping_ok else 'off', square or '?'))
     BigWorld.callback(
         _KEEPALIVE_SEC,
         lambda: _keepalive_step(token, pos, square, started))
@@ -460,7 +469,7 @@ def _overlay_available(plan):
 
 
 def execute_minimap_action(plan, dry_run=False, preview=True):
-    """Ping first, overlay fallback. Returns contract result dict."""
+    """Личный overlay на миникарте (без командного ping)."""
     sq = (plan or {}).get('target_square') or ''
     pos = (plan or {}).get('target_pos') or []
     out = {
@@ -476,16 +485,6 @@ def execute_minimap_action(plan, dry_run=False, preview=True):
             return out
         if len(pos) >= 2:
             out['minimap_action_result'] = 'marker'
-        return out
-    ping_ok = False
-    if not _QA_FORCE_OVERLAY_ONLY and not _QA_FORCE_UNAVAILABLE:
-        ping_ok = _native_ping(pos)
-    if ping_ok:
-        if preview:
-            show_preview_marker(plan)
-        else:
-            show_tactical_marker(plan)
-        out['minimap_action_result'] = 'clicked'
         return out
     if _overlay_available(plan):
         if preview:

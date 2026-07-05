@@ -8,7 +8,7 @@ import os
 
 import BigWorld
 
-_VERSION = '0.9.51'
+_VERSION = '0.9.52'
 _FORCE_PANEL_IDS = frozenset(())  # whitelist: panel+local только для critical/debug
 DELIVERY_SKIP_REASONS = frozenset((
     'recent_any', 'cooldown', 'duplicate', 'duplicate_text',

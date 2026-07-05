@@ -5,9 +5,9 @@ WoT ModPack — сборка Inno Setup
 
 2) Рядом с installer.iss: wormuzz.random_vehicle.wotmod, wormuzz.random_vehicle.ui.wotmod, boot_xvm.xc, папка xvm\wg\ (mods\2.3.0.0\ — .wotmod XVM/OpenWG; res_mods\ — default, py_macro, shared_resources), Винтик\..., Светофор\..., Отметки на ствол\; в игру .wotmod → mods\<версия из version.xml> (GetModsDir; fallback — #define WotClientVersion).
 
-3) При правках EXPROMT_MAX в МОДЫ_… сначала sync_expromt.cmd, затем build_installer.cmd. EXE: installer\Output\wormuZZ_ModPack_v2.1.10_Installer.exe
+3) При правках EXPROMT_MAX в МОДЫ_… сначала sync_expromt.cmd, затем build_installer.cmd. EXE: installer\Output\wormuZZ_ModPack_v2.1.11_Installer.exe
 
-   Клиент «Мир танков» (Lesta): build_installer_mirtanks.cmd → installer\Output\wormuZZ_ModPack_MirTanks_v2.1.10_Installer.exe
+   Клиент «Мир танков» (Lesta): build_installer_mirtanks.cmd → installer\Output\wormuZZ_ModPack_MirTanks_v2.1.11_Installer.exe
 
 4) Каталог установки — корень игры (где WorldOfTanks.exe / папки mods, res_mods).
 

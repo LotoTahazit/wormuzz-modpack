@@ -5,8 +5,8 @@
 консультация. Перед коммерческим распространением сверяйтесь с актуальными
 текстами лицензий и правилами Wargaming / WGMods.
 
-Версия модпака (installer.iss / installer_mirtanks.iss): 2.1.10
-Сборки: wormuZZ_ModPack_v2.1.10_Installer.exe (WG), wormuZZ_ModPack_MirTanks_v2.1.10_Installer.exe (Lesta)
+Версия модпака (installer.iss / installer_mirtanks.iss): 2.1.11
+Сборки: wormuZZ_ModPack_v2.1.11_Installer.exe (WG), wormuZZ_ModPack_MirTanks_v2.1.11_Installer.exe (Lesta)
 Staging всех .wotmod в репозитории: *\mods\payload\ (номер патча клиента не в имени папки). В игру копирование — в mods\<из version.xml> через GetModsDir.
 Запасной суффикс папки без version.xml: см. #define WotClientVersion в installer.iss (только fallback, не путь к файлам).
 Дата обзора первичных источников: 2026-04-30
