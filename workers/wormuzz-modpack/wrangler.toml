@@ -10,7 +10,7 @@ main = "src/index.js"
 [assets]
 directory = "../../installer/Сайт"
 binding = "ASSETS"
-not_found_handling = "404"
+not_found_handling = "404-page"
 
 [vars]
 GIT_REPO = "LotoTahazit/wormuzz-mod"
