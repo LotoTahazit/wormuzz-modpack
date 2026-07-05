@@ -1,21 +1,30 @@
-# Сборка Inno (пересоздаются локально)
+# Сборка Inno (пересоздаётся локально)
 installer/Output/
-installer/.cache/
 
-# Мусор/инструменты, не входящие в исходники модпака
+# Build cache (локально; нужен fetch_python27.cmd и _pack*.py)
+installer/.cache/
+.cache/
+
+# Python artifacts
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# Staging logs
+**/*.log
+
+# Orphan / inspect (не в installer)
 extracted/
+_inspect_rvf/
+_xvm_inspect/
+/WoT Region Editor/
+
+# Мусор/инструменты
 innoextract*/
 *.zip
 **/097_*.exe
 installer/xvm_13*.exe
-_inspect*/
-_xvm_inspect/
-installer/**/__pycache__/
-**/*.pyc
 
-# При желании включите регион-редактор/прочее вручную (сейчас не в индекс)
-/WoT Region Editor/
-
-# Локальные заметки/ярлыки у корня (не часть модпака)
+# Локальные заметки у корня
 /*.url
 /Установка.txt

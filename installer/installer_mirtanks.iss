@@ -6,7 +6,7 @@
 ; Остальное: mir_tanki_mods\ (F10, отметки, светлячок, xp-filter, тащометр).
 ; Сборка: build_installer_mirtanks.cmd
 
-#define ModPackVersion "2.1.7"
+#define ModPackVersion "2.1.9"
 #define LestaClientVersion "1.43.0.0"
 #define ModpackDownloadPage "https://wormuzz-modpack.org/"
 #define RemoteModpackSemverURL "https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest"
@@ -36,9 +36,9 @@ WizardSmallImageFile=branding\wizard_small.png
 SetupIconFile=branding\modpack.ico
 ShowLanguageDialog=no
 
-VersionInfoVersion=2.1.7.0
+VersionInfoVersion=2.2.0.0
 VersionInfoProductName=wormuZZ's ModPack (Мир танков)
-VersionInfoProductVersion=2.1.7.0
+VersionInfoProductVersion=2.2.0.0
 UninstallDisplayName=wormuZZ's ModPack (Мир танков) {#ModPackVersion}
 UninstallDisplayIcon={app}\Tanki.exe
 UninstallFilesDir={app}\modpack_uninstall
@@ -55,8 +55,10 @@ Name: "rvf\core"; Description: "  • F10 + кнопка «Случайный т
 Name: "rvf\wintik"; Description: "  • Винтик / Wintik (ProTanki / Yusha)"; Types: custom
 Name: "rvf\traffic"; Description: "  • Опасный светофор (ProTanki / Yusha)"; Types: custom
 Name: "rvf\gunmarks"; Description: "  • Отметки на орудие (ProTanki / Yusha)"; Types: custom
-Name: "rvf\spotted"; Description: "  • Светлячок (izeberg.spotted)"; Types: custom
 Name: "rvf\xpfilter"; Description: "  • Фильтр «Курс обмена» — только прем/награда (wormuZZ)"; Types: custom
+Name: "rvf\baldist"; Description: "  • Фиксация дистанции (wormuZZ; по мотивам BalCalcMod)"; Types: custom
+Name: "rvf\nidin"; Description: "  • NIDIN: подсказка ПМ (wormuZZ, Lesta)"; Types: custom
+Name: "rvf\smartguide"; Description: "  • Личный тренер: разбор боя + подсказки + совет по танку (wormuZZ)"; Types: custom
 Name: "xvm"; Description: "▶ XVM 13 (под Мир танков)"; Types: custom
 Name: "xvm\expromt"; Description: "  • EXPROMT_MAX (основной XVM-конфиг wormuZZ)"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (макрос wormuZZ, battleLabels)"; Types: custom
@@ -83,10 +85,14 @@ Source: "Винтик\Lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Compo
 ; ── Опасный светофор Lesta: tv.protanki.enemyannouncer_3.4.08 ──
 Source: "Светофор\Lesta\mods\configs\protanki\enemyAnnouncer.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\traffic"; Flags: onlyifdoesntexist
 Source: "Светофор\Lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\traffic"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.gunmarkscalc_*"
-; ── Светлячок Lesta: izeberg.spotted + API (Светлячок\Lesta\) ──
-Source: "Светлячок\Lesta\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\spotted"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg.gameface_*.mtmod;net.openwg\net.openwg.gameface_*.mtmod"
 ; ── Фильтр «Курс обмена» (wormuZZ) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\xp_convert_filter\mods\payload\wormuzz.xp_convert_filter.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "mir_tanki_mods\ballistic_reticle\mods\payload\wormuzz.ballistic_reticle.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "mir_tanki_mods\nidin_setup\mods\payload\wormuzz.nidin_setup.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "mir_tanki_mods\smart_guide\mods\payload\*.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartguide"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\smart_guide.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartguide"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\smart_coach_settings.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartguide"; Flags: onlyifdoesntexist skipifsourcedoesntexist
 ; ── Отметки (ProTanki): Отметки на ствол\Lesta\mods\{#LestaClientVersion}\ ──
 Source: "Отметки на ствол\Lesta\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\Lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.enemyannouncer_*"
@@ -112,7 +118,6 @@ Type: filesandordirs; Name: "{code:GetModsDirForUninstall}\net.openwg"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.smartequipment_*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.enemyannouncer_*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.repair*.mtmod"
-Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.spotted*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.modssettingsapi_*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\me.poliroid.modslistapi_*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\svetofor*.mtmod"
@@ -121,6 +126,9 @@ Type: files; Name: "{app}\mods\configs\protanki\gunMarksCalculator.json"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle.ui*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.xp_convert_filter.mtmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.ballistic_reticle.mtmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.nidin_setup.mtmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.smart_guide.mtmod"
 Type: files; Name: "{app}\mods\configs\protanki\smartRepair.json"
 Type: files; Name: "{app}\mods\configs\protanki\enemyAnnouncer.json"
 Type: files; Name: "{app}\res_mods\configs\xvm\xvm.xc"
@@ -147,11 +155,21 @@ begin
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.0.04 + smartRepair.json — пробел (57), пресет модпака, «экономить на ремонте». OpenWG только из XVM.';
     3: Txt := 'Светофор (ProTanki / Yusha): enemyannouncer 3.4.08 + enemyAnnouncer.json из Светофор\Lesta\mods\{#LestaClientVersion}\.';
     4: Txt := 'Отметки на орудие (ProTanki / Yusha): gunmarkscalc 8.0.04 для Lesta {#LestaClientVersion} — прогресс к 1/2/3 отметкам в ангаре и в бою.';
-    5: Txt := 'Светлячок (WGMods): izeberg.spotted + API из Светлячок\Lesta\.';
-    6: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне обмена боевого опыта на свободный остаются только премиум, наградная, коллекционная и ивентовая техника — без элиты из ветки исследований.';
-    7: Txt := 'XVM 13.1.0.0030 (Lesta): xvm\lesta\mods\{#LestaClientVersion}\ + res_mods; в игру → mods\<версия клиента>.';
-    8: Txt := 'EXPROMT_MAX: уши, миникарта, логи, тащометр и остальной конфиг wormuZZ.';
-    9: Txt := 'Тащометр: шкала боя (урон, фраги, захват, ассисты, танкование). Py_macro + battleLabels в EXPROMT_MAX.';
+    5: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне обмена боевого опыта на свободный остаются только премиум, наградная, коллекционная и ивентовая техника — без элиты из ветки исследований.';
+    6: Txt := 'Фиксация баллистической дистанции (wormuZZ; по мотивам BalCalcMod — своя реализация, чужой код не копировался).' + #13#10 + #13#10
+      + 'ЗАЧЕМ: если за врагом небо или дальний холм, клиент считает траекторию до «далёкой» точки (~600 м) — снаряд перелетает цель. Танк за гребнем холма (видна только башня) или пропал за укрытием — та же история.' + #13#10 + #13#10
+      + 'ЧТО ДЕЛАЕТ: запоминает дистанцию до цели/прицела и удерживает её в расчёте наводки (correctAim): направление прицела то же, баллистика — на зафиксированных метрах. Не автоприцел; разброс и упреждение — на игроке.' + #13#10 + #13#10
+      + 'КАК: наведи → зажми E (цифра «XXX м») → стреляй, пока E зажата; отпустил E — цифра и фиксация снимаются. В снайпере: авто ~3 с после потери засвета (без цифры).' + #13#10 + #13#10
+      + 'Пока нет: меню в ангаре, кнопка мыши, колёсико для арты, настройка индикатора.';
+    7: Txt := 'NIDIN гид (wormuZZ, Lesta): подсветка полевой модернизации по nidin.ru.' + #13#10
+      + 'Ctrl+Shift+N — выкл. Отдельно от личного тренера (rvf\\smartguide).';
+    8: Txt := 'Личный тренер wormuZZ:' + #13#10
+      + '• Подсказки в бою — текст на экране (HUD), по событиям и ситуации.' + #13#10
+      + '• Разбор после боя, совет по танку в ангаре.' + #13#10
+      + '• Настройки: «Список модификаций» → Личный тренер (wormuZZ).';
+    9: Txt := 'XVM 13.1.0.0030 (Lesta): xvm\lesta\mods\{#LestaClientVersion}\ + res_mods; в игру → mods\<версия клиента>.';
+    10: Txt := 'EXPROMT_MAX: уши, миникарта, логи, тащометр и остальной конфиг wormuZZ.';
+    11: Txt := 'Тащометр: шкала боя (урон, фраги, захват, ассисты, танкование). Py_macro + battleLabels в EXPROMT_MAX.';
   end;
   CompDescLabel.Caption := Txt;
 end;
@@ -161,7 +179,7 @@ var
   ReservedH, ContactH: Integer;
 begin
   WizardForm.Caption := 'v{#ModPackVersion} — ' + WizardForm.Caption;
-  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\gunmarks,rvf\spotted,rvf\xpfilter,xvm,xvm\expromt,xvm\tachometer');
+  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\gunmarks,rvf\xpfilter,rvf\baldist,rvf\nidin,rvf\smartguide,xvm,xvm\expromt,xvm\tachometer');
 
   ReservedH := ScaleY(116);
   ContactH := ScaleY(16);
@@ -186,7 +204,7 @@ begin
   ContactLabel.Height := ContactH;
   ContactLabel.AutoSize := False;
   ContactLabel.ShowAccelChar := False;
-  ContactLabel.Caption := 'Связь с автором: wormus74@gmail.com';
+  ContactLabel.Caption := 'Автор: wormuZZ · wormus74@gmail.com';
   ContactLabel.Font.Style := [fsItalic];
 
   WizardForm.ComponentsList.OnClick := @UpdateComponentDescription;
@@ -974,7 +992,6 @@ begin
   DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.mtmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.enemyannouncer_*.mtmod');
   DeleteMaskInRel(ModsRel, 'izeberg.repair*.mtmod');
-  DeleteMaskInRel(ModsRel, 'izeberg.spotted*.mtmod');
   DeleteMaskInRel(ModsRel, 'izeberg.modssettingsapi_*.mtmod');
   DeleteMaskInRel(ModsRel, 'me.poliroid.modslistapi_*.mtmod');
   DeleteMaskInRel(ModsRel, 'svetofor*.mtmod');
@@ -983,6 +1000,9 @@ begin
   DeleteMaskInRel(ModsRel, 'wormuzz.random_vehicle*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.random_vehicle.ui*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.xp_convert_filter*.mtmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.ballistic_reticle*.mtmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.nidin_setup*.mtmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.mtmod');
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

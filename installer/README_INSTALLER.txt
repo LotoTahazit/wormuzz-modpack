@@ -3,11 +3,11 @@ WoT ModPack — сборка Inno Setup
 
 1) Установи Inno Setup 6: https://jrsoftware.org/isdl.php
 
-2) Рядом с installer.iss: mod_random_vehicle_filtered.wotmod, boot_xvm.xc, папка xvm\wg\ (mods\2.3.0.0\ — .wotmod XVM/OpenWG; res_mods\ — default, py_macro, shared_resources), Wintik\..., Винтик\..., Светофор\..., Отметки\..., Светлячок\; в игру .wotmod → mods\<версия из version.xml> (GetModsDir; fallback — #define WotClientVersion).
+2) Рядом с installer.iss: wormuzz.random_vehicle.wotmod, wormuzz.random_vehicle.ui.wotmod, boot_xvm.xc, папка xvm\wg\ (mods\2.3.0.0\ — .wotmod XVM/OpenWG; res_mods\ — default, py_macro, shared_resources), Винтик\..., Светофор\..., Отметки на ствол\; в игру .wotmod → mods\<версия из version.xml> (GetModsDir; fallback — #define WotClientVersion).
 
-3) При правках EXPROMT_MAX в МОДЫ_… сначала sync_expromt.cmd, затем открой installer.iss → Compile. EXE: installer\Output\wormuZZ_ModPack_v<версия из #define ModPackVersion>_Installer.exe
+3) При правках EXPROMT_MAX в МОДЫ_… сначала sync_expromt.cmd, затем build_installer.cmd. EXE: installer\Output\wormuZZ_ModPack_v2.1.9_Installer.exe
 
-   Клиент «Мир танков» (Lesta): автопуть только из реестра (InstallLocation/InstPath), принимается если в каталоге есть WorldOfTanks.exe или win64\WorldOfTanks.exe; без списка D:\…/C:\Games\… и без вопроса «папка не похожа на клиент». Иначе стартовое поле — Program Files; точный путь — «Обзор». Сборка: build_installer_mirtanks.cmd → …MirTanks…exe.
+   Клиент «Мир танков» (Lesta): build_installer_mirtanks.cmd → installer\Output\wormuZZ_ModPack_MirTanks_v2.1.9_Installer.exe
 
 4) Каталог установки — корень игры (где WorldOfTanks.exe / папки mods, res_mods).
 
@@ -21,3 +21,5 @@ WoT ModPack — сборка Inno Setup
 Конфиг: папка installer\EXPROMT_MAX\ (её пакует ISCC; не ..\Моды, чтобы линк в .exe не ломался). Обновить из исходника: sync_expromt.cmd перед Compile.
 
 Тип установки "Только рандомный танк" — компонент XVM не выбран, EXPROMT в игру не копируется. Нужен конфиг — "Полная" или "Только XVM".
+
+Сборка: перед ISCC автоматически прогоняются sanity_check.py и QA Department (см. build_installer*.cmd).

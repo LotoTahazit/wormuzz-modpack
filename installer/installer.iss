@@ -1,7 +1,9 @@
 ; =========================
 ; WoT Mod Installer (FINAL CLEAN)
 ; =========================
-; 1) mod_random_vehicle_filtered.wotmod; Винтик\WG\mods\2.3.0.0\; xvm\wg\mods\2.3.0.0\; …/mods\payload\; boot_xvm.xc; EXPROMT_MAX\
+; WG installer: wormuzz.random_vehicle.wotmod, EXPROMT_MAX, xvm\wg\…
+; Shared py_macro (Phase 2: move out of mir_tanki_mods\lesta tree):
+;   mir_tanki_mods\xvm\lesta\…\wormuzz_pack_update.py, wormuzz_reticle_preset.py
 ; 2) ISCC. Обновить конфиг: sync_expromt.cmd
 ; 3) iscustom: сразу страница чекбоксов компонентов; все галочки отмечены по умолчанию (см. [Code]);
 ;    под списком — TLabel с подробным описанием выделенного мода (обновляется по клику).
@@ -10,10 +12,13 @@
 #define WotModFile "wormuzz.random_vehicle.wotmod"
 #define RandomUiMod "wormuzz.random_vehicle.ui.wotmod"
 #define XpConvertFilterMod "wormuzz.xp_convert_filter.wotmod"
+#define BalDistMod "wormuzz.ballistic_reticle.wotmod"
+#define NidinMod "wormuzz.nidin_setup.wotmod"
+#define SmartGuideMod "wormuzz.smart_guide.wotmod"
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.1.7"
+#define ModPackVersion "2.1.9"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве (везде mods\payload\).
 #define WotClientVersion "2.3.0.0"
 ; Staging mods: _sync_mods_payload.py → mods\payload\ (новейшая папка x.x.x.x); в игру — mods\<version.xml>.
@@ -52,9 +57,9 @@ ShowLanguageDialog=no
 
 ; Версия в свойствах setup.exe (четырёхзначная для Windows) и в «Программы и компоненты».
 ; четырёхзначная строка для PE VERSIONINFO (нельзя оставить «2.0» одной строкой)
-VersionInfoVersion=2.1.7.0
+VersionInfoVersion=2.2.0.0
 VersionInfoProductName=wormuZZ's ModPack
-VersionInfoProductVersion=2.1.7.0
+VersionInfoProductVersion=2.2.0.0
 UninstallDisplayName=wormuZZ's ModPack {#ModPackVersion}
 UninstallDisplayIcon={app}\WorldOfTanks.exe
 UninstallFilesDir={app}\modpack_uninstall
@@ -73,8 +78,10 @@ Name: "rvf\core"; Description: "  • F10 + кнопка «Случайный т
 Name: "rvf\wintik"; Description: "  • Винтик / Wintik (ProTanki / Yusha)"; Types: custom
 Name: "rvf\traffic"; Description: "  • Опасный светофор (ProTanki / Yusha)"; Types: custom
 Name: "rvf\gunmarks"; Description: "  • Отметки на ствол (ProTanki / Yusha)"; Types: custom
-Name: "rvf\spotted"; Description: "  • Светлячок (WGMods)"; Types: custom
 Name: "rvf\xpfilter"; Description: "  • Фильтр «Курс обмена» — только прем/награда (wormuZZ)"; Types: custom
+Name: "rvf\baldist"; Description: "  • Фиксация баллистической дистанции (E) — без перелёта (wormuZZ)"; Types: custom
+Name: "rvf\nidin"; Description: "  • NIDIN: подсказка ПМ (wormuZZ, WG)"; Types: custom
+Name: "rvf\smartguide"; Description: "  • Личный тренер: разбор боя + подсказки + совет по танку (wormuZZ)"; Types: custom
 Name: "xvm"; Description: "▶ Интерфейс (XVM, EXPROMT_MAX, адаптация wormuZZ)"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (wormuZZ)"; Types: custom
 
@@ -82,6 +89,12 @@ Name: "xvm\tachometer"; Description: "  • Тащометр (wormuZZ)"; Types: 
 Source: "{#WotModFile}"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: ignoreversion
 Source: "{#RandomUiMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: ignoreversion
 Source: "{#XpConvertFilterMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion
+Source: "{#BalDistMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion
+Source: "{#NidinMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "{#SmartGuideMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartguide"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\smart_guide.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartguide"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\smart_coach_settings.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartguide"; Flags: onlyifdoesntexist skipifsourcedoesntexist
 ; EXPROMT_MAX целиком (вкл. hitLog/damageLog) — иначе @xvm.xc не собирается и XVM падает в default
 Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: recursesubdirs ignoreversion
 ; Движок XVM 13.1.0.0030 (WG 2.3): xvm\wg\res_mods\ → default, py_macro, shared_resources; boot_xvm.xc → EXPROMT_MAX
@@ -109,8 +122,6 @@ Source: "Светофор\WG\mods\payload\*"; DestDir: "{code:GetModsDir}"; Comp
 ; Отметки WG 2.3 (ProTanki): gunmarkscalc + gunMarksCalculator.json + API
 Source: "Отметки на ствол\WG\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\WG\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.enemyannouncer_*"
-; Светлячок WG 2.3: izeberg.spotted + API; gameface только из XVM (без дубля)
-Source: "Светлячок\WG\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\spotted"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg.gameface_*.wotmod;net.openwg\net.openwg.gameface_*.wotmod"
 ; Утилита проверки обновления (всегда; отдельного компонента в мастере нет)
 Source: "ModPackUpdateChecker\wormuZZ_check_update.cmd"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
 Source: "ModPackUpdateChecker\wormuZZ_check_update.ps1"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
@@ -119,13 +130,14 @@ Source: "ModPackUpdateChecker\wormuZZ_check_update.ps1"; DestDir: "{app}\modpack
 Name: "{userprograms}\wormuZZ ModPack\Проверка обновления модпака"; Filename: "{app}\modpack_tools\update_check\wormuZZ_check_update.cmd"; WorkingDir: "{app}\modpack_tools\update_check"; Comment: "Сравнивает semver с Raw GitHub; если новее — открывает wormuzz-modpack.org для скачивания."
 
 [UninstallDelete]
-Type: files; Name: "{code:GetModsDirForUninstall}\mod_random_vehicle_filtered.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle.ui.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.xp_convert_filter.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.ballistic_reticle.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.nidin_setup.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.smart_guide.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.lebwa.gunmarks_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.gunmarkscalc_*.wotmod"
-Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.spotted.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.modssettingsapi_1.7.0.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\me.poliroid.modslistapi_1.7.8.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\net.openwg.gameface_1.1.5.wotmod"
@@ -165,10 +177,23 @@ begin
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.0.04 + smartRepair.json — пробел (57), приоритет как в пресете модпака, «экономить на ремонте» включено. OpenWG не дублируется.';
     3: Txt := 'Светофор (ProTanki / Yusha): enemyannouncer 3.4.08 + enemyAnnouncer.json + API. OpenWG не дублируется.';
     4: Txt := 'Отметки на ствол (ProTanki / Yusha): gunmarkscalc 8.0.04 для WG 2.3 — прогресс к 1/2/3 отметкам в ангаре и в бою.';
-    5: Txt := 'Светлячок: засвет и дамаг по засвету. WGMods.';
-    6: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне обмена боевого опыта на свободный остаются только премиум, наградная, коллекционная и ивентовая техника — без элиты из ветки исследований.';
-    7: Txt := 'XVM + EXPROMT_MAX: уши, миникарта, логи; сюда же входит кнопка «F10 / Случайный танк» над каруселью (py_macro + виджет). Тащометр — подпункт ниже.';
-    8: Txt := 'Тащометр: «шкаляр» боя (урон, фраги, захват, ассисты, танкование).';
+    5: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне обмена боевого опыта на свободный остаются только премиум, наградная, коллекционная и ивентовая техника — без элиты из ветки исследований.';
+    6: Txt := 'Фиксация баллистической дистанции (wormuZZ; по мотивам BalCalcMod — своя реализация, чужой код не копировался).' + #13#10 + #13#10
+      + 'ЗАЧЕМ: если за врагом небо или дальний холм, клиент считает траекторию до «далёкой» точки (~600 м) — снаряд перелетает цель. Танк за гребнем холма (видна только башня) или пропал за укрытием — та же история.' + #13#10 + #13#10
+      + 'ЧТО ДЕЛАЕТ: запоминает дистанцию до цели/прицела и удерживает её в расчёте наводки (correctAim): направление прицела то же, баллистика — на зафиксированных метрах. Не автоприцел; разброс и упреждение — на игроке.' + #13#10 + #13#10
+      + 'КАК: наведи → зажми E (цифра «XXX м») → стреляй, пока E зажата; отпустил E — цифра и фиксация снимаются. В снайпере: авто ~3 с после потери засвета (без цифры).' + #13#10 + #13#10
+      + 'Пока нет: меню в ангаре, кнопка мыши, колёсико для арты, настройка индикатора.';
+    7: Txt := 'NIDIN гид (wormuZZ, WG): подсветка ПМ по nidin.ru.' + #13#10
+      + 'Включён автоматически — откройте ПМ, варианты уже подсвечены.' + #13#10
+      + 'Ctrl+Shift+N — выключить на этом танке.' + #13#10
+      + 'Пресеты с nidin.ru; на WG дерево ПМ у части танков может отличаться.';
+    8: Txt := 'Личный тренер wormuZZ:' + #13#10
+      + '• После боя — советы по результатам (урон, пробития, ассист).' + #13#10
+      + '• В бою — подсказки по событиям (засвет, урон, позиция).' + #13#10
+      + '• В ангаре — совет по танку.' + #13#10
+      + '• Настройки: «Список модификаций» → Личный тренер (wormuZZ).';
+    9: Txt := 'XVM + EXPROMT_MAX: уши, миникарта, логи; сюда же входит кнопка «F10 / Случайный танк» над каруселью (py_macro + виджет). Тащометр — подпункт ниже.';
+    10: Txt := 'Тащометр: «шкаляр» боя (урон, фраги, захват, ассисты, танкование).';
   end;
   CompDescLabel.Caption := Txt;
 end;
@@ -178,7 +203,7 @@ var
   ReservedH, ContactH: Integer;
 begin
   WizardForm.Caption := 'v{#ModPackVersion} — ' + WizardForm.Caption;
-  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\xpfilter,xvm,xvm\tachometer');
+  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\xpfilter,rvf\baldist,rvf\nidin,rvf\smartguide,xvm,xvm\tachometer');
 
   ReservedH := ScaleY(116);
   ContactH := ScaleY(16);
@@ -203,7 +228,7 @@ begin
   ContactLabel.Height := ContactH;
   ContactLabel.AutoSize := False;
   ContactLabel.ShowAccelChar := False;
-  ContactLabel.Caption := 'Связь с автором: wormus74@gmail.com';
+  ContactLabel.Caption := 'Автор: wormuZZ · wormus74@gmail.com';
   ContactLabel.Font.Style := [fsItalic];
 
   WizardForm.ComponentsList.OnClick := @UpdateComponentDescription;
@@ -497,8 +522,166 @@ begin
      DirExists(Base + 'res_mods'));
 end;
 
+{ Путь из реестра: каталог, "...\WorldOfTanks.exe,0", exe с аргументами. }
+function NormalizePathCandidate(const Raw: String): String;
+var
+  S: String;
+  P: Integer;
+begin
+  S := Trim(Raw);
+  if S = '' then
+  begin
+    Result := '';
+    Exit;
+  end;
+  if (Length(S) > 1) and (S[1] = '"') then
+  begin
+    Delete(S, 1, 1);
+    P := Pos('"', S);
+    if P > 0 then
+      S := Copy(S, 1, P - 1);
+  end;
+  P := Pos(',', S);
+  if P > 0 then
+    S := Trim(Copy(S, 1, P - 1));
+  if (Length(S) > 4) and (LowerCase(Copy(S, Length(S) - 3, 4)) = '.exe') then
+    S := ExtractFileDir(S);
+  Result := RemoveBackslashUnlessRoot(Trim(S));
+end;
+
+function PathFromRegValue(const RootKey: Integer; const KeyName, ValueName: String): String;
+var
+  S, C: String;
+begin
+  Result := '';
+  if RegQueryStringValue(RootKey, KeyName, ValueName, S) then
+  begin
+    C := NormalizePathCandidate(S);
+    if IsWoTFolder(C) then
+      Result := C;
+  end;
+end;
+
+function TryWoTRegKeys(const RootKey: Integer; const KeyName: String): String;
+begin
+  Result := PathFromRegValue(RootKey, KeyName, 'InstallLocation');
+  if Result <> '' then Exit;
+  Result := PathFromRegValue(RootKey, KeyName, 'InstPath');
+  if Result <> '' then Exit;
+  Result := PathFromRegValue(RootKey, KeyName, 'WorkingDirectory');
+  if Result <> '' then Exit;
+  Result := PathFromRegValue(RootKey, KeyName, 'InstalledPath');
+  if Result <> '' then Exit;
+  Result := PathFromRegValue(RootKey, KeyName, 'Path');
+  if Result <> '' then Exit;
+  Result := PathFromRegValue(RootKey, KeyName, 'gamePath');
+end;
+
+function TryGameCenterApp(const RootKey: Integer; const AppId: String): String;
+begin
+  Result := TryWoTRegKeys(RootKey, 'Software\Wargaming.net\GameCenter\Apps\' + AppId);
+  if Result = '' then
+    Result := TryWoTRegKeys(RootKey, 'SOFTWARE\Wargaming.net\GameCenter\Apps\' + AppId);
+end;
+
+function TryWoTRegion(const RootKey: Integer; const Region: String): String;
+begin
+  Result := TryWoTRegKeys(RootKey, 'SOFTWARE\Wargaming.net\' + Region);
+  if Result = '' then
+    Result := TryWoTRegKeys(RootKey, 'SOFTWARE\WOW6432Node\Wargaming.net\' + Region);
+  if Result = '' then
+    Result := TryWoTRegKeys(RootKey, 'Software\Wargaming.net\' + Region);
+end;
+
+function IsWgWoTUninstallEntry(const Name, Publisher: String): Boolean;
+var
+  N, P: String;
+begin
+  N := LowerCase(Name);
+  P := LowerCase(Publisher);
+  if (Pos('lesta', N) > 0) or (Pos('lesta', P) > 0) or (Pos('мир танков', N) > 0) then
+  begin
+    Result := False;
+    Exit;
+  end;
+  Result :=
+    (Pos('world of tanks', N) > 0) and
+    ((Pos('wargaming', P) > 0) or (P = ''));
+end;
+
+function TryWoTFromUninstallRoot(const RootKey: Integer; const UninstallRoot: String): String;
+var
+  Keys: TArrayOfString;
+  I: Integer;
+  K, R, Dn, Pub: String;
+begin
+  Result := '';
+  if not RegGetSubkeyNames(RootKey, UninstallRoot, Keys) then
+    Exit;
+  for I := 0 to GetArrayLength(Keys) - 1 do
+  begin
+    K := UninstallRoot + '\' + Keys[I];
+    Dn := '';
+    Pub := '';
+    RegQueryStringValue(RootKey, K, 'DisplayName', Dn);
+    RegQueryStringValue(RootKey, K, 'Publisher', Pub);
+    if not IsWgWoTUninstallEntry(Dn, Pub) then
+      Continue;
+    R := PathFromRegValue(RootKey, K, 'InstallLocation');
+    if R <> '' then begin Result := R; Exit; end;
+    R := PathFromRegValue(RootKey, K, 'DisplayIcon');
+    if R <> '' then begin Result := R; Exit; end;
+    R := PathFromRegValue(RootKey, K, 'UninstallString');
+    if R <> '' then begin Result := R; Exit; end;
+  end;
+end;
+
+function TryWoTPathFromRegistry: String;
+var
+  Apps: array[0..5] of String;
+  Regions: array[0..4] of String;
+  I: Integer;
+begin
+  Result := '';
+  Apps[0] := 'woteu';
+  Apps[1] := 'wot';
+  Apps[2] := 'wotna';
+  Apps[3] := 'wotas';
+  Apps[4] := 'wotru';
+  Apps[5] := 'wotcn';
+  for I := 0 to 5 do
+  begin
+    Result := TryGameCenterApp(HKCU, Apps[I]);
+    if Result <> '' then Exit;
+    Result := TryGameCenterApp(HKLM64, Apps[I]);
+    if Result <> '' then Exit;
+  end;
+  Regions[0] := 'World of Tanks EU';
+  Regions[1] := 'World of Tanks NA';
+  Regions[2] := 'World of Tanks ASIA';
+  Regions[3] := 'World of Tanks';
+  Regions[4] := 'World of Tanks RU';
+  for I := 0 to 4 do
+  begin
+    Result := TryWoTRegion(HKCU, Regions[I]);
+    if Result <> '' then Exit;
+    Result := TryWoTRegion(HKLM64, Regions[I]);
+    if Result <> '' then Exit;
+    Result := TryWoTRegion(HKLM32, Regions[I]);
+    if Result <> '' then Exit;
+  end;
+  Result := TryWoTFromUninstallRoot(HKLM64, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall');
+  if Result <> '' then Exit;
+  Result := TryWoTFromUninstallRoot(HKLM32, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall');
+  if Result <> '' then Exit;
+  Result := TryWoTFromUninstallRoot(HKCU, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall');
+end;
+
 function GetWoTPath(Param: String): String;
 begin
+  Result := TryWoTPathFromRegistry;
+  if Result <> '' then
+    Exit;
   if IsWoTFolder('C:\Games\World_of_Tanks_EU') then
   begin
     Result := 'C:\Games\World_of_Tanks_EU';
@@ -509,7 +692,7 @@ begin
     Result := 'C:\Games\World_of_Tanks';
     Exit;
   end;
-  Result := ExpandConstant('{pf}\World_of_Tanks');
+  Result := ExpandConstant('{pf}');
 end;
 
 function GetWoTVersionFromFile(const APath: String): String;
@@ -1049,13 +1232,15 @@ begin
   DeleteMaskInRel(ModsRel, 'wormuzz.random_vehicle*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.random_vehicle.ui*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.xp_convert_filter.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.ballistic_reticle*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.nidin_setup*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.wotmod');
   DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.enemyannouncer_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.lebwa.gunmarks_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.gunmarkscalc_*.wotmod');
   DeleteMaskInRel(ModsRel, 'izeberg.modssettingsapi_*.wotmod');
-  DeleteMaskInRel(ModsRel, 'izeberg.spotted*.wotmod');
   DeleteMaskInRel(ModsRel, 'me.poliroid.modslistapi_*.wotmod');
   DeleteLegacyOpenwg20FilesInDir(AddBackslash(ExpandConstant('{app}')) + ModsRel + '\net.openwg');
   DeleteMaskInRel(ModsRel, 'armor.modsFW_*.wotmod');

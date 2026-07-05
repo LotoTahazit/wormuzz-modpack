@@ -5,7 +5,8 @@
 консультация. Перед коммерческим распространением сверяйтесь с актуальными
 текстами лицензий и правилами Wargaming / WGMods.
 
-Версия модпака (installer.iss / installer_mirtanks.iss): 2.1.3
+Версия модпака (installer.iss / installer_mirtanks.iss): 2.1.9
+Сборки: wormuZZ_ModPack_v2.1.9_Installer.exe (WG), wormuZZ_ModPack_MirTanks_v2.1.9_Installer.exe (Lesta)
 Staging всех .wotmod в репозитории: *\mods\payload\ (номер патча клиента не в имени папки). В игру копирование — в mods\<из version.xml> через GetModsDir.
 Запасной суффикс папки без version.xml: см. #define WotClientVersion в installer.iss (только fallback, не путь к файлам).
 Дата обзора первичных источников: 2026-04-30
@@ -19,8 +20,9 @@ Staging всех .wotmod в репозитории: *\mods\payload\ (номер 
 Стартовый xvm.xc (include)         | installer\boot_xvm.xc
 Скрипт «Тащометр»                  | installer\Тащометр\wormuzz_tach.py
 Доп. разметка к тащометру          | installer\Тащометр\battleLabels.xc
-Мод F10 «рандомный танк»           | installer\mod_random_vehicle_filtered.wotmod
+Мод F10 «рандомный танк»           | wormuzz.random_vehicle.wotmod + wormuzz.random_vehicle.ui.wotmod
 Фильтр «Курс обмена» (wormuZZ)     | wormuzz_xp_convert_filter\ → installer\wormuzz.xp_convert_filter.wotmod (WG) / mir_tanki_mods\xp_convert_filter\…\.mtmod (Lesta)
+Фиксация дистанции (wormuZZ)       | wormuzz_ballistic_reticle\ → installer\wormuzz.ballistic_reticle.wotmod (WG) / mir_tanki_mods\ballistic_reticle\…\.mtmod (Lesta); самостоятельная реализация по мотивам BalCalcMod (см. раздел 7c)
 Утилита проверки обновления сборки | installer\ModPackUpdateChecker\ → в игру modpack_tools\update_check + ярлык «Пуск»
 Автопроверка в ангаре (один раз за запуск клиента): `wormuzz_pack_update.py` в `installer\xvm\res_mods\configs\xvm\py_macro\` и копия в дереве Mir Tanks (`mir_tanki_mods\xvm\lesta\res_mods\...`); требует установленный компонент XVM и те же semver/URL, что записывает установщик.
 Инсталлятор Inno Setup             | installer\installer.iss и сопутствующие файлы
@@ -74,7 +76,7 @@ OpenWG; точный файл LICENSE для каждого подпроекта
 документа завершилась тайм-аутом — рекомендуется ручная проверка перед релизом.
 
 --------------------------------------------------------------------------------
-4. IzeBerg (izeberg.*) — API настроек и «Светлячок»
+4. IzeBerg (izeberg.*) — API настроек (ModsSettingsAPI)
 --------------------------------------------------------------------------------
 
 --- izeberg.modssettingsapi_1.7.0.wotmod ---
@@ -86,15 +88,7 @@ README пустой. Бинарь обычно распространяется 
 Перепаковку и коммерческое включение — согласовывать с правообладателем или
 опираться на условия конкретной страницы загрузки, с которой вы берёте файл.
 
---- izeberg.spotted.wotmod ---
-По идентификатору пакета авторская линейка — IzeBerg / WGMods-экосистема.
-
-Близкий по смыслу (индикация засвета / урон за засвет) мод на официальном портале:
-  https://wgmods.net/5755/  («Spotted Extended Light»)
-
-Важно: это не доказательство, что 5755 — именно тот же артефакт, что
-izeberg.spotted.wotmod. Сохраняйте для себя точный URL страницы WGMods или иного
-официального зеркала, с которого скачан ваш .wotmod.
+(Мод «Светлячок» / izeberg.spotted снят из состава модпака с 2.1.x.)
 
 --------------------------------------------------------------------------------
 5. POLIROID — me.poliroid.modslistapi_1.7.8.wotmod
@@ -150,6 +144,23 @@ izeberg.spotted.wotmod. Сохраняйте для себя точный URL с
 Автор линейки модификаций ProTanki в сообществе ассоциируется с Yusha.
 Официальные страницы ProTanki / распространение — как у прочих модов того же проекта.
 Условия перераспространения бинаря — по правилам источника, с которого получен .wotmod.
+
+--------------------------------------------------------------------------------
+7c. BalCalcMod — прототип идеи «фиксация дистанции» (оригинал не включён)
+--------------------------------------------------------------------------------
+В пакете НЕ распространяется aslain.balcalcmod / бинарник BalCalcMod.
+
+Компонент модпака «Фиксация дистанции» — самостоятельная реализация wormuZZ
+(wormuzz_ballistic_reticle\ → installer\wormuzz.ballistic_reticle.wotmod).
+Идея и поведение навеяны известным модом BalCalcMod; исходный код BalCalcMod
+в репозиторий не копировался и в сборку не входит.
+
+Оригинал BalCalcMod (в пакет не входит):
+  • автор оригинала — Evgeni Kiselev (ktod)
+  • дальнейшая поддержка — Ktulho
+  • GUI-сборка / дистрибутив Aslain — aslain.balcalcmod
+
+Эталон id: aslain.balcalcmod
 
 --------------------------------------------------------------------------------
 8. Портал WGMods и политика Wargaming
