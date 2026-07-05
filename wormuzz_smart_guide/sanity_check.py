@@ -875,6 +875,24 @@ def check_tactical_planner():
             fail('minimap_tactics: %s' % label)
         else:
             ok('minimap_tactics: %s' % label)
+    try:
+        mmc_path = os.path.join(
+            root, 'gui', 'mods', 'smart_guide', 'smart_coach', 'minimap_contract.py')
+        if 'gui.mods.smart_guide.minimap_tactics' not in sys.modules:
+            imp.load_source('gui.mods.smart_guide.minimap_tactics', mmt_path)
+        sg_pkg = sys.modules.get('gui.mods.smart_guide')
+        if sg_pkg is not None:
+            setattr(sg_pkg, 'minimap_tactics',
+                    sys.modules['gui.mods.smart_guide.minimap_tactics'])
+        mmc = imp.load_source(
+            'gui.mods.smart_guide.smart_coach.minimap_contract', mmc_path)
+        for missed, label in mmc.sanity_run_contract_tests():
+            if missed:
+                fail('minimap_contract: %s' % label)
+            else:
+                ok('minimap_contract: %s' % label)
+    except Exception as ex:
+        fail('minimap_contract: %s' % ex)
     vague = u'переедь'
     try:
         ac_path = os.path.join(

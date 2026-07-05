@@ -762,10 +762,10 @@ def get_vehicle_tactical_role(snapshot):
 def resolve_tactical_subrole(snapshot, veh=None):
     """Каноническая подроль для записи/поиска: класс + роль внутри класса."""
     snap = snapshot or {}
+    cls = _vehicle_cls(snap)
     sub = snap.get('vehicle_subrole') or ''
     if sub and sub not in _GENERIC_CLASS_ROLES and _subrole_matches_class(sub, cls):
         return sub
-    cls = _vehicle_cls(snap)
     if cls == 'td':
         try:
             from gui.mods.smart_guide.vehicle_subrole import detect_vehicle_subrole

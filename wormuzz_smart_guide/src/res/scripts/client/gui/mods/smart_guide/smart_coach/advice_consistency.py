@@ -114,6 +114,17 @@ _ABSURD_TD_SNIPER_ONLY = (
 _ABSURD_TD_PUSH_FIRST = (
     u'продави первым', u'пуш первым', u'выезжай первым', u'играй первым номером',
 )
+_ABSURD_SCOUT_LITE = (
+    u'дай свет', u'посвети', u'разведай', u'активный свет', u'засвети направление',
+    u'иди светить', u'разведайте',
+)
+_ABSURD_HT_CAMP = (u'красн', u'кэмп на базе', u'с красной линии', u'на красной')
+_ABSURD_MT_TD = (
+    u'пусть союзники светят', u'кемпи с дистанции', u'дальний куст', u'пт-снайпер',
+)
+_ABSURD_LT_HEAVY = (
+    u'танкуй', u'держи угол корпусом', u'прими размен', u'hull down', u'играй от брони',
+)
 
 _INTENT_LINES = {
     INTENT_POSITIONAL_RISK: (
@@ -488,6 +499,49 @@ def check_absurd(text, snap, intent=None):
             if w in low:
                 return False, 'absurd_no_team_spot'
 
+    et = int(snap.get('enemy_alive_total') or 0)
+    en = int(snap.get('enemies_near') or 0)
+    if et > 0 and en <= 0 and unicode(et) in text:
+        if u'против' in low or u'враг' in low or u'рядом' in low:
+            return False, 'absurd_enemy_total_as_near'
+
+    has_sq = bool(_SQUARE_RE.search(text))
+    if has_sq:
+        plan = snap.get('tactical_plan') or {}
+        sq_m = _SQUARE_RE.search(text)
+        sq_text = sq_m.group(0).upper() if sq_m else ''
+        ps = (plan.get('target_square') or '').upper()
+        fb = (plan.get('fallback_square') or '').upper()
+        if not ps and not plan.get('generic'):
+            return False, 'square_no_plan'
+        if ps and sq_text and sq_text not in (ps, fb):
+            return False, 'square_text_mismatch'
+
+    subrole = snap.get('vehicle_subrole') or ''
+    if cls in ('ht', 'spg') or (cls == 'td' and subrole != 'td_scout_like'):
+        for w in _ABSURD_SCOUT_LITE:
+            if w in low:
+                return False, 'absurd_scout_for_class:%s' % cls
+
+    if cls == 'ht':
+        for w in _ABSURD_HT_CAMP:
+            if w in low and intent != INTENT_SURVIVAL:
+                return False, 'absurd_ht_redline'
+
+    if cls == 'mt':
+        for w in _ABSURD_MT_TD:
+            if w in low:
+                return False, 'absurd_mt_td_camp'
+
+    if cls == 'lt':
+        for w in _ABSURD_LT_HEAVY:
+            if w in low:
+                return False, 'absurd_lt_heavy_trade'
+        if snap['hp'] > 38:
+            for w in _ABSURD_TD_SNIPER_ONLY:
+                if w in low:
+                    return False, 'absurd_lt_sniper'
+
     if intent == INTENT_TACTICAL_PLAN:
         has_sq = bool(_SQUARE_RE.search(text))
         vague_only = (
@@ -501,7 +555,6 @@ def check_absurd(text, snap, intent=None):
         if not plan.get('generic') and plan.get('target_square') and not has_sq:
             return False, 'tactical_no_square'
 
-    subrole = snap.get('vehicle_subrole') or ''
     if cls in ('td',) and subrole != 'td_scout_like':
         for w in _ABSURD_TD_SCOUT:
             if w in low:

@@ -58,6 +58,7 @@ def _load_modules():
     _load_mod(sc_pkg, 'smart_coach/settings.py', 'settings')
     _load_mod(sc_pkg, 'smart_coach/advice_consistency.py', 'advice_consistency')
     _load_mod(sc_pkg, 'smart_coach/action_permissions.py', 'action_permissions')
+    _load_mod(sc_pkg, 'smart_coach/minimap_contract.py', 'minimap_contract')
     _load_mod(sc_pkg, 'smart_coach/situation_snapshot.py', 'situation_snapshot')
     _load_mod(sc_pkg, 'smart_coach/advice_arbiter.py', 'advice_arbiter')
     _load_mod(sc_pkg, 'smart_coach/advice_trace.py', 'advice_trace')
@@ -72,10 +73,15 @@ def _load_modules():
         ('tmp', 'tactical_map_planner.py', None),
         ('cb', 'smart_coach/coachbox.py', None),
         ('bd', 'smart_coach/battle_diagnostics.py', None),
+        ('mmc', 'smart_coach/minimap_contract.py', None),
+        ('mmt', 'minimap_tactics.py', None),
     ):
         path = os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide', rel)
         pkg = 'gui.mods.smart_guide.' + rel.replace('/', '.').replace('.py', '')
         mods[name] = sys.modules.get(pkg) or imp.load_source(pkg, path)
+    sg = sys.modules.get('gui.mods.smart_guide')
+    if sg is not None and 'mmt' in mods:
+        setattr(sg, 'minimap_tactics', mods['mmt'])
     return mods
 
 
@@ -120,6 +126,63 @@ def _run_tactical(mods, sc, exp, res):
             for w in exp['forbidden_vague_only']:
                 if w in txt and len(txt.split()) < 8:
                     res.fail('%s: vague tactical without square' % sc['name'])
+    if exp.get('require_minimap_action'):
+        src = plan if plan.get('target_square') else None
+        if not src:
+            pf = mods['tmp'].plan_for_advice('tactical_opening', live)
+            src = pf if pf and pf.get('target_square') else plan
+        if not src or not src.get('target_square'):
+            res.fail('%s: missing target_square for minimap' % sc['name'])
+        else:
+            msg = mods['tmp'].inject_square_into_advice(
+                u'\n'.join(src.get('text') or []), src)
+            pre = mods['mmc'].validate_square_advice(msg, src)
+            if not pre.get('minimap_action_required'):
+                res.fail('%s: minimap_action_required expected' % sc['name'])
+            act = mods['mmt'].execute_minimap_action(
+                pre.get('plan') or src, dry_run=True, preview=False)
+            if act.get('minimap_action_result') not in ('marker', 'clicked'):
+                res.fail('%s: minimap action unavailable' % sc['name'])
+            sq = (pre.get('minimap_square') or '').upper()
+            ts = (src.get('target_square') or '').upper()
+            if sq and ts and sq != ts:
+                res.fail('%s: coach square %s != plan %s' % (sc['name'], sq, ts))
+
+
+def _run_minimap(mods, sc, exp, res):
+    mmc = mods['mmc']
+    mmt = mods['mmt']
+    prev_un = getattr(mmt, '_QA_FORCE_UNAVAILABLE', False)
+    prev_ov = getattr(mmt, '_QA_FORCE_OVERLAY_ONLY', False)
+    if exp.get('force_unavailable'):
+        mmt._QA_FORCE_UNAVAILABLE = True
+    if exp.get('force_overlay_only'):
+        mmt._QA_FORCE_OVERLAY_ONLY = True
+    try:
+        if exp.get('block_mismatch'):
+            st = mmc.validate_square_advice(
+                u'ПТ: займи E5.',
+                {'target_square': 'D6', 'target_pos': [0.5, 0.5], 'marker': True})
+            if not st.get('blocked') or st.get('reason') != 'square_mismatch':
+                res.fail('%s: square mismatch not blocked' % sc['name'])
+        if exp.get('block_no_pos'):
+            st = mmc.validate_square_advice(
+                u'займи E5', {'target_square': 'E5'})
+            if not st.get('blocked'):
+                res.fail('%s: square without pos not blocked' % sc['name'])
+        if exp.get('dry_run_marker_ok'):
+            plan = {
+                'target_square': sc.get('square') or 'E5',
+                'target_pos': [0.5, 0.5], 'marker': True,
+            }
+            st, out = mmc.apply_minimap_action(
+                u'займи %s' % plan['target_square'], plan,
+                dry_run=True, preview=False)
+            if st.get('blocked') or st.get('minimap_action_result') != 'marker':
+                res.fail('%s: dry_run marker expected' % sc['name'])
+    finally:
+        mmt._QA_FORCE_UNAVAILABLE = prev_un
+        mmt._QA_FORCE_OVERLAY_ONLY = prev_ov
 
 
 def _run_coachbox(mods, sc, exp, res):
@@ -171,6 +234,21 @@ def _run_pipeline(mods, sc, exp, res):
         if txt.lower() in blob:
             res.fail('%s: forbidden text "%s"' % (sc['name'], txt))
 
+    if exp.get('require_minimap_in_pipeline'):
+        for c in filtered:
+            if c.get('minimap_action_required'):
+                if c.get('minimap_action_result') == 'unavailable':
+                    res.fail('%s: pipeline square advice unavailable' % sc['name'])
+                sq = (c.get('minimap_square') or '').upper()
+                text = (c.get('text') or u'').upper()
+                if sq and sq not in text:
+                    res.fail('%s: minimap square not in advice text' % sc['name'])
+
+    if exp.get('forbid_minimap_in_pipeline'):
+        for c in filtered:
+            if c.get('minimap_action_required'):
+                res.fail('%s: square advice should be blocked' % sc['name'])
+
     allowed = exp.get('allowed_text') or []
     if allowed:
         if not any(a.lower() in blob for a in allowed):
@@ -214,6 +292,8 @@ def run_scenarios_qa():
         try:
             if stype == 'coachbox':
                 _run_coachbox(mods, sc, exp, res)
+            elif stype == 'minimap':
+                _run_minimap(mods, sc, exp, res)
             elif stype == 'diagnostics':
                 _run_diagnostics(mods, sc, exp, res)
             elif sc.get('map') or exp.get('require_target_square') or exp.get('forbid_fake_square'):

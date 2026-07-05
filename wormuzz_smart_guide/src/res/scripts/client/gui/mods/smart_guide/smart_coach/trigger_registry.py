@@ -508,14 +508,26 @@ def consistency_filter(candidates, ctx):
         if not msg:
             advice_trace.record_consistency_block('text_empty')
             continue
+        plan = cand.get('tactical_plan')
         try:
             from gui.mods.smart_guide import tactical_map_planner as tmp
-            plan = tmp.plan_for_advice(rid, live)
+            if not plan:
+                plan = tmp.plan_for_advice(rid, live)
             if plan and plan.get('marker') and plan.get('target_square'):
                 snap['target_square'] = plan['target_square']
                 msg = tmp.inject_square_into_advice(msg, plan)
         except Exception:
             pass
+        try:
+            from gui.mods.smart_guide.smart_coach import minimap_contract as mmc
+            pre = mmc.validate_square_advice(msg, plan)
+            if pre.get('blocked'):
+                advice_trace.record_consistency_block(
+                    pre.get('reason') or 'minimap_contract')
+                continue
+            plan = pre.get('plan') or plan
+        except Exception:
+            pre = {'minimap_action_required': False}
         intent = cand['intent']
         if intent == 'flank_warning':
             intent = 'tactical_emergency'
@@ -523,7 +535,11 @@ def consistency_filter(candidates, ctx):
             msg, cand['confidence'], rule_id=rid, problem=pid,
             priority=cand['severity'] * 20, category=cand.get('category', 'awareness'),
             cooldown=cand.get('cooldown', 45),
-            once_per_battle=cand.get('once_per_battle', False))
+            once_per_battle=cand.get('once_per_battle', False),
+            tactical_plan=plan,
+            minimap_action_required=pre.get('minimap_action_required', False),
+            minimap_square=pre.get('minimap_square'),
+            minimap_action_result=pre.get('minimap_action_result'))
         rd = _TrigRule(rid, cand.get('cooldown', 45), cand.get('once_per_battle', False))
         norm = advice_arbiter.normalize_action(cand.get('action'))
         out.append({
@@ -544,6 +560,10 @@ def consistency_filter(candidates, ctx):
             '_trace_id': advice_trace.trace_id(),
             '_res': res,
             '_rd': rd,
+            'tactical_plan': plan,
+            'minimap_action_required': pre.get('minimap_action_required', False),
+            'minimap_square': pre.get('minimap_square'),
+            'minimap_action_result': pre.get('minimap_action_result'),
         })
     return out
 

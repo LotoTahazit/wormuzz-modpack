@@ -162,33 +162,35 @@ def _show(result):
             return
     rid = result.rule_id or result.problem
     msg = result.message
-    plan = None
-    try:
-        from gui.mods.smart_guide import tactical_map_planner as tmp
-        from gui.mods.smart_guide.smart_coach import live_features
-        plan = tmp.plan_for_advice(rid, live_features.prev() or {})
-        if plan and plan.get('marker') and plan.get('target_square'):
-            msg = tmp.inject_square_into_advice(msg, plan)
-        common.log_info('hint %s square=%s kind=%s marker=%s' % (
-            rid,
-            (plan or {}).get('target_square') or '-',
-            (plan or {}).get('advice_kind') or '-',
-            'yes' if plan and plan.get('marker') else 'no'))
-    except Exception as ex:
-        common.log_info('hint %s plan_err=%s' % (rid, unicode(ex)))
-    # coachbox по центру; force_visible только обходит recent_any
-    # маркер первым — точка важнее текста
-    if plan and plan.get('marker'):
+    plan = getattr(result, 'tactical_plan', None)
+    if not plan:
         try:
-            from gui.mods.smart_guide import minimap_tactics as mmt
+            from gui.mods.smart_guide import tactical_map_planner as tmp
+            from gui.mods.smart_guide.smart_coach import live_features
+            plan = tmp.plan_for_advice(rid, live_features.prev() or {})
+            if plan and plan.get('marker') and plan.get('target_square'):
+                msg = tmp.inject_square_into_advice(msg, plan)
+        except Exception as ex:
+            common.log_info('hint %s plan_err=%s' % (rid, unicode(ex)))
+    try:
+        from gui.mods.smart_guide.smart_coach import minimap_contract as mmc
+        state, msg = mmc.apply_minimap_action(msg, plan, dry_run=False, preview=True)
+        mmc.attach_contract_fields(result, state)
+        if state.get('blocked') or not msg:
+            common.log_info('[SmartCoach][battle] advice blocked id=%s reason=%s' % (
+                rid, state.get('reason') or 'minimap_unavailable'))
+            return
+        if state.get('minimap_action_result') in ('clicked', 'marker'):
             global _last_marker_t, _last_marker_rid
-            m_ok = mmt.show_preview_marker(plan)
             _last_marker_t = _now()
             _last_marker_rid = rid
-            common.log_info('marker %s ok=%s' % (
-                plan.get('target_square') or '?', 'yes' if m_ok else 'no'))
-        except Exception as ex:
-            common.log_info('marker fail: %s' % unicode(ex))
+    except Exception as ex:
+        common.log_info('hint %s minimap_contract_err=%s' % (rid, unicode(ex)))
+    common.log_info('hint %s square=%s kind=%s marker=%s' % (
+        rid,
+        (plan or {}).get('target_square') or '-',
+        (plan or {}).get('advice_kind') or '-',
+        'yes' if plan and plan.get('marker') else 'no'))
     ok, err = common.show_battle_hint(msg, hint_id=rid, force_visible=True)
     if ok:
         try:

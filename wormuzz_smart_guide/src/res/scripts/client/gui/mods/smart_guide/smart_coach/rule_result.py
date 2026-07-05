@@ -14,11 +14,15 @@ class RuleResult(object):
     __slots__ = (
         'rule_id', 'problem', 'message', 'confidence', 'reasons', 'score',
         'category', 'cooldown', 'once_per_battle', 'priority', 'candidate_sec',
+        'tactical_plan', 'minimap_action_required', 'minimap_square',
+        'minimap_action_result',
     )
 
     def __init__(self, message, confidence, reasons=None, score=0, rule_id=None,
                  problem=None, category='awareness', cooldown=180,
-                 once_per_battle=False, priority=50, candidate_sec=0):
+                 once_per_battle=False, priority=50, candidate_sec=0,
+                 tactical_plan=None, minimap_action_required=False,
+                 minimap_square=None, minimap_action_result=None):
         self.rule_id = rule_id
         self.problem = problem
         self.message = message
@@ -30,6 +34,10 @@ class RuleResult(object):
         self.once_per_battle = bool(once_per_battle)
         self.priority = int(priority)
         self.candidate_sec = float(candidate_sec)
+        self.tactical_plan = tactical_plan
+        self.minimap_action_required = bool(minimap_action_required)
+        self.minimap_square = minimap_square
+        self.minimap_action_result = minimap_action_result
 
     def visible(self, min_conf=None):
         mc = MIN_CONFIDENCE if min_conf is None else min_conf

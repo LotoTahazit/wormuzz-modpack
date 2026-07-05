@@ -1,0 +1,9 @@
+{
+  "name": "td_sniper_known_map_minimap_unavailable",
+  "type": "minimap",
+  "square": "E5",
+  "expected": {
+    "block_no_pos": true,
+    "dry_run_marker_ok": true
+  }
+}

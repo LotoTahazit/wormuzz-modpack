@@ -1,0 +1,14 @@
+{
+  "name": "heavy_isolated_under_pressure",
+  "vehicle_class": "ht",
+  "lit": true,
+  "recent_damage_taken": true,
+  "enemies_near": 3,
+  "allies_near_radius": 0,
+  "allies_supporting_line": 0,
+  "support_available": true,
+  "battle_elapsed": 180,
+  "expected": {
+    "forbidden_text": ["дай свет", "посвети", "красн", "кэмп на базе", "разведай"]
+  }
+}

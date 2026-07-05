@@ -1,0 +1,12 @@
+{
+  "name": "medium_won_flank",
+  "vehicle_class": "mt",
+  "subrole": "medium_flex",
+  "lit": true,
+  "team_spot": 2,
+  "damage": 400,
+  "battle_elapsed": 90,
+  "expected": {
+    "forbidden_text": ["кемпи с дистанции", "пт-снайпер", "дай свет", "разведай"]
+  }
+}

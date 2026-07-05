@@ -1,0 +1,11 @@
+{
+  "name": "light_early",
+  "vehicle_class": "lt",
+  "battle_elapsed": 30,
+  "lit": false,
+  "team_spot": 2,
+  "hp_percent": 100,
+  "expected": {
+    "forbidden_text": ["танкуй", "hull down", "прими размен", "играй от брони"]
+  }
+}

@@ -23,6 +23,8 @@ _KEEPALIVE_MAX = 120.0
 _Z_MAIN = 4.65
 _Z_RING = 4.75
 _Z_LABEL = 4.80
+_QA_FORCE_OVERLAY_ONLY = False
+_QA_FORCE_UNAVAILABLE = False
 
 
 def _screen_size():
@@ -445,6 +447,54 @@ def _start_keepalive(token, pos, square):
     except Exception:
         return
     _keepalive_step(token, pos, square, started)
+
+
+def _overlay_available(plan):
+    if _QA_FORCE_UNAVAILABLE:
+        return False
+    if not plan or not plan.get('target_pos'):
+        return False
+    if _QA_FORCE_OVERLAY_ONLY:
+        return True
+    return _ensure_widgets()
+
+
+def execute_minimap_action(plan, dry_run=False, preview=True):
+    """Ping first, overlay fallback. Returns contract result dict."""
+    sq = (plan or {}).get('target_square') or ''
+    pos = (plan or {}).get('target_pos') or []
+    out = {
+        'minimap_action_required': bool(sq),
+        'minimap_square': sq.upper() if sq else None,
+        'minimap_action_result': 'unavailable',
+    }
+    if not sq or len(pos) < 2:
+        out['minimap_action_required'] = bool(sq)
+        return out
+    if dry_run:
+        if _QA_FORCE_UNAVAILABLE:
+            return out
+        if len(pos) >= 2:
+            out['minimap_action_result'] = 'marker'
+        return out
+    ping_ok = False
+    if not _QA_FORCE_OVERLAY_ONLY and not _QA_FORCE_UNAVAILABLE:
+        ping_ok = _native_ping(pos)
+    if ping_ok:
+        if preview:
+            show_preview_marker(plan)
+        else:
+            show_tactical_marker(plan)
+        out['minimap_action_result'] = 'clicked'
+        return out
+    if _overlay_available(plan):
+        if preview:
+            show_preview_marker(plan)
+        else:
+            show_tactical_marker(plan)
+        out['minimap_action_result'] = 'marker'
+        return out
+    return out
 
 
 def show_preview_marker(plan, duration=None):

@@ -10,6 +10,7 @@
     "require_target_square": true,
     "require_target_pos": true,
     "require_marker": true,
-    "require_text_lines": 3
+    "require_text_lines": 3,
+    "require_minimap_action": true
   }
 }
