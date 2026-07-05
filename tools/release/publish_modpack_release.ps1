@@ -13,13 +13,16 @@ param(
     [string]$Version,
     [switch]$CopyPy27Cache,
     [switch]$SkipBuild,
-    [switch]$SkipSiteGit
+    [switch]$SkipSiteGit,
+    [switch]$SkipSiteDeploy
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $GhRepo = 'LotoTahazit/wormuzz-modpack'
+$GhSourceRepo = 'LotoTahazit/wormuzz-mod'
+$SiteWorkflow = 'deploy-modpack-site.yml'
 $GhReleaseBase = 'https://github.com/LotoTahazit/wormuzz-modpack/releases'
 $UpdaterUrl = 'https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest'
 $UpdaterSource = 'installer/shared/py_macro/wormuzz_pack_update.py (_FALLBACK_SEMVER_URL); installer.iss RemoteModpackSemverURL'
@@ -59,6 +62,7 @@ $Report = @{
     WgButtonUrl = "$GhReleaseBase/latest/download/$WgLatest"
     MtButtonUrl = "$GhReleaseBase/latest/download/$MtLatest"
     LatestVersionFile = 'no'
+    SiteDeploy = 'SKIP'
     UpdaterBranch = 'N/A (GitHub Releases API /releases/latest, not raw branch file)'
     Decision = 'blocked'
 }
@@ -359,7 +363,7 @@ function Update-OfficialSite {
 function Commit-SiteMetadata {
     if ($SkipSiteGit) {
         Write-Step 'SkipSiteGit: site files updated locally only'
-        return
+        return $false
     }
     Write-Step 'Commit site/version metadata (no exe)'
     $branch = Invoke-Git @('rev-parse', '--abbrev-ref', 'HEAD')
@@ -369,10 +373,47 @@ function Commit-SiteMetadata {
     $status = Invoke-Git @('status', '--porcelain')
     if (-not $status) {
         Write-Host 'No site metadata changes to commit'
-        return
+        return $false
     }
     Invoke-Git @('commit', '-m', "Update official site for v$Version")
     Invoke-Git @('push', 'origin', $branch)
+    return $true
+}
+
+function Wait-SiteCloudDeploy {
+    param([string]$Gh, [string]$Branch, [bool]$SiteGitPushed)
+    if (-not $SiteGitPushed) {
+        Write-Host 'Site deploy: SKIP (site not pushed to git)'
+        $Report.SiteDeploy = 'SKIP'
+        return
+    }
+    Write-Step 'Deploy wormuzz-modpack.org (auto: git push -> GitHub Actions -> Cloudflare)'
+    Write-Host "Push to origin/$Branch triggers $SiteWorkflow; waiting for run..."
+    Start-Sleep -Seconds 10
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $json = & $Gh run list --repo $GhSourceRepo --workflow $SiteWorkflow --branch $Branch --limit 1 --json databaseId,status,conclusion,url 2>&1 | Out-String
+        $run = ($json | ConvertFrom-Json | Select-Object -First 1)
+        if (-not $run -or -not $run.databaseId) {
+            Write-Host 'WARN: workflow run not visible yet; check Actions on GitHub'
+            $Report.SiteDeploy = 'pending'
+            return
+        }
+        Write-Host "Workflow: $($run.url)"
+        & $Gh run watch $run.databaseId --repo $GhSourceRepo --exit-status 2>&1 | Out-Host
+        if ($LASTEXITCODE -eq 0) {
+            $Report.SiteDeploy = 'PASS'
+            Write-Host 'Site deploy: PASS'
+        }
+        else {
+            $Report.SiteDeploy = 'FAIL'
+            Write-Host 'Site deploy: FAIL (see GitHub Actions log; Cloudflare secrets one-time setup)'
+        }
+    }
+    finally {
+        $ErrorActionPreference = $prev
+    }
 }
 
 function Write-FinalReport {
@@ -401,6 +442,7 @@ function Write-FinalReport {
     Write-Host "  WG button: $($Report.WgButtonUrl)"
     Write-Host "  Lesta button: $($Report.MtButtonUrl)"
     Write-Host "  modpack_latest_version.txt: $($Report.LatestVersionFile)"
+    Write-Host "  site deploy (Cloudflare): $($Report.SiteDeploy)"
     Write-Host "  updater: $UpdaterSource"
     Write-Host "  updater URL: $UpdaterUrl"
     Write-Host "  push branch/file: $($Report.UpdaterBranch)"
@@ -420,6 +462,10 @@ Invoke-BuildPipeline
 Verify-Artifacts
 Publish-GithubRelease -Gh $gh
 Update-OfficialSite
-Commit-SiteMetadata
+$sitePushed = Commit-SiteMetadata
+if (-not $SkipSiteDeploy) {
+    $branch = Invoke-Git @('rev-parse', '--abbrev-ref', 'HEAD')
+    Wait-SiteCloudDeploy -Gh $gh -Branch $branch -SiteGitPushed:$sitePushed
+}
 $Report.Decision = 'published'
 Write-FinalReport

@@ -23,6 +23,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Site v2.1.10+ lives on docs branch; main may lag (e.g. 2.1.4).
+          ref: docs/modpack-github-2_1_0
 
       - name: Deploy Worker (static assets + git-backed HTML)
         uses: cloudflare/wrangler-action@v3
