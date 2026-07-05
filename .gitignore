@@ -28,3 +28,11 @@ installer/xvm_13*.exe
 # Smart Coach build/runtime artifacts (source of truth: src/, _pack.py)
 wormuzz_smart_guide/output/
 wormuzz_smart_guide/res_mods/
+
+# Pack outputs (rebuilt by build_installer*.cmd)
+wormuzz_ballistic_reticle/output/
+installer/wormuzz.ballistic_reticle.wotmod
+installer/wormuzz.nidin_setup.wotmod
+installer/mir_tanki_mods/ballistic_reticle/mods/payload/
+installer/mir_tanki_mods/nidin_setup/mods/payload/
+installer/mir_tanki_mods/smart_guide/mods/payload/

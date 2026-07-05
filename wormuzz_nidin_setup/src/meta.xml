@@ -1,0 +1,7 @@
+<root>
+	<id>wormuzz.nidin_setup</id>
+	<version>0.2.9</version>
+	<name>NIDIN: ПМ + оборудование (wormuZZ)</name>
+	<author>wormuZZ</author>
+	<description>Гид NIDIN: авто-подсветка в ПМ при выборе танка. Ctrl+Shift+N — выкл.</description>
+</root>
