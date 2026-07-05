@@ -1,0 +1,17 @@
+# wormuzz-modpack.org — static site from git (installer/Сайт)
+# Deploy: GitHub Action on push, or locally: npx wrangler deploy
+name = "wormuzz-modpack"
+compatibility_date = "2024-09-01"
+main = "src/index.js"
+
+# Account from dash.cloudflare.com/7bf585471a6138a979f3af05c6eefb58
+# Route/domain stays on existing worker; wrangler updates the same service name.
+
+[assets]
+directory = "../../installer/Сайт"
+binding = "ASSETS"
+not_found_handling = "404-page"
+
+[vars]
+GIT_REPO = "LotoTahazit/wormuzz-mod"
+GIT_BRANCH = "docs/modpack-github-2_1_0"

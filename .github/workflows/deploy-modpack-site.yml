@@ -1,0 +1,47 @@
+# Push installer/Сайт → deploy Cloudflare Worker wormuzz-modpack + purge cache.
+name: Deploy modpack site
+
+on:
+  push:
+    branches:
+      - docs/modpack-github-2_1_0
+      - main
+    paths:
+      - 'installer/Сайт/**'
+      - 'workers/wormuzz-modpack/**'
+      - '.github/workflows/deploy-modpack-site.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: modpack-site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy Worker (static assets + git-backed HTML)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          workingDirectory: workers/wormuzz-modpack
+
+      - name: Purge Cloudflare cache (instant HTML after git push)
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+        run: |
+          if [ -z "$CF_ZONE" ]; then
+            echo "CLOUDFLARE_ZONE_ID not set; skip purge (HTML refreshes within ~5 min)"
+            exit 0
+          fi
+          curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/${CF_ZONE}/purge_cache" \
+            -H "Authorization: Bearer ${CF_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}'
