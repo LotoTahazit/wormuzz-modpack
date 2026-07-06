@@ -14,7 +14,7 @@ def _veh_class(veh):
     try:
         tags = set(getattr(veh.type, 'tags', ()) or ())
     except Exception:
-        return 'mt'
+        tags = set()
     if 'SPG' in tags:
         return 'spg'
     if 'lightTank' in tags or 'wheeledVehicle' in tags:
@@ -25,7 +25,15 @@ def _veh_class(veh):
         return 'ht'
     if 'mediumTank' in tags:
         return 'mt'
-    return 'mt'
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import cls_from_tank_key
+        name = getattr(veh.type, 'name', '') or getattr(veh, 'userName', '') or ''
+        tk = cls_from_tank_key(name)
+        if tk:
+            return tk
+    except Exception:
+        pass
+    return 'unknown'
 
 
 def _hp(veh):
@@ -375,7 +383,7 @@ def build(p, veh, still_since=0.0, battle_start=0.0):
         'arena_name': arena_name,
         'spawn_side': _spawn_side(p, veh),
         'class': _veh_class(veh),
-        'tank': getattr(veh, 'userName', u'?'),
+        'tank': getattr(getattr(veh, 'type', None), 'name', None) or getattr(veh, 'userName', u'?'),
         'battle_elapsed': max(0, now - battle_start) if battle_start else 0,
     }
     out.update(cap)
@@ -392,6 +400,11 @@ def build(p, veh, still_since=0.0, battle_start=0.0):
         out['allies_near'] = allies
         out['allies_nearby'] = allies
         out['allies_near_radius'] = allies
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import apply_identity
+        apply_identity(out, vehicle=veh)
+    except Exception:
+        pass
     return out
 
 def diff_triggers(new, old):

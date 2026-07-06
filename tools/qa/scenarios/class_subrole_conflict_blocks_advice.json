@@ -1,0 +1,16 @@
+{
+  "name": "class_subrole_conflict_blocks_advice",
+  "vehicle_class": "mt",
+  "subrole": "td_assault",
+  "role": "td_assault",
+  "force_identity_blocked": true,
+  "battle_elapsed": 100,
+  "lit": false,
+  "has_fireline": false,
+  "stale_seconds": 70,
+  "expected": {
+    "require_no_plan": true,
+    "forbid_dynamic_intent": "rotate_flank",
+    "forbidden_problem_ids": ["td_static_unlit", "no_fireline"]
+  }
+}

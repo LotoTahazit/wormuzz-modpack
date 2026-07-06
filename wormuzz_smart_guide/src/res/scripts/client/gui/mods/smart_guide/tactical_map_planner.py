@@ -70,13 +70,14 @@ def _normalize_cls(raw):
 
 
 def resolve_vehicle_class(snapshot=None, veh=None):
-    """Класс танка: vehicle_direct > snapshot; без тихого fallback mt."""
-    if veh is not None:
-        try:
-            from gui.mods.smart_guide.smart_coach.live_features import _veh_class
-            return _normalize_cls(_veh_class(veh)), 'vehicle_direct'
-        except Exception:
-            pass
+    """Канонический класс: vehicle_identity (без тихого fallback mt)."""
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import (
+            resolve_vehicle_identity)
+        idn = resolve_vehicle_identity(snapshot, veh)
+        return idn['cls'], idn['source']
+    except Exception:
+        pass
     snap = snapshot or {}
     raw = snap.get('vehicle_class') or snap.get('class') or ''
     if raw:
@@ -85,6 +86,32 @@ def resolve_vehicle_class(snapshot=None, veh=None):
 
 
 def log_vehicle_class(snapshot=None, veh=None, subrole=None):
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import (
+            apply_identity, resolve_vehicle_identity)
+        snap = dict(snapshot or {})
+        idn = resolve_vehicle_identity(snap, veh)
+        if subrole is not None:
+            idn = dict(idn)
+            idn['subrole'] = subrole
+        apply_identity(snap, identity=idn)
+        if snapshot is not None and isinstance(snapshot, dict):
+            snapshot.update({
+                'vehicle_class': idn['cls'],
+                'class': idn['cls'],
+                'vehicle_subrole': idn['subrole'],
+                'vehicle_identity_source': idn['source'],
+                'vehicle_class_blocked': idn['blocked'],
+                'vehicle_class_conflict': idn['blocked'],
+            })
+        sub = idn['subrole']
+        common.log_info(
+            '[SmartCoach][vehicle_class] source=%s cls=%s subrole=%s blocked=%s' % (
+                idn['source'], idn['cls'], sub,
+                'true' if idn['blocked'] else 'false'))
+        return idn['cls'], sub, idn['blocked']
+    except Exception:
+        pass
     cls, src = resolve_vehicle_class(snapshot, veh)
     sub = subrole
     if sub is None and cls != 'unknown':
@@ -1055,6 +1082,14 @@ def choose_dynamic_plan(snapshot, active_plan=None):
     except Exception:
         return None
     snap = dict(snapshot or {})
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import (
+            class_advice_blocked, apply_identity)
+        apply_identity(snap)
+        if class_advice_blocked(snap):
+            return None
+    except Exception:
+        pass
     snap['battle_phase'] = _battle_phase(snap)
     map_key = get_map_key(snap)
     snap['_map_key'] = map_key or ''
@@ -1299,6 +1334,11 @@ def _should_fallback(snapshot, plan):
 
 def build_tactical_plan(snapshot):
     snap = _snapshot_ctx(snapshot)
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import apply_identity
+        apply_identity(snap)
+    except Exception:
+        pass
     phase = _battle_phase(snap)
     snap['battle_phase'] = phase
     if phase == 'opening' or not _ACTIVE:

@@ -870,6 +870,17 @@ def check_tactical_planner():
             fail('tactical: %s' % label)
         else:
             ok('tactical: %s' % label)
+    try:
+        vi_path = os.path.join(
+            root, 'gui', 'mods', 'smart_guide', 'smart_coach', 'vehicle_identity.py')
+        vi = imp.load_source('gui.mods.smart_guide.smart_coach.vehicle_identity', vi_path)
+        for missed, label in vi.sanity_run_identity_tests():
+            if missed:
+                fail('vehicle_identity: %s' % label)
+            else:
+                ok('vehicle_identity: %s' % label)
+    except Exception as ex:
+        fail('vehicle_identity import: %s' % ex)
     for missed, label in mmt.sanity_run_minimap_tests():
         if missed:
             fail('minimap_tactics: %s' % label)

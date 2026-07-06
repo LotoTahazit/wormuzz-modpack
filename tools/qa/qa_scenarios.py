@@ -45,6 +45,11 @@ def _build_live(sc):
         live['arena_name'] = sc['map']
     if sc.get('spawn'):
         live['spawn_side'] = sc['spawn']
+    if sc.get('tank'):
+        live['tank'] = sc['tank']
+    if sc.get('force_identity_blocked'):
+        live['vehicle_class_blocked'] = True
+        live['vehicle_class_conflict'] = True
     return live
 
 
@@ -126,6 +131,25 @@ def _run_tactical(mods, sc, exp, res):
         plan = mods['tmp'].build_tactical_plan(snap)
     else:
         plan = mods['tmp'].build_tactical_plan(live)
+    ss = mods.get('ss')
+    if ss and (exp.get('resolved_class') or exp.get('forbid_class')
+               or exp.get('require_subrole_prefix')):
+        snap_id = ss.snapshot_for_tests(
+            live, now=live.get('battle_elapsed', 100.0))
+        if exp.get('resolved_class'):
+            got = snap_id.get('vehicle_class') or snap_id.get('class')
+            if got != exp['resolved_class']:
+                res.fail('%s: resolved cls=%s expected %s' % (
+                    sc['name'], got, exp['resolved_class']))
+        if exp.get('forbid_class'):
+            got = snap_id.get('vehicle_class') or snap_id.get('class')
+            if got == exp['forbid_class']:
+                res.fail('%s: forbidden cls=%s' % (sc['name'], got))
+        if exp.get('require_subrole_prefix'):
+            sub = snap_id.get('vehicle_subrole') or ''
+            if not sub.startswith(exp['require_subrole_prefix']):
+                res.fail('%s: subrole %s missing prefix %s' % (
+                    sc['name'], sub, exp['require_subrole_prefix']))
     if exp.get('require_dynamic_intent'):
         got = plan.get('dynamic_intent') if plan else None
         if got != exp['require_dynamic_intent']:

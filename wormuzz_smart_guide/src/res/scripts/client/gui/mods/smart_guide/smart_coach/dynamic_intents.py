@@ -83,6 +83,13 @@ def _norm_cls(snap):
 
 
 def intent_allowed(intent, snap):
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import (
+            class_advice_blocked)
+        if class_advice_blocked(snap):
+            return False, 'vehicle_class_conflict'
+    except Exception:
+        pass
     cls = _norm_cls(snap)
     if cls == 'unknown':
         return False, 'class_unknown'

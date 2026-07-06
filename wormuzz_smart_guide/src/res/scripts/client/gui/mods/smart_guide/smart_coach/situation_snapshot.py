@@ -372,6 +372,22 @@ def build_snapshot(ctx, trace_id=None):
         role = cls
 
     vehicle_name = _live_get(live, 'tank') or _live_get(live, 'vehicle_name')
+    infer_cls = cls
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import (
+            cls_from_tank_key, cls_from_role_string, normalize_cls)
+        if vehicle_name:
+            tk = cls_from_tank_key(vehicle_name)
+            if tk:
+                infer_cls = tk
+        if (not infer_cls or infer_cls in ('mt', 'unknown')) and role:
+            rc = cls_from_role_string(role)
+            if rc:
+                infer_cls = rc
+        infer_cls = normalize_cls(infer_cls or cls)
+    except Exception:
+        infer_cls = cls
+
     vehicle_subrole = ''
     vehicle_subrole_confidence = 0
     vehicle_subrole_reason = []
@@ -379,7 +395,7 @@ def build_snapshot(ctx, trace_id=None):
         from gui.mods.smart_guide.vehicle_subrole import (
             detect_vehicle_subrole, log_subrole)
         vehicle_subrole, vehicle_subrole_confidence, vehicle_subrole_reason = (
-            detect_vehicle_subrole(cls, role_profile, vehicle_name, ctx))
+            detect_vehicle_subrole(infer_cls, role_profile, vehicle_name, ctx))
     except Exception:
         pass
 
@@ -469,6 +485,18 @@ def build_snapshot(ctx, trace_id=None):
     else:
         snap['useful_shot_available'] = None
 
+    snap['tank'] = vehicle_name
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import apply_identity
+        idn = apply_identity(snap, vehicle=getattr(ctx, 'vehicle', None))
+        cls = snap['vehicle_class']
+        vehicle_subrole = snap.get('vehicle_subrole') or vehicle_subrole
+        if live.get('vehicle_class_blocked'):
+            snap['vehicle_class_blocked'] = True
+            snap['vehicle_class_conflict'] = True
+    except Exception:
+        idn = None
+
     if vehicle_subrole:
         try:
             from gui.mods.smart_guide.vehicle_subrole import log_subrole
@@ -525,7 +553,7 @@ def snapshot_for_tests(live, now=100.0, trace_id=None):
 
 
 def to_consistency_live(snap):
-    cls = snap.get('vehicle_class') or 'mt'
+    cls = snap.get('vehicle_class') or snap.get('class') or 'unknown'
     subrole = snap.get('vehicle_subrole') or ''
     if not subrole:
         r = snap.get('role') or ''
@@ -564,4 +592,6 @@ def to_consistency_live(snap):
         'role_profile': snap.get('role_profile') or {},
         'vehicle_subrole': subrole,
         'vehicle_subrole_confidence': snap.get('vehicle_subrole_confidence') or 0,
+        'vehicle_class_blocked': snap.get('vehicle_class_blocked'),
+        'vehicle_identity_source': snap.get('vehicle_identity_source'),
     }

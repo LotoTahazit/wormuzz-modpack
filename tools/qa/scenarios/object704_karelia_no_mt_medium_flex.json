@@ -1,0 +1,28 @@
+{
+  "name": "object704_karelia_no_mt_medium_flex",
+  "vehicle_class": "mt",
+  "subrole": "td_assault",
+  "role": "td_assault",
+  "tank": "ussr:R53_Object_704",
+  "map": "spaces/01_karelia",
+  "spawn": "north",
+  "battle_elapsed": 5,
+  "user_db": [
+    {
+      "map": "karelia",
+      "spawn": "north",
+      "subrole": "medium_flex",
+      "vehicle_class": "mt",
+      "phase": "opening",
+      "square": "H8",
+      "pos": [0.72, 0.22]
+    }
+  ],
+  "expected": {
+    "resolved_class": "td",
+    "forbid_class": "mt",
+    "forbid_subrole": "medium_flex",
+    "require_subrole_prefix": "td_",
+    "forbid_square": "H8"
+  }
+}

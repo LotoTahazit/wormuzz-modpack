@@ -75,7 +75,7 @@ def _quality_skip(tid, snap, reason, extra=None):
 
 
 def _cls(snap):
-    c = (snap.get('vehicle_class') or '').lower()
+    c = (snap.get('vehicle_class') or snap.get('class') or '').lower()
     if c == 'at-spg':
         return 'td'
     return c
@@ -445,10 +445,27 @@ TRIGGERS = (
 )
 
 
+_CLASS_BLOCKED_PROBLEMS = frozenset((
+    'stale_position', 'no_fireline', 'td_static_unlit', 'role_hint',
+    'tactical_plan', 'spg_counterbattery_risk',
+))
+
+
 def collect_candidates(snapshot):
+    blocked = False
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import (
+            class_advice_blocked)
+        blocked = class_advice_blocked(snapshot)
+    except Exception:
+        pass
     out = []
     for fn in TRIGGERS:
         c = fn(snapshot)
+        if c and blocked and c.get('problem_id') in _CLASS_BLOCKED_PROBLEMS:
+            _trace(c.get('source_trigger') or c.get('problem_id'), snapshot,
+                   'skip', 'vehicle_class_conflict')
+            continue
         if c:
             out.append(c)
     return out
@@ -492,7 +509,7 @@ def consistency_filter(candidates, ctx):
     tag = advice_trace.trace_tag()
     for cand in candidates:
         live = to_consistency_live(cand['evidence'])
-        cls = live.get('class') or 'mt'
+        cls = live.get('class') or 'unknown'
         snap = advice_consistency.snapshot_from_live(live, cls)
         snap['_action'] = cand.get('action')
         snap['_intent'] = cand.get('intent')

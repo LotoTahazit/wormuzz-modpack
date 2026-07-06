@@ -172,12 +172,13 @@ def _audit():
 
 def snapshot(ctx):
     live = (ctx.live if ctx else None) or {}
-    cls = (ctx.tank_class if ctx else None) or live.get('class') or 'mt'
+    cls = (ctx.tank_class if ctx else None) or live.get('class') or 'unknown'
     return _snap_from_live(live, cls)
 
 
 def snapshot_from_live(live, tank_class=None):
-    return _snap_from_live(live or {}, tank_class or (live or {}).get('class') or 'mt')
+    cls = tank_class or (live or {}).get('vehicle_class') or (live or {}).get('class') or 'unknown'
+    return _snap_from_live(live or {}, cls)
 
 
 def _snap_from_live(live, cls):
@@ -332,6 +333,16 @@ def spg_cb_evidence(snap):
 
 def intent_allowed(intent, snap):
     """(ok, reason, downgrade_intent)"""
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import (
+            class_advice_blocked)
+        tactical = intent in (
+            INTENT_TACTICAL_PLAN, INTENT_DAMAGE_GOAL, INTENT_POSITIONAL_RISK,
+            INTENT_SPG_CB_RISK, INTENT_FLANK_WARNING)
+        if tactical and class_advice_blocked(snap):
+            return False, 'vehicle_class_conflict', None
+    except Exception:
+        pass
     if intent == INTENT_CONFIRMED_DANGER:
         if confirmed_danger_evidence(snap):
             return True, 'ok', None
