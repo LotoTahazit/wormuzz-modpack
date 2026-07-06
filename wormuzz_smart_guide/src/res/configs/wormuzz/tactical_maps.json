@@ -52,6 +52,32 @@
             "reason": "early_spot_lane"
           }
         ]
+      },
+      "fallback_by_subrole": {
+        "td_sniper": [
+          {"square": "D6", "pos": [0.43, 0.57], "reason": "flank_fallback"}
+        ],
+        "td_assault": [
+          {"square": "C5", "pos": [0.32, 0.50], "reason": "flank_fallback"}
+        ]
+      },
+      "reset_positions": {
+        "shared": [
+          {"square": "A1", "pos": [0.12, 0.88], "reason": "base_reset"}
+        ]
+      },
+      "rotate_targets": {
+        "medium_flex": [
+          {"square": "F6", "pos": [0.56, 0.58], "reason": "crossfire"}
+        ],
+        "mt": [
+          {"square": "F6", "pos": [0.56, 0.58], "reason": "crossfire"}
+        ]
+      },
+      "defend_positions": {
+        "shared": [
+          {"square": "B1", "pos": [0.18, 0.85], "reason": "base_defense"}
+        ]
       }
     },
     "south": {

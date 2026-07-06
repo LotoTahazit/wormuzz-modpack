@@ -1,0 +1,16 @@
+{
+  "name": "no_shot_reposition_td",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 180,
+  "has_fireline": false,
+  "stale_seconds": 25,
+  "damage_dealt": 0,
+  "support_available": true,
+  "expected": {
+    "require_dynamic_intent": "no_shot_reposition",
+    "forbidden_text": ["переедь"]
+  }
+}

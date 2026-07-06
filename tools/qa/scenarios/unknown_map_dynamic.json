@@ -1,0 +1,14 @@
+{
+  "name": "unknown_map_dynamic",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "unknown_map_xyz",
+  "battle_elapsed": 200,
+  "flank_status": "collapsing",
+  "support_available": false,
+  "enemies_near": 2,
+  "expected": {
+    "require_dynamic_intent": "fallback_now",
+    "forbid_fake_square": true
+  }
+}

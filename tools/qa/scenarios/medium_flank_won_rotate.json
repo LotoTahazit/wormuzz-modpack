@@ -1,0 +1,15 @@
+{
+  "name": "medium_flank_won_rotate",
+  "vehicle_class": "mt",
+  "subrole": "medium_flex",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 220,
+  "team_spot": 3,
+  "enemies_near": 0,
+  "damage_dealt": 250,
+  "expected": {
+    "require_dynamic_intent": "rotate_flank",
+    "forbidden_text": ["пт-снайпер", "кемпи с дистанции"]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "light_low_hp_late_game",
+  "vehicle_class": "lt",
+  "subrole": "light_scout",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 420,
+  "allies_alive_total": 2,
+  "enemy_alive_total": 2,
+  "hp_percent": 22,
+  "expected": {
+    "require_dynamic_intent": "survival_low_hp",
+    "forbidden_text": ["танкуй", "держи угол корпусом", "прими размен"]
+  }
+}

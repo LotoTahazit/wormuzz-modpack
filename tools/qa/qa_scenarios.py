@@ -16,8 +16,10 @@ def _build_live(sc):
     live = scenario_to_live(sc)
     for key in (
         'allies_near_radius', 'allies_same_sector', 'allies_supporting_line',
-        'support_available', 'team_spot', 'enemy_alive_total', 'enemies_near',
-        'fired_recently', 'enemy_spg_alive', 'recent_damage_taken', 'battle_elapsed',
+        'support_available', 'team_spot', 'enemy_alive_total', 'allies_alive_total',
+        'enemies_near', 'fired_recently', 'enemy_spg_alive', 'recent_damage_taken',
+        'battle_elapsed', 'flank_status', 'enemy_base_capturing', 'base_capture_active',
+        'has_fireline', 'stale_seconds', 'damage_dealt', 'damage_done',
     ):
         if key in sc:
             live[key] = sc[key]
@@ -99,7 +101,19 @@ def _text_blob(cands, filtered):
 
 def _run_tactical(mods, sc, exp, res):
     live = _build_live(sc)
-    plan = mods['tmp'].build_tactical_plan(live)
+    mods['tmp'].reset_battle()
+    ss = mods.get('ss')
+    if ss:
+        ss.reset_battle()
+        snap = ss.snapshot_for_tests(live, now=live.get('battle_elapsed', 100.0))
+        plan = mods['tmp'].build_tactical_plan(snap)
+    else:
+        plan = mods['tmp'].build_tactical_plan(live)
+    if exp.get('require_dynamic_intent'):
+        got = plan.get('dynamic_intent') if plan else None
+        if got != exp['require_dynamic_intent']:
+            res.fail('%s: expected dynamic intent %s got %s' % (
+                sc['name'], exp['require_dynamic_intent'], got))
     if exp.get('require_target_square') and not plan.get('target_square'):
         res.fail('%s: missing target_square' % sc['name'])
     if exp.get('require_target_pos') and not plan.get('target_pos'):
@@ -271,6 +285,22 @@ def _run_pipeline(mods, sc, exp, res):
         picked, _reason = mods['aa'].choose_best_advice(filt_low, {'now': 30.0})
         if picked and picked.get('intent') == 'tactical_plan':
             res.fail('%s: tactical_plan beats survival at low HP' % sc['name'])
+        if picked and picked.get('intent') not in ('survival', 'survival_low_hp', None):
+            if picked.get('problem_id') not in ('low_hp', 'tactical_dynamic'):
+                res.fail('%s: non-survival beats low HP: %s' % (
+                    sc['name'], picked.get('intent')))
+
+    if exp.get('require_dynamic_intent_pipeline'):
+        want = exp['require_dynamic_intent_pipeline']
+        found = False
+        for c in filtered:
+            if c.get('intent') == want:
+                found = True
+            tp = c.get('tactical_plan') or {}
+            if tp.get('dynamic_intent') == want:
+                found = True
+        if not found:
+            res.fail('%s: pipeline missing dynamic intent %s' % (sc['name'], want))
 
 
 def run_scenarios_qa():

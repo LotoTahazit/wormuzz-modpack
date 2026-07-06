@@ -493,7 +493,13 @@ def consistency_filter(candidates, ctx):
         if not ok:
             advice_trace.record_consistency_block(reason)
             continue
-        if cand.get('intent') == 'tactical_plan' and cand.get('tactical_text'):
+        if cand.get('tactical_text') and (
+                cand.get('intent') == 'tactical_plan'
+                or cand.get('problem_id') == 'tactical_dynamic'
+                or cand.get('intent') in (
+                    'fallback_now', 'rotate_flank', 'reset_cap', 'defend_base',
+                    'no_shot_reposition', 'endgame_survive', 'survival_low_hp',
+                    'stop_push', 'hold_fireline')):
             msg = u'\n'.join([ln for ln in cand['tactical_text'] if ln])
         else:
             try:

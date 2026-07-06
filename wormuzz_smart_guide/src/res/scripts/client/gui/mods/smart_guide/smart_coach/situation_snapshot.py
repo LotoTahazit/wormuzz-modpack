@@ -11,9 +11,9 @@ _EVIDENCE_KEYS = (
     'shots_from_same_position', 'moved_recently', 'stale_seconds',
     'has_fireline', 'team_spot', 'allies_near', 'enemies_near',
     'allies_near_radius', 'allies_same_sector', 'allies_supporting_line',
-    'enemy_alive_total', 'enemies_same_lane', 'enemies_visible_near',
-    'enemy_spg_alive', 'ally_base_capturing', 'ally_capture_points',
-    'enemy_base_capturing', 'base_capture_active',
+    'enemy_alive_total', 'allies_alive_total', 'enemies_same_lane',
+    'enemies_visible_near', 'enemy_spg_alive', 'ally_base_capturing',
+    'ally_capture_points', 'enemy_base_capturing', 'base_capture_active',
 )
 _track = {
     'last_lit_at': None,
@@ -278,6 +278,7 @@ def _build_evidence(live, now):
     _put_ev(ev, live, 'enemies_near', 'proximity_scan')
     _put_ev(ev, live, 'enemies_visible_near', 'vision_scan')
     _put_ev(ev, live, 'enemy_alive_total', 'arena_roster')
+    _put_ev(ev, live, 'allies_alive_total', 'arena_roster')
     if 'enemies_same_lane' in live and live['enemies_same_lane'] is not None:
         ev['enemies_same_lane'] = _reliable(live['enemies_same_lane'], 'lane_scan')
     elif ev['enemies_near']['quality'] != 'unknown':
@@ -436,6 +437,37 @@ def build_snapshot(ctx, trace_id=None):
         '_trace_id': trace_id,
     }
     snap.update(flat)
+    bt = int(snap.get('battle_time') or 0)
+    allies_alive = flat.get('allies_alive_total')
+    enemies_alive = flat.get('enemy_alive_total')
+    snap['allies_alive_total'] = allies_alive
+    snap['enemy_alive_total'] = enemies_alive
+    if bt < 90:
+        snap['battle_phase'] = 'opening'
+    elif bt < 300:
+        snap['battle_phase'] = 'mid'
+    elif bt < 480:
+        snap['battle_phase'] = 'late'
+    elif allies_alive is not None and enemies_alive is not None and int(allies_alive or 0) <= 3 and int(enemies_alive or 0) <= 3:
+        snap['battle_phase'] = 'endgame'
+    else:
+        snap['battle_phase'] = 'late'
+    snap['hp_ratio'] = flat.get('hp_percent')
+    snap['cap_pressure'] = (
+        flat.get('enemy_base_capturing') is True
+        or flat.get('base_capture_active') is True)
+    snap['base_threat'] = flat.get('enemy_base_capturing') is True
+    hfl_v = flat.get('has_fireline')
+    stale_v = int(flat.get('stale_seconds') or 0)
+    dmg_v = int(flat.get('damage_done') or 0)
+    if hfl_v is False and stale_v >= 18:
+        snap['useful_shot_available'] = False
+        snap['no_shot_reason'] = 'blocked_lane'
+    elif bt > 50 and dmg_v < 80 and hfl_v is False and not is_unknown({'evidence': evidence}, 'has_fireline'):
+        snap['useful_shot_available'] = False
+        snap['no_shot_reason'] = 'too_passive'
+    else:
+        snap['useful_shot_available'] = None
 
     if vehicle_subrole:
         try:

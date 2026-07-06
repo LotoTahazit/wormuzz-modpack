@@ -796,11 +796,18 @@ def resolve_tactical_subrole(snapshot, veh=None):
 
 def _battle_phase(snapshot):
     t = int(snapshot.get('battle_time') or snapshot.get('battle_elapsed') or 0)
+    allies = snapshot.get('allies_alive_total')
+    enemies = snapshot.get('enemy_alive_total')
+    if allies is not None and enemies is not None:
+        if int(allies or 0) <= 3 and int(enemies or 0) <= 3 and t >= 240:
+            return 'endgame'
     if t < 90:
         return 'opening'
     if t < 300:
         return 'mid'
-    return 'late'
+    if t < 480:
+        return 'late'
+    return 'endgame'
 
 
 def _role_label(subrole):
@@ -817,6 +824,67 @@ def _pick_map_entry(map_key, spawn, subrole, phase):
         if entries:
             return entries[0]
     return None
+
+
+_DYNAMIC_SECTIONS = {
+    'fallback_now': 'fallback_by_subrole',
+    'reset_cap': 'reset_positions',
+    'defend_base': 'defend_positions',
+    'rotate_flank': 'rotate_targets',
+    'no_shot_reposition': 'no_shot_reposition',
+    'endgame_survive': 'endgame_safe_positions',
+}
+
+
+def _pick_dynamic_entry(map_key, spawn, subrole, intent):
+    if not map_key or not intent:
+        return None
+    section = _DYNAMIC_SECTIONS.get(intent)
+    if not section:
+        return None
+    db = _load_maps()
+    m = db.get(map_key) or {}
+    sp = m.get(spawn) or m.get('north') or {}
+    blk = sp.get(section) or {}
+    for sk in _subrole_lookup_keys(subrole):
+        entries = blk.get(sk) or blk.get(subrole) or []
+        if entries:
+            return entries[0]
+    shared = blk.get('shared') or blk.get('any') or []
+    if shared:
+        return shared[0]
+    return None
+
+
+def choose_dynamic_plan(snapshot, active_plan=None):
+    try:
+        from gui.mods.smart_guide.smart_coach import dynamic_intents as di
+    except Exception:
+        return None
+    snap = dict(snapshot or {})
+    snap['battle_phase'] = _battle_phase(snap)
+    map_key = get_map_key(snap)
+    snap['_map_key'] = map_key or ''
+    intent, reason = di.select_dynamic_intent(snap, active_plan)
+    if not intent:
+        return None
+    snap['_dynamic_reason'] = reason
+    spawn = get_spawn_side(snap)
+    subrole = get_vehicle_tactical_role(snap)
+    entry = _pick_dynamic_entry(map_key, spawn, subrole, intent) if map_key else None
+    if intent in ('fallback_now',) and active_plan and not entry:
+        entry = {
+            'square': active_plan.get('fallback_square', ''),
+            'pos': active_plan.get('fallback_pos') or [],
+        }
+    plan = di.build_dynamic_plan(snap, intent, active_plan, entry)
+    if plan:
+        di.log_dynamic(
+            intent, reason, snap,
+            square=plan.get('target_square'),
+            fallback=plan.get('fallback_square'),
+            priority=plan.get('priority'))
+    return plan
 
 
 def _build_text(subrole, entry, generic=False):
@@ -944,6 +1012,9 @@ def choose_fallback_position(snapshot, current):
 def choose_current_task(snapshot):
     global _PHASE
     _PHASE = _battle_phase(snapshot)
+    dyn = choose_dynamic_plan(snapshot, _ACTIVE)
+    if dyn:
+        return dyn
     if not _ACTIVE:
         return choose_opening_position(snapshot)
     cur = _ACTIVE
@@ -974,10 +1045,17 @@ def _should_fallback(snapshot, plan):
 
 
 def build_tactical_plan(snapshot):
-    phase = _battle_phase(snapshot)
+    snap = _snapshot_ctx(snapshot)
+    phase = _battle_phase(snap)
+    snap['battle_phase'] = phase
     if phase == 'opening' or not _ACTIVE:
-        return choose_opening_position(snapshot)
-    return choose_current_task(snapshot)
+        opening = choose_opening_position(snap)
+        if phase != 'opening':
+            dyn = choose_dynamic_plan(snap, opening)
+            if dyn:
+                return dyn
+        return opening
+    return choose_current_task(snap)
 
 
 def _snapshot_ctx(snapshot):
@@ -1065,6 +1143,19 @@ def get_trigger_candidate(snapshot):
             return None
         _LAST_EMIT = now
         return _make_trigger_candidate(plan, 'tactical_update', 'fallback')
+    dyn = plan.get('dynamic_intent')
+    if dyn and phase != 'opening':
+        cd = float(plan.get('cooldown', 55) or 55)
+        if dyn == 'survival_low_hp':
+            cd = 45.0
+        if now - _LAST_EMIT < cd:
+            return None
+        sq = plan.get('target_square') or ''
+        if sq and _LAST_SQUARE == sq and dyn not in ('survival_low_hp', 'defend_base', 'reset_cap'):
+            return None
+        _LAST_EMIT = now
+        rule_id = 'tactical_dynamic_%s' % dyn
+        return _make_trigger_candidate(plan, rule_id, plan.get('phase', 'mid'))
     return None
 
 
@@ -1074,22 +1165,42 @@ def _make_trigger_candidate(plan, rule_id, tactical_phase):
     action = 'hold_angle'
     if plan.get('phase') == 'fallback':
         action = 'reposition'
+    dyn = plan.get('dynamic_intent')
+    if dyn:
+        action = {
+            'fallback_now': 'reposition',
+            'no_shot_reposition': 'reposition',
+            'rotate_flank': 'change_flank',
+            'reset_cap': 'change_flank',
+            'defend_base': 'hold_angle',
+            'survival_low_hp': 'preserve_hp',
+            'endgame_survive': 'preserve_hp',
+            'stop_push': 'hold_angle',
+            'hold_fireline': 'hold_angle',
+        }.get(dyn, 'reposition')
     ev = dict(plan)
     ev['tactical_phase'] = tactical_phase
     ev['tactical_plan'] = plan
+    intent = dyn or 'tactical_plan'
+    severity = 4
+    if dyn in ('survival_low_hp', 'defend_base', 'reset_cap'):
+        severity = 5
+    cooldown = int(plan.get('cooldown', 60) or 60)
+    if tactical_phase == 'opening':
+        cooldown = 8
     return {
-        'problem_id': 'tactical_plan',
-        'intent': 'tactical_plan',
-        'severity': 4,
+        'problem_id': 'tactical_dynamic' if dyn else 'tactical_plan',
+        'intent': intent,
+        'severity': severity,
         'confidence': int(plan.get('confidence', 70)),
         'action': action,
         'evidence': ev,
         'cooldown_key': rule_id,
         'source_trigger': 'tactical_plan',
         'rule_id': rule_id,
-        'category': 'position',
-        'cooldown': 8 if tactical_phase == 'opening' else 60,
-        'once_per_battle': tactical_phase == 'opening',
+        'category': 'survival' if dyn == 'survival_low_hp' else 'position',
+        'cooldown': cooldown,
+        'once_per_battle': tactical_phase == 'opening' and not dyn,
         'tactical_text': text,
         'tactical_plan': plan,
         'card_key': rule_id,

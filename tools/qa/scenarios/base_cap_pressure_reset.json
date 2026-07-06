@@ -1,0 +1,13 @@
+{
+  "name": "base_cap_pressure_reset",
+  "vehicle_class": "mt",
+  "subrole": "medium_flex",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 240,
+  "enemy_base_capturing": true,
+  "base_capture_active": true,
+  "expected": {
+    "require_dynamic_intent": "defend_base"
+  }
+}

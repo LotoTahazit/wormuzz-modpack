@@ -56,6 +56,15 @@ _PID_INTENT = {
     'tactical_plan': INTENT_TACTICAL_PLAN,
     'tactical_opening': INTENT_TACTICAL_PLAN,
     'tactical_update': INTENT_TACTICAL_PLAN,
+    'fallback_now': INTENT_TACTICAL_PLAN,
+    'rotate_flank': INTENT_TACTICAL_PLAN,
+    'reset_cap': INTENT_TACTICAL_PLAN,
+    'defend_base': INTENT_TACTICAL_PLAN,
+    'no_shot_reposition': INTENT_DAMAGE_GOAL,
+    'endgame_survive': INTENT_SURVIVAL,
+    'survival_low_hp': INTENT_SURVIVAL,
+    'stop_push': INTENT_FLANK_WARNING,
+    'hold_fireline': INTENT_ROLE_HINT,
     'heavy_alone': INTENT_FLANK_WARNING,
     'battle_tactic_heavy_alone': INTENT_FLANK_WARNING,
     'passive_heavy': INTENT_ROLE_HINT,
@@ -286,6 +295,16 @@ def _snap_from_live(live, cls):
 
 
 def resolve_intent(problem_id, rule_id, snap):
+    if snap.get('_intent') and snap.get('_intent') != 'tactical_plan':
+        intent = snap.get('_intent')
+        if intent in _PID_INTENT:
+            return _PID_INTENT[intent]
+        if intent in ('survival_low_hp', 'endgame_survive'):
+            return INTENT_SURVIVAL
+        if intent in ('fallback_now', 'rotate_flank', 'reset_cap', 'defend_base', 'stop_push'):
+            return INTENT_TACTICAL_PLAN
+        if intent == 'no_shot_reposition':
+            return INTENT_DAMAGE_GOAL
     if snap.get('_intent') == INTENT_TACTICAL_PLAN:
         return INTENT_TACTICAL_PLAN
     pid = problem_id or rule_id or ''

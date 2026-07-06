@@ -177,8 +177,10 @@ def _show(result):
         state, msg = mmc.apply_minimap_action(msg, plan, dry_run=False, preview=True)
         mmc.attach_contract_fields(result, state)
         if state.get('blocked') or not msg:
-            common.log_info('[SmartCoach][battle] advice blocked id=%s reason=%s' % (
-                rid, state.get('reason') or 'minimap_unavailable'))
+            intent = plan.get('dynamic_intent') if plan else ''
+            common.log_info(
+                '[SmartCoach][blocked] id=%s intent=%s reason=%s' % (
+                    rid, intent or '-', state.get('reason') or 'minimap_unavailable'))
             return
         if state.get('minimap_action_result') in ('clicked', 'marker'):
             global _last_marker_t, _last_marker_rid
@@ -193,6 +195,17 @@ def _show(result):
         'yes' if plan and plan.get('marker') else 'no'))
     ok, err = common.show_battle_hint(msg, hint_id=rid, force_visible=True)
     if ok:
+        try:
+            from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+            if sc_cfg.battle_advice_audit():
+                intent = (plan or {}).get('dynamic_intent') or rid
+                sq = (plan or {}).get('target_square') or '-'
+                preview = (msg or u'')[:80].replace('\n', ' ')
+                common.log_info(
+                    '[SmartCoach][shown] id=%s intent=%s square=%s text="%s"' % (
+                        rid, intent, sq, preview))
+        except Exception:
+            pass
         try:
             from gui.mods.smart_guide.smart_coach import battle_diagnostics as bd
             bd.record_shown(rid, _now())
