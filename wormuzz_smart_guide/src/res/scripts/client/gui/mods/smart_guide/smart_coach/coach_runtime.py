@@ -313,6 +313,22 @@ def on_battle_start():
         from gui.mods.smart_guide import minimap_tactics as mmt
         tmp.reset_battle()
         mmt.hide_tactical_marker('battle_reset')
+        try:
+            from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+            if sc_cfg.visual_test() or sc_cfg.minimap_marker_test():
+                import BigWorld
+                def _visual_test():
+                    try:
+                        from gui.mods.smart_guide.smart_coach import coachbox
+                        if sc_cfg.visual_test():
+                            coachbox.run_visual_self_test(5.0)
+                    except Exception:
+                        pass
+                    if sc_cfg.visual_test() or sc_cfg.minimap_marker_test():
+                        mmt.run_marker_self_test(5.0)
+                BigWorld.callback(3.0, _visual_test)
+        except Exception:
+            pass
     except Exception:
         pass
     try:
@@ -514,9 +530,15 @@ def _check_prev_goal(last_battle):
             pens = int(last_battle.get('pens') or last_battle.get('hits') or 0)
             if shots < 4:
                 achieved = False
+                battle_value = pens * 100.0 / max(shots, 1) if shots else 0.0
             else:
                 battle_value = pens * 100.0 / shots
-                achieved = battle_value >= float(target or 55.0)
+                try:
+                    from gui.mods.smart_guide.smart_coach import voice
+                    achieved = voice.accuracy_goal_status(
+                        battle_value, target) == 'met'
+                except Exception:
+                    achieved = battle_value >= float(target or 55.0)
         elif metric == 'damage':
             battle_value = float(int(last_battle.get('damage') or 0))
             achieved = battle_value >= float(target or 9999)

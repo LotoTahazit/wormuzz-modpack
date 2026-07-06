@@ -1,0 +1,7 @@
+{
+  "name": "action_line_most_visible",
+  "type": "coachbox",
+  "expected": {
+    "require_action_line_dark": true
+  }
+}

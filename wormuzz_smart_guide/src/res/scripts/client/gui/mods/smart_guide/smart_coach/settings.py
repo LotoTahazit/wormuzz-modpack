@@ -38,10 +38,10 @@ _DEFAULT = {
         u'0.56=нормальная высота (проверено); 0.64=чуть ниже; '
         u'0.68=ниже; 0.72=низко; 0.82=очень низко'),
     'battle_coachbox_width': 700,
-    'battle_coachbox_duration': 4.5,
+    'battle_coachbox_duration': 5.0,
     'battle_coachbox_font_size': 24,
-    'battle_coachbox_bg_alpha': 0.78,
-    'battle_coachbox_text_color': '#FFFFFF',
+    'battle_coachbox_bg_alpha': 0.85,
+    'battle_coachbox_text_color': '#101010',
     'battle_coachbox_title_color': '#FFD24A',
     'battle_coachbox_reason_color': '#FFF4B0',
     'battle_coachbox_shadow': True,
@@ -53,6 +53,8 @@ _DEFAULT = {
     'battle_advice_audit': False,
     'battle_trace_logging': False,
     'smart_coach_debug_log': False,
+    'smart_coach_minimap_marker_test': False,
+    'smart_coach_visual_test': False,
     'advanced_menu': False,
     'battle_hint_local': False,
     'battle_hint_chat': False,
@@ -103,7 +105,7 @@ _STYLE_CONF_DELTA = {'quiet': 12, 'normal': 0, 'active': -8}
 _cfg = None
 _visual_mig_pending = False
 _VISUAL_FONT_FLOOR = 24
-_VISUAL_ALPHA_FLOOR = 0.75
+_VISUAL_ALPHA_FLOOR = 0.82
 
 
 def _path():
@@ -518,6 +520,16 @@ def smart_coach_debug_log():
     return bool(_get().get('smart_coach_debug_log', False))
 
 
+def minimap_marker_test():
+    """Скрытый dev-флаг: self-test маркера при старте боя (не в UI)."""
+    return bool(_get().get('smart_coach_minimap_marker_test', False))
+
+
+def visual_test():
+    """Скрытый dev-флаг: CoachBox + маркер при старте боя (не в UI)."""
+    return bool(_get().get('smart_coach_visual_test', False))
+
+
 def battle_advice_min_interval():
     try:
         return float(_get().get('battle_advice_min_interval', 2.0))
@@ -615,9 +627,9 @@ def battle_coachbox_width():
 
 def battle_coachbox_duration():
     try:
-        return float(_get().get('battle_coachbox_duration', 4.5))
+        return float(_get().get('battle_coachbox_duration', 5.0))
     except Exception:
-        return 4.5
+        return 5.0
 
 
 def battle_coachbox_font_size():
@@ -715,10 +727,10 @@ def sanity_run_visual_migration_tests():
     })
     tests = []
     tests.append((out.get('battle_coachbox_font_size') != 24, 'migrate_font_20'))
-    tests.append((float(out.get('battle_coachbox_bg_alpha', 0)) < 0.75, 'migrate_alpha_055'))
+    tests.append((float(out.get('battle_coachbox_bg_alpha', 0)) < 0.82, 'migrate_alpha_055'))
     fresh = _validate({})
     tests.append((fresh.get('battle_coachbox_font_size', 0) < 24, 'default_font_ge_24'))
-    tests.append((float(fresh.get('battle_coachbox_bg_alpha', 0)) < 0.75, 'default_alpha_ge_075'))
+    tests.append((float(fresh.get('battle_coachbox_bg_alpha', 0)) < 0.82, 'default_alpha_ge_082'))
     return tests
 
 

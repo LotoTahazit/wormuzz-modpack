@@ -308,14 +308,45 @@ def _run_minimap(mods, sc, exp, res):
                 res.fail('%s: clicked forbidden' % sc['name'])
         if exp.get('require_cooldown_suppress'):
             mmt._LAST_SQ_AT = {'E5': 0.0}
+            mmt._VISIBLE = True
+            mmt._VISUAL_CREATED = True
             act2 = mmt.execute_minimap_action({
                 'target_square': 'E5', 'target_pos': [0.5, 0.5], 'marker': True},
                 dry_run=False, preview=False)
             mmt._LAST_SQ_AT = {}
+            mmt._VISIBLE = False
+            mmt._VISUAL_CREATED = False
             if act2.get('minimap_action_result') != 'private_marker':
                 res.fail('%s: cooldown should still return private_marker' % sc['name'])
             if not act2.get('cooldown_suppressed'):
                 res.fail('%s: cooldown_suppressed expected' % sc['name'])
+        if exp.get('require_visual_created'):
+            mmt._QA_FORCE_OVERLAY_ONLY = True
+            act = mmt.execute_minimap_action({
+                'target_square': 'E5', 'target_pos': [0.5, 0.5], 'marker': True},
+                dry_run=True, preview=False)
+            if act.get('minimap_action_result') != 'private_marker':
+                res.fail('%s: dry private_marker expected' % sc['name'])
+            if not act.get('visual_created'):
+                res.fail('%s: visual_created expected' % sc['name'])
+        if exp.get('require_unavailable_blocks'):
+            st = mmc.validate_square_advice(
+                u'займи E5', {'target_square': 'E5'})
+            if not st.get('blocked'):
+                res.fail('%s: unavailable should block advice' % sc['name'])
+        if exp.get('require_duration_gte'):
+            if getattr(mmt, '_MIN_VISIBLE_SEC', 0) < exp['require_duration_gte']:
+                res.fail('%s: duration too short' % sc['name'])
+        if exp.get('require_hidden_test_flag'):
+            try:
+                from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+                if 'smart_coach_minimap_marker_test' not in sc_cfg._DEFAULT:
+                    res.fail('%s: hidden minimap test flag missing' % sc['name'])
+                if exp.get('require_visual_test_flag'):
+                    if 'smart_coach_visual_test' not in sc_cfg._DEFAULT:
+                        res.fail('%s: hidden visual test flag missing' % sc['name'])
+            except Exception as ex:
+                res.fail('%s: settings check %s' % (sc['name'], ex))
         if exp.get('text_square_match'):
             sq = sc.get('square') or 'H8'
             plan = {'target_square': sq, 'target_pos': [0.5, 0.5], 'marker': True}
@@ -329,9 +360,46 @@ def _run_minimap(mods, sc, exp, res):
         mmt._QA_FORCE_OVERLAY_ONLY = prev_ov
 
 
+def _run_goal(mods, sc, exp, res):
+    try:
+        from gui.mods.smart_guide.smart_coach import voice
+    except Exception as ex:
+        res.fail('%s: voice import %s' % (sc['name'], ex))
+        return
+    actual = sc.get('actual_accuracy')
+    target = sc.get('target_accuracy')
+    actual_raw = sc.get('actual_raw')
+    target_raw = sc.get('target_raw')
+    if actual_raw is not None:
+        status = voice.accuracy_goal_status(actual_raw, target_raw)
+        fb = voice.goal_feedback(
+            False, '', metric='accuracy',
+            battle_value=actual_raw, target=target_raw)
+    elif actual is not None:
+        status = voice.accuracy_goal_status(actual, target)
+        fb = voice.goal_feedback(
+            False, '', metric='accuracy',
+            battle_value=actual, target=target)
+    else:
+        res.fail('%s: missing actual_accuracy or actual_raw' % sc['name'])
+        return
+    want = exp.get('status')
+    if want == 'target_met' and status != 'met':
+        res.fail('%s: expected met got %s' % (sc['name'], status))
+    if want == 'target_missed' and status not in ('missed', 'near'):
+        res.fail('%s: expected missed/near got %s' % (sc['name'], status))
+    if want == 'target_near' and status != 'near':
+        res.fail('%s: expected near got %s' % (sc['name'], status))
+    if exp.get('forbid_mimo') and u'мимо' in fb.lower():
+        res.fail('%s: forbidden "мимо" in %s' % (sc['name'], fb))
+    if exp.get('require_plan_wording') and u'/ план ' not in fb:
+        res.fail('%s: expected "план" wording' % sc['name'])
+
+
 def _run_coachbox(mods, sc, exp, res):
+    cb = mods['cb']
     sample = sc.get('sample_text') or ''
-    labels_fn = getattr(mods['cb'], '_label_texts_for_test', None)
+    labels_fn = getattr(cb, '_label_texts_for_test', None)
     if not labels_fn:
         res.fail('%s: coachbox test helper missing' % sc['name'])
         return
@@ -342,6 +410,39 @@ def _run_coachbox(mods, sc, exp, res):
     for needle in exp.get('forbidden_output') or []:
         if needle.lower() in joined:
             res.fail('%s: HTML in output: %s' % (sc['name'], needle))
+    if exp.get('require_high_contrast'):
+        if getattr(cb, '_bg_alpha', lambda x: 0)(None) < 0.82:
+            res.fail('%s: bg_alpha below 0.82' % sc['name'])
+        if getattr(cb, '_MIN_DURATION', 0) < 5.0:
+            res.fail('%s: min duration below 5' % sc['name'])
+    if exp.get('require_visible_check_fn'):
+        if not callable(getattr(cb, 'visible_check', None)):
+            res.fail('%s: visible_check missing' % sc['name'])
+    if exp.get('require_visible_check_fail_without_bg'):
+        ok_vis, _ = cb.visible_check(None)
+        if ok_vis:
+            res.fail('%s: visible_check should fail without bg' % sc['name'])
+    if exp.get('require_action_line_dark'):
+        if cb._line_color(None, 2).upper() != cb._ACTION_TEXT:
+            res.fail('%s: action line not dark' % sc['name'])
+    if exp.get('require_one_line_card'):
+        one = labels_fn(u'Короткий совет')
+        if not one[0]:
+            res.fail('%s: one-line advice empty' % sc['name'])
+    if exp.get('require_delivery_fallback_log'):
+        cpath = os.path.join(
+            os.path.dirname(cb.__file__) if hasattr(cb, '__file__') else '',
+            '..', 'common.py')
+        cpath = os.path.normpath(cpath)
+        root = os.path.join(os.path.dirname(__file__), '..', '..', 'wormuzz_smart_guide',
+                            'src', 'res', 'scripts', 'client', 'gui', 'mods', 'smart_guide', 'common.py')
+        root = os.path.normpath(root)
+        try:
+            blob = open(root, 'rb').read()
+            if b'delivery_fallback' not in blob:
+                res.fail('%s: delivery_fallback log missing' % sc['name'])
+        except Exception as ex:
+            res.fail('%s: common.py read %s' % (sc['name'], ex))
 
 
 def _run_diagnostics(mods, sc, exp, res):
@@ -533,6 +634,8 @@ def run_scenarios_qa():
                 _run_coachbox(mods, sc, exp, res)
             elif stype == 'minimap':
                 _run_minimap(mods, sc, exp, res)
+            elif stype == 'goal':
+                _run_goal(mods, sc, exp, res)
             elif stype == 'diagnostics':
                 _run_diagnostics(mods, sc, exp, res)
             elif stype == 'recorder':

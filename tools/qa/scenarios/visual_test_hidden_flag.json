@@ -1,0 +1,8 @@
+{
+  "name": "visual_test_hidden_flag",
+  "type": "minimap",
+  "expected": {
+    "require_hidden_test_flag": true,
+    "require_visual_test_flag": true
+  }
+}

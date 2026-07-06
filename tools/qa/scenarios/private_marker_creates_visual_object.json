@@ -1,0 +1,7 @@
+{
+  "name": "private_marker_creates_visual_object",
+  "type": "minimap",
+  "expected": {
+    "require_visual_created": true
+  }
+}

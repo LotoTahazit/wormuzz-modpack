@@ -11,6 +11,7 @@ from qa_utils import QAResult, SG_SRC, setup_import_stubs
 _FORBIDDEN_UI_KEYS = (
     'bg_alpha', 'font_size', 'coachbox_y', 'battle_coachbox_y',
     'outline', 'shadow', 'tactical_recorder', 'audit', 'trace',
+    'smart_coach_visual_test', 'smart_coach_minimap_marker_test',
 )
 
 

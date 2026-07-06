@@ -1,0 +1,7 @@
+{
+  "name": "delivery_fallback_to_center",
+  "type": "coachbox",
+  "expected": {
+    "require_delivery_fallback_log": true
+  }
+}

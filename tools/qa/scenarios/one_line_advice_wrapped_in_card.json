@@ -1,0 +1,7 @@
+{
+  "name": "one_line_advice_wrapped_in_card",
+  "type": "coachbox",
+  "expected": {
+    "require_one_line_card": true
+  }
+}

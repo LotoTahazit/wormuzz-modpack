@@ -1,0 +1,7 @@
+{
+  "name": "coachbox_false_positive_blocked",
+  "type": "coachbox",
+  "expected": {
+    "require_visible_check_fail_without_bg": true
+  }
+}

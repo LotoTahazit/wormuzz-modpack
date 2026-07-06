@@ -1,0 +1,7 @@
+{
+  "name": "marker_test_mode_hidden",
+  "type": "minimap",
+  "expected": {
+    "require_hidden_test_flag": true
+  }
+}

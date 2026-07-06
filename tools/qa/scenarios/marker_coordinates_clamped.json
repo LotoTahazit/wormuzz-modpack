@@ -1,0 +1,8 @@
+{
+  "name": "marker_coordinates_clamped",
+  "type": "minimap",
+  "expected": {
+    "force_overlay_only": true,
+    "dry_run_marker_ok": true
+  }
+}

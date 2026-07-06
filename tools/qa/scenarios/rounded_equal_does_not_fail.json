@@ -1,0 +1,11 @@
+{
+  "name": "rounded_equal_does_not_fail",
+  "type": "goal",
+  "actual_raw": 54.6,
+  "target_raw": 55.0,
+  "expected": {
+    "status": "target_near",
+    "forbid_mimo": true,
+    "require_plan_wording": true
+  }
+}

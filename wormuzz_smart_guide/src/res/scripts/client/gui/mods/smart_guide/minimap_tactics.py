@@ -9,24 +9,29 @@ _FALLBACK = None
 _HOLD = None
 _RING = None
 _LABEL = None
+_HALO = None
 _ACTIVE_PLAN = None
 _VISIBLE = False
+_VISUAL_CREATED = False
 _PULSE_TOKEN = 0
 _LAST_WORLD = None
 
 _PULSE_CLICKS = 7
-_PULSE_ON = 0.24
-_PULSE_OFF = 0.16
+_PULSE_ON = 0.26
+_PULSE_OFF = 0.18
 _HOLD_AFTER = 45.0
-_MIN_VISIBLE_SEC = 3.0
+_MIN_VISIBLE_SEC = 5.0
 _MARKER_COOLDOWN_SEC = 60.0
 _KEEPALIVE_SEC = 14.0
 _KEEPALIVE_MAX = 120.0
 _LAST_SQ_AT = {}
 _RESULT_PRIVATE = 'private_marker'
-_Z_MAIN = 4.65
-_Z_RING = 4.75
-_Z_LABEL = 4.80
+_CLIP_CLAMP = 0.92
+_Z_HALO = 0.996
+_Z_RING = 0.997
+_Z_MAIN = 0.998
+_Z_LABEL = 0.999
+_MARKER_FONT = 'default_medium.font'
 _QA_FORCE_OVERLAY_ONLY = False
 _QA_FORCE_UNAVAILABLE = False
 # Smart Coach: личный overlay на миникарте, без командного ping «Внимание»
@@ -35,11 +40,15 @@ _TEAM_PING_ENABLED = False
 
 def _screen_size():
     try:
-        import GUI
-        sw, sh = GUI.screenResolution()
-        return float(sw), float(sh)
+        import BigWorld
+        return float(BigWorld.screenWidth()), float(BigWorld.screenHeight())
     except Exception:
-        return 1920.0, 1080.0
+        try:
+            import GUI
+            sw, sh = GUI.screenResolution()
+            return float(sw), float(sh)
+        except Exception:
+            return 1920.0, 1080.0
 
 
 def _minimap_rect():
@@ -84,13 +93,23 @@ def _mark_shown(square):
 def _norm_to_clip(nx, ny):
     sw, sh, left, top, ms = _minimap_rect()
     px = left + float(nx) * ms
-    # ny=0 юг (низ карты), ny=1 север (верх карты)
     py = top + (1.0 - float(ny)) * ms
     screen_x = px / sw
     screen_y = py / sh
     gx = (screen_x - 0.5) * 2.0
     gy = 1.0 - (screen_y * 2.0)
+    ogx, ogy = gx, gy
+    gx = max(-_CLIP_CLAMP, min(_CLIP_CLAMP, gx))
+    gy = max(-_CLIP_CLAMP, min(_CLIP_CLAMP, gy))
+    if abs(ogx - gx) > 0.001 or abs(ogy - gy) > 0.001:
+        _log_private(
+            'clip_clamp pos=%.2f,%.2f clip=%.2f,%.2f clamped=%.2f,%.2f' % (
+                nx, ny, ogx, ogy, gx, gy))
     return gx, gy, px, py
+
+
+def _clip_valid(gx, gy):
+    return (-1.0 <= gx <= 1.0 and -1.0 <= gy <= 1.0)
 
 
 def _world_from_norm(pos):
@@ -226,10 +245,10 @@ def _native_ping(pos):
     return False
 
 
-def _make_dot(text, color, z, font='default_small.font'):
+def _make_dot(text, color, z, font=None):
     import GUI
     t = GUI.Text(text)
-    t.font = font
+    t.font = font or _MARKER_FONT
     t.horizontalAnchor = 'CENTER'
     t.verticalAnchor = 'CENTER'
     t.horizontalPositionMode = 'CLIP'
@@ -237,20 +256,26 @@ def _make_dot(text, color, z, font='default_small.font'):
     t.colour = color
     t.visible = False
     t.position = (0.0, 0.0, z)
+    try:
+        t.explicitWidth = 56
+        t.explicitHeight = 56
+    except Exception:
+        pass
     GUI.addRoot(t)
     return t
 
 
 def _ensure_widgets():
-    global _TARGET, _FALLBACK, _HOLD, _RING, _LABEL
+    global _TARGET, _FALLBACK, _HOLD, _RING, _LABEL, _HALO
     if _TARGET is not None:
         return True
     try:
-        _TARGET = _make_dot(u'***', (255, 220, 40, 255), _Z_MAIN)
-        _FALLBACK = _make_dot(u'**', (255, 140, 40, 230), _Z_MAIN - 0.01)
-        _HOLD = _make_dot(u'***', (255, 255, 255, 255), _Z_MAIN)
-        _RING = _make_dot(u'+++', (255, 255, 80, 255), _Z_RING)
-        _LABEL = _make_dot(u'>>', (255, 255, 120, 255), _Z_LABEL)
+        _HALO = _make_dot(u'\u2B24', (255, 80, 40, 180), _Z_HALO)
+        _TARGET = _make_dot(u'\u25CF', (255, 220, 40, 255), _Z_MAIN)
+        _FALLBACK = _make_dot(u'\u25CF', (255, 140, 40, 230), _Z_MAIN - 0.001)
+        _HOLD = _make_dot(u'\u25CF', (255, 255, 255, 255), _Z_MAIN)
+        _RING = _make_dot(u'\u25CE', (255, 255, 80, 255), _Z_RING)
+        _LABEL = _make_dot(u'\u2192', (255, 255, 120, 255), _Z_LABEL)
         return True
     except Exception as ex:
         _log('widgets created=false reason=%s' % ex)
@@ -261,9 +286,22 @@ def _place(widget, pos):
     if widget is None or not pos or len(pos) < 2:
         return None
     gx, gy, px, py = _norm_to_clip(pos[0], pos[1])
+    if not _clip_valid(gx, gy):
+        return None
     widget.position = (gx, gy, widget.position[2])
     widget.visible = True
     return gx, gy, px, py
+
+
+def _place_halo(pos):
+    if _HALO is None or not pos:
+        return None
+    gx, gy, px, py = _norm_to_clip(pos[0], pos[1])
+    if not _clip_valid(gx, gy):
+        return None
+    _HALO.position = (gx, gy, _Z_HALO)
+    _HALO.visible = True
+    return gx, gy
 
 
 def _place_label(square, pos):
@@ -283,7 +321,7 @@ def _place_label(square, pos):
 
 
 def _hide_all():
-    for w in (_TARGET, _FALLBACK, _HOLD, _RING, _LABEL):
+    for w in (_HALO, _TARGET, _FALLBACK, _HOLD, _RING, _LABEL):
         if w is not None:
             try:
                 w.visible = False
@@ -355,36 +393,48 @@ def _start_pulse(widgets, pos, square):
     _pulse_step(tok, widgets, pos, _PULSE_CLICKS, True)
     dur = _PULSE_CLICKS * (_PULSE_ON + _PULSE_OFF)
     _log_private(
-        'show square=%s pos=%.2f,%.2f pulse_count=%d duration=%.1f local_only=true team_ping=false' % (
+        'show square=%s pos=%.2f,%.2f layer=%.3f pulse_count=%d duration=%.1f '
+        'local_only=true team_ping=false visible=true' % (
             square or '?', pos[0] if pos else 0, pos[1] if pos else 0,
-            _PULSE_CLICKS, max(dur, _MIN_VISIBLE_SEC)))
+            _Z_MAIN, _PULSE_CLICKS, max(dur, _MIN_VISIBLE_SEC)))
 
 
 def show_tactical_marker(plan):
-    global _ACTIVE_PLAN, _VISIBLE
+    global _ACTIVE_PLAN, _VISIBLE, _VISUAL_CREATED
     if not plan or not plan.get('marker'):
         _log('show skipped reason=no_marker_data')
         return False
     sq = (plan.get('target_square') or '').upper()
     if _cooldown_active(sq):
-        _log_private('square=%s result=private_marker team_ping=false reason=cooldown local_only=true' % (
-            sq or '?'))
+        _log_private(
+            'square=%s team_ping=false reason=cooldown local_only=true visible=%s' % (
+                sq or '?', 'true' if _VISIBLE else 'false'))
         if _VISIBLE and _ACTIVE_PLAN:
             return True
+        return False
     if not _ensure_widgets():
+        _VISUAL_CREATED = False
         return False
     _ACTIVE_PLAN = plan
     pos = plan.get('target_pos') or []
     kind = plan.get('advice_kind') or plan.get('phase') or 'target'
     _hide_all()
     widgets = []
-    clip = None
+    clip = _place_halo(pos)
+    if clip is None:
+        _log_private('square=%s pos=%.2f,%.2f result=unavailable reason=clip_invalid' % (
+            sq, pos[0] if pos else 0, pos[1] if pos else 0))
+        _VISUAL_CREATED = False
+        return False
     if kind in ('hold', 'fireline'):
         clip = _place(_HOLD, pos)
-        widgets = [_HOLD]
+        widgets = [_HOLD, _HALO]
     else:
         clip = _place(_TARGET, pos)
-        widgets = [_TARGET]
+        widgets = [_TARGET, _HALO]
+    if clip is None:
+        _VISUAL_CREATED = False
+        return False
     fb_sq = plan.get('fallback_square', '')
     fb_pos = plan.get('fallback_pos') or []
     if _FALLBACK is not None:
@@ -392,12 +442,12 @@ def show_tactical_marker(plan):
             _place(_FALLBACK, fb_pos)
             widgets.append(_FALLBACK)
     _VISIBLE = True
+    _VISUAL_CREATED = True
     _mark_shown(sq)
     _start_pulse(widgets, pos, sq)
     _, _, _, _, ms = _minimap_rect()
-    if clip:
-        _log('show square=%s pos=%.2f,%.2f clip=%.2f,%.2f ms=%.0f kind=%s' % (
-            sq, pos[0], pos[1], clip[0], clip[1], ms, kind))
+    _log('show square=%s pos=%.2f,%.2f clip=%.2f,%.2f ms=%.0f kind=%s' % (
+        sq, pos[0], pos[1], clip[0], clip[1], ms, kind))
     return True
 
 
@@ -427,10 +477,11 @@ def reping_plan(plan):
     if not pos or not _ensure_widgets():
         return False
     sq = (plan.get('target_square') or '').upper()
-    if _cooldown_active(sq):
-        _log_private('square=%s result=private_marker team_ping=false reason=cooldown local_only=true' % (
-            sq or '?'))
-        return True
+    if sq and _cooldown_active(sq):
+        _log_private(
+            'square=%s team_ping=false reason=cooldown local_only=true visible=%s' % (
+                sq or '?', 'true' if _VISIBLE else 'false'))
+        return bool(_VISIBLE and _VISUAL_CREATED)
     _ACTIVE_PLAN = plan
     _place(_TARGET, pos)
     if _TARGET is not None:
@@ -497,6 +548,28 @@ def _start_keepalive(token, pos, square):
     _keepalive_step(token, pos, square, started)
 
 
+def marker_visible_check(pos=None):
+    """True если локальный маркер реально на миникарте."""
+    if not _VISUAL_CREATED or not _VISIBLE:
+        return False
+    w = _TARGET if _TARGET is not None else _HALO
+    if w is None:
+        return False
+    try:
+        if not getattr(w, 'visible', False):
+            return False
+        col = getattr(w, 'colour', None)
+        if col and len(col) >= 4 and int(col[3]) <= 0:
+            return False
+    except Exception:
+        return False
+    if pos and len(pos) >= 2:
+        gx, gy, _, _ = _norm_to_clip(pos[0], pos[1])
+        if not _clip_valid(gx, gy):
+            return False
+    return True
+
+
 def _overlay_available(plan):
     if _QA_FORCE_UNAVAILABLE:
         return False
@@ -528,19 +601,33 @@ def execute_minimap_action(plan, dry_run=False, preview=True):
             return out
         if len(pos) >= 2:
             out['minimap_action_result'] = _RESULT_PRIVATE
+            out['visual_created'] = True
+            out['visible'] = True
         return out
     if _cooldown_active(sq.upper() if sq else ''):
-        out['minimap_action_result'] = _RESULT_PRIVATE
-        out['cooldown_suppressed'] = True
-        _log_private('square=%s result=private_marker team_ping=false reason=cooldown local_only=true' % (
-            sq.upper() if sq else '?'))
+        if _VISIBLE and _VISUAL_CREATED:
+            out['minimap_action_result'] = _RESULT_PRIVATE
+            out['cooldown_suppressed'] = True
+            out['visible'] = True
+            _log_private(
+                'square=%s team_ping=false reason=cooldown local_only=true visible=true' % (
+                    sq.upper() if sq else '?'))
+        else:
+            _log_private(
+                'square=%s team_ping=false reason=cooldown local_only=true visible=false' % (
+                    sq.upper() if sq else '?'))
         return out
     if _overlay_available(plan):
-        if preview:
-            show_preview_marker(plan)
-        else:
-            show_tactical_marker(plan)
-        out['minimap_action_result'] = _RESULT_PRIVATE
+        ok = show_preview_marker(plan) if preview else show_tactical_marker(plan)
+        if ok and _VISUAL_CREATED and marker_visible_check(pos):
+            out['minimap_action_result'] = _RESULT_PRIVATE
+            out['visible'] = True
+            out['visual_created'] = True
+        elif ok:
+            _log_private(
+                'square=%s result=unavailable reason=visible_check_failed '
+                'local_only=true team_ping=false' % (sq.upper() if sq else '?'))
+            hide_tactical_marker('visible_check_failed')
         return out
     return out
 
@@ -569,12 +656,38 @@ def _hide_if_same(token):
         hide_tactical_marker('preview_timeout')
 
 
+def run_marker_self_test(duration=5.0):
+    """Скрытый dev-тест: маркер в центре миникарты."""
+    plan = {
+        'target_square': 'TEST',
+        'target_pos': [0.5, 0.5],
+        'marker': True,
+        'phase': 'target',
+    }
+    ok = show_tactical_marker(plan)
+    common.log_info(
+        '[SmartCoach][minimap_private_test] show result=%s visible=local_only '
+        'layer=%.3f pos=0.50,0.50 duration=%.1f' % (
+            _RESULT_PRIVATE if ok else 'unavailable', _Z_MAIN, duration))
+    if ok:
+        try:
+            import BigWorld
+            tok = _PULSE_TOKEN
+            BigWorld.callback(
+                float(duration),
+                lambda: _hide_if_same(tok))
+        except Exception:
+            pass
+    return ok
+
+
 def destroy():
-    global _TARGET, _FALLBACK, _HOLD, _RING, _LABEL
+    global _TARGET, _FALLBACK, _HOLD, _RING, _LABEL, _HALO, _VISUAL_CREATED
     hide_tactical_marker('destroy')
+    _VISUAL_CREATED = False
     try:
         import GUI
-        for w in (_TARGET, _FALLBACK, _HOLD, _RING, _LABEL):
+        for w in (_HALO, _TARGET, _FALLBACK, _HOLD, _RING, _LABEL):
             if w is not None:
                 GUI.delRoot(w)
     except Exception:
@@ -584,6 +697,7 @@ def destroy():
     _HOLD = None
     _RING = None
     _LABEL = None
+    _HALO = None
 
 
 def uses_mouse():
@@ -602,4 +716,8 @@ def sanity_run_minimap_tests():
     tests.append((_PULSE_CLICKS < 5, 'pulse_clicks'))
     tests.append((_TEAM_PING_ENABLED, 'team_ping_disabled'))
     tests.append((_RESULT_PRIVATE != 'private_marker', 'result_private_name'))
+    tests.append((_MIN_VISIBLE_SEC < 4.0, 'min_visible_duration'))
+    gx2, gy2, _, _ = _norm_to_clip(0.99, 0.01)
+    tests.append((not _clip_valid(gx2, gy2), 'edge_clip_valid'))
+    tests.append((abs(gx2) > _CLIP_CLAMP + 0.01, 'edge_clamped'))
     return tests

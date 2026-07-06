@@ -151,10 +151,14 @@ def check_shipped_settings():
         fail('shipped battle_coachbox_font_size < 24')
     else:
         ok('shipped battle_coachbox_font_size>=24')
-    if float(data.get('battle_coachbox_bg_alpha', 0)) < 0.75:
-        fail('shipped battle_coachbox_bg_alpha < 0.75')
+    if float(data.get('battle_coachbox_bg_alpha', 0)) < 0.82:
+        fail('shipped battle_coachbox_bg_alpha < 0.82')
     else:
-        ok('shipped battle_coachbox_bg_alpha>=0.75')
+        ok('shipped battle_coachbox_bg_alpha>=0.82')
+    if float(data.get('battle_coachbox_duration', 0)) < 5.0:
+        fail('shipped battle_coachbox_duration < 5.0')
+    else:
+        ok('shipped battle_coachbox_duration>=5.0')
     if not data.get('battle_coachbox_shadow') and not data.get('battle_coachbox_outline'):
         fail('shipped coachbox shadow and outline both false')
     else:
@@ -881,6 +885,17 @@ def check_tactical_planner():
                 ok('vehicle_identity: %s' % label)
     except Exception as ex:
         fail('vehicle_identity import: %s' % ex)
+    try:
+        voice_path = os.path.join(
+            root, 'gui', 'mods', 'smart_guide', 'smart_coach', 'voice.py')
+        voice = imp.load_source('gui.mods.smart_guide.smart_coach.voice', voice_path)
+        for missed, label in voice.sanity_run_goal_tests():
+            if missed:
+                fail('goal_text: %s' % label)
+            else:
+                ok('goal_text: %s' % label)
+    except Exception as ex:
+        fail('voice goal import: %s' % ex)
     for missed, label in mmt.sanity_run_minimap_tests():
         if missed:
             fail('minimap_tactics: %s' % label)

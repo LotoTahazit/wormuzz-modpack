@@ -1,0 +1,7 @@
+{
+  "name": "marker_unavailable_blocks_square_advice",
+  "type": "minimap",
+  "expected": {
+    "block_no_pos": true
+  }
+}

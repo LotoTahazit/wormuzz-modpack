@@ -140,13 +140,14 @@ def _death_label(br):
         return 'unknown'
 
 
-def _praise(br, cls):
+def _praise(br, cls, tier=8):
     """Самый заметный плюс боя — короткой похвалой. '' если хвалить нечем."""
     dmg = int(br.get('dmg', 0) or 0)
     frags = int(br.get('frags', 0) or 0)
     blocked = int(br.get('blocked', 0) or 0)
     assist = int(br.get('assist', 0) or 0)
     spotted = int(br.get('spotted', 0) or 0)
+    tier = int(tier or br.get('tier', 8) or 8)
     cw = _cls_word(cls)
     if frags >= 3:
         fw = _plural(frags, u'фраг', u'фрага', u'фрагов')
@@ -187,7 +188,23 @@ def _praise(br, cls):
             u'%d урона на САУ — мощно, влияние было.' % dmg,
             u'%d урона на арте — серьёзный вклад в бой.' % dmg,
         ])
-    if dmg >= 1500:
+    if cls in ('mt', 'ht', 'td', 'lt') and dmg > 0:
+        try:
+            from gui.mods.smart_guide.personal_build import _dmg_rating
+            rating = _dmg_rating(cls, tier, dmg)
+        except Exception:
+            rating = 'strong' if dmg >= 1500 else ('ok' if dmg >= 700 else 'weak')
+        if rating == 'strong':
+            return _pick([
+                u'%d урона вкатил %s — мощно!' % (dmg, cw),
+                u'%d урона нанёс %s, отлично поливал!' % (dmg, cw),
+            ])
+        if rating == 'ok':
+            return _pick([
+                u'%d урона накидал %s — норм отработал!' % (dmg, cw),
+                u'%d урона нанёс %s, средний бой по урону.' % (dmg, cw),
+            ])
+    elif dmg >= 1500:
         return _pick([
             u'%d урона вкатил %s — мощно!' % (dmg, cw),
             u'%d урона нанёс %s, отлично поливал!' % (dmg, cw),
@@ -330,7 +347,8 @@ def _recognition(br, ctx):
 
 def opener(br, cls=None, ctx=None):
     """Первая реплика: исход + реакция на бой (похвала + память/рост + 'но')."""
-    praise = _praise(br, cls)
+    tier = int((ctx or {}).get('tier', br.get('tier', 8)) or 8)
+    praise = _praise(br, cls, tier=tier)
     issue = _issue(br, cls)
     beat = _result_beat(ctx)
     recognition = _recognition(br, ctx)
@@ -532,14 +550,50 @@ def goal_reminder(goal):
     return (goal or {}).get('text', u'') or u''
 
 
+def accuracy_goal_status(actual, target=None):
+    """met | near | missed — raw сначала, затем округление для UI."""
+    target = float(target if target is not None else 55.0)
+    if actual is None:
+        return 'missed'
+    actual = float(actual)
+    if actual >= target:
+        return 'met'
+    ra, rt = int(round(actual)), int(round(target))
+    if ra >= rt:
+        return 'near'
+    if ra >= rt - 1:
+        return 'near'
+    return 'missed'
+
+
+def format_accuracy_goal_detail(actual, target=None):
+    dt = int(round(float(target if target is not None else 55.0)))
+    da = int(round(float(actual or 0)))
+    return u'точность %d%% / план %d%%' % (da, dt)
+
+
 def goal_feedback(achieved, text, metric=None, battle_value=None, target=None):
     """Фидбэк по цели прошлого боя."""
     detail = text or u''
     if metric == 'accuracy' and battle_value is not None:
-        detail = u'точность %.0f%% / цель %.0f%%+' % (
-            battle_value, float(target or 55.0))
+        status = accuracy_goal_status(battle_value, target)
+        detail = format_accuracy_goal_detail(battle_value, target)
+        if status == 'met':
+            return _pick([
+                u'Цель выполнена: %s' % detail,
+                u'Цель взял — красава! (%s)' % detail,
+            ], salt=16)
+        if status == 'near':
+            return _pick([
+                u'Почти выполнено: %s' % detail,
+                u'Почти попал в план: %s' % detail,
+            ], salt=16)
+        return _pick([
+            u'Цель не выполнена: %s' % detail,
+            u'План пока не взят (%s), в следующем возьмём.' % detail,
+        ], salt=16)
     elif metric == 'damage' and battle_value is not None:
-        detail = u'урон %.0f / цель %.0f+' % (
+        detail = u'урон %.0f / план %.0f+' % (
             battle_value, float(target or 0))
     elif metric == 'survival' and battle_value is not None:
         detail = u'в бою %.0f сек' % battle_value
@@ -550,5 +604,20 @@ def goal_feedback(achieved, text, metric=None, battle_value=None, target=None):
         ], salt=16)
     return _pick([
         u'Цель не взял в этот раз (%s) — но мы её добьём.' % detail,
-        u'Цель мимо (%s), бывает. В следующем возьмём.' % detail,
+        u'План пока не взят (%s), в следующем возьмём.' % detail,
     ], salt=16)
+
+
+def sanity_run_goal_tests():
+    tests = []
+    tests.append((accuracy_goal_status(55, 55) != 'met', 'accuracy_goal_equal'))
+    fb = goal_feedback(False, '', metric='accuracy', battle_value=55, target=55)
+    tests.append((u'мимо' in fb.lower(), 'equal_no_mimo'))
+    tests.append((accuracy_goal_status(56, 55) != 'met', 'accuracy_goal_above'))
+    tests.append((accuracy_goal_status(54, 55) not in ('near', 'missed'), 'accuracy_goal_below'))
+    tests.append((accuracy_goal_status(54.6, 55.0) != 'near', 'rounded_equal_near'))
+    fb2 = goal_feedback(False, '', metric='accuracy', battle_value=54.6, target=55.0)
+    tests.append((u'мимо' in fb2.lower(), 'rounded_546_no_mimo'))
+    tests.append((u'Почти выполнено' not in fb2 and u'Почти попал' not in fb2,
+                  'rounded_546_near_wording'))
+    return tests

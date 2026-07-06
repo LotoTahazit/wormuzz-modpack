@@ -1,0 +1,7 @@
+{
+  "name": "marker_duration_visible",
+  "type": "minimap",
+  "expected": {
+    "require_duration_gte": 4.0
+  }
+}

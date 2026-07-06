@@ -7,6 +7,8 @@ import BigWorld
 from gui.mods.smart_guide import common
 
 _BOX_BG = None
+_BOX_BORDER = None
+_ACTION_BG = None
 _LABELS = [None, None, None]
 _OUTLINE_SETS = [[], [], []]
 _SHADOW_PER_LINE = [False, False, False]
@@ -23,10 +25,16 @@ _PAD_V = 12
 _BOX_W_FIXED = 760
 _BOX_H_FIXED = 120
 _LINE_SPACING = 0.078
-_OUTLINE_STEP = 0.004
-_OUTLINE_OFFSETS = ((-1, 0), (1, 0), (0, -1), (0, 1))
-_LINE_COLORS = ('#FFD24A', '#FFF4B0', '#FFFFFF')
-_DEFAULT_TEXT = '#FFFFFF'
+_MIN_BG_ALPHA = 0.82
+_MIN_DURATION = 5.0
+_MIN_FONT = 24
+_TITLE_FONT = 26
+_ACTION_FONT = 26
+_GOLD_RGB = (255, 210, 74, 255)
+_ACTION_TEXT = '#101010'
+_OUTLINE_OFFSETS = ((-2, 0), (2, 0), (0, -2), (0, 2))
+_LINE_COLORS = ('#FFD24A', '#FFF4B0', _ACTION_TEXT)
+_DEFAULT_TEXT = _ACTION_TEXT
 _DEFAULT_TITLE = '#FFD24A'
 _DEFAULT_REASON = '#FFF4B0'
 _MARKUP_TAGS = (
@@ -121,15 +129,43 @@ def _gui_y(screen_y):
 
 
 def _duration(sc):
-    return float(_cfg(sc, 'battle_coachbox_duration', 4.5))
+    try:
+        d = float(_cfg(sc, 'battle_coachbox_duration', _MIN_DURATION))
+    except Exception:
+        d = _MIN_DURATION
+    return max(_MIN_DURATION, d)
 
 
 def _font_size(sc):
-    return int(_cfg(sc, 'battle_coachbox_font_size', 24))
+    try:
+        fs = int(_cfg(sc, 'battle_coachbox_font_size', _MIN_FONT))
+    except Exception:
+        fs = _MIN_FONT
+    return max(_MIN_FONT, fs)
+
+
+def _line_font_size(idx):
+    if idx == 0:
+        return _TITLE_FONT
+    if idx == 2:
+        return _ACTION_FONT
+    return max(_MIN_FONT, _font_size(None))
 
 
 def _bg_alpha(sc):
-    return float(_cfg(sc, 'battle_coachbox_bg_alpha', 0.78))
+    try:
+        ba = float(_cfg(sc, 'battle_coachbox_bg_alpha', 0.85))
+    except Exception:
+        ba = 0.85
+    return max(_MIN_BG_ALPHA, ba)
+
+
+def _outline_step():
+    try:
+        sw = float(BigWorld.screenWidth())
+        return (2.0 / max(sw, 1.0)) * 2.0
+    except Exception:
+        return 0.004
 
 
 def _min_gap(sc):
@@ -227,7 +263,7 @@ def _make_text(multiline=False):
 
 
 def _all_widgets():
-    refs = [_BOX_BG]
+    refs = [_BOX_BORDER, _BOX_BG, _ACTION_BG]
     for lbl in _LABELS:
         if lbl is not None:
             refs.append(lbl)
@@ -266,17 +302,21 @@ def _log_style(sc):
             fs, ba, 'true' if sh else 'false', 'true' if ol else 'false'))
 
 
-def _create_line_outlines(sc, gy, line_idx):
+def _create_line_outlines(sc, gy, line_idx, inner_w, line_h, font):
     outlines = []
     if not _cfg_bool(sc, 'battle_coachbox_outline', True):
         return outlines
     ly = gy + _line_y_offset(line_idx)
+    step = _outline_step()
     try:
         import GUI
         for ox, oy in _OUTLINE_OFFSETS:
             ol = _make_text(False)
-            ol.position = (ox * _OUTLINE_STEP, ly + oy * _OUTLINE_STEP, 0.992)
+            ol.position = (ox * step, ly + oy * step, 0.991 + line_idx * 0.001)
             try:
+                ol.explicitWidth = inner_w
+                ol.explicitHeight = line_h
+                ol.font = font
                 ol.colour = (0, 0, 0, 242)
             except Exception:
                 pass
@@ -315,38 +355,64 @@ def _log_bg(sc, created, reason=None):
 
 
 def _apply_style(sc):
-    global _BOX_BG, _LABELS, _OUTLINE_SETS
+    global _BOX_BG, _BOX_BORDER, _ACTION_BG, _LABELS, _OUTLINE_SETS
     if _BOX_BG is None:
         return
     sy = _screen_y(sc)
     gy = _gui_y(sy)
     w = _box_width(sc)
     bh = _box_height(sc)
-    alpha = int(max(0, min(255, max(0.75, _bg_alpha(sc)) * 255)))
-    fs = _font_size(sc)
-    font = _pick_font(fs)
+    alpha = int(max(0, min(255, _bg_alpha(sc) * 255)))
     inner_w = max(200, w - _PAD_H * 2)
     line_h = max(28, (bh - _PAD_V * 2) // 3)
+    step = _outline_step()
+
+    if _BOX_BORDER is not None:
+        bw = w + 6
+        bh2 = bh + 6
+        _BOX_BORDER.position = (0.0, gy, 0.979)
+        try:
+            _BOX_BORDER.explicitWidth = bw
+            _BOX_BORDER.explicitHeight = bh2
+            _BOX_BORDER.font = _pick_font(_MIN_FONT)
+            _BOX_BORDER.colour = _GOLD_RGB
+            _BOX_BORDER.text = _bg_fill_text(bw, bh2, _MIN_FONT)
+        except Exception:
+            pass
 
     _BOX_BG.position = (0.0, gy, 0.98)
     try:
         _BOX_BG.explicitWidth = w
         _BOX_BG.explicitHeight = bh
-        _BOX_BG.font = font
+        _BOX_BG.font = _pick_font(_MIN_FONT)
         _BOX_BG.colour = (0, 0, 0, alpha)
         try:
             _BOX_BG.multiline = True
         except Exception:
             pass
-        _BOX_BG.text = _bg_fill_text(w, bh, fs)
+        _BOX_BG.text = _bg_fill_text(w, bh, _MIN_FONT)
     except Exception:
         pass
+
+    action_ly = gy + _line_y_offset(2)
+    if _ACTION_BG is not None:
+        _ACTION_BG.position = (0.0, action_ly, 0.985)
+        try:
+            _ACTION_BG.explicitWidth = inner_w
+            _ACTION_BG.explicitHeight = line_h
+            _ACTION_BG.font = _pick_font(_ACTION_FONT)
+            _ACTION_BG.colour = _GOLD_RGB
+            _ACTION_BG.text = _bg_fill_text(inner_w, line_h, _ACTION_FONT)
+        except Exception:
+            pass
 
     want_shadow = _cfg_bool(sc, 'battle_coachbox_shadow', True)
     for i, lbl in enumerate(_LABELS):
         if lbl is None:
             continue
         ly = gy + _line_y_offset(i)
+        lfs = _line_font_size(i)
+        font = _pick_font(lfs)
         color = _hex_rgba(_line_color(sc, i))
         lbl.position = (0.0, ly, 1.0 + i * 0.001)
         try:
@@ -362,7 +428,7 @@ def _apply_style(sc):
             if ol is None:
                 continue
             ox, oy = _OUTLINE_OFFSETS[j % len(_OUTLINE_OFFSETS)]
-            ol.position = (ox * _OUTLINE_STEP, ly + oy * _OUTLINE_STEP, 0.991 + i * 0.001)
+            ol.position = (ox * step, ly + oy * step, 0.991 + i * 0.001)
             try:
                 ol.explicitWidth = inner_w
                 ol.explicitHeight = line_h
@@ -385,6 +451,8 @@ def _set_line_visible(line_idx, visible, text):
             ol.visible = show
             if show:
                 ol.text = text
+    if line_idx == 2 and _ACTION_BG is not None:
+        _ACTION_BG.visible = show
 
 
 def _set_lines(lines):
@@ -399,8 +467,12 @@ def _set_lines(lines):
 
 
 def _hide_all():
+    if _BOX_BORDER is not None:
+        _BOX_BORDER.visible = False
     if _BOX_BG is not None:
         _BOX_BG.visible = False
+    if _ACTION_BG is not None:
+        _ACTION_BG.visible = False
     for i in range(3):
         _set_line_visible(i, False, u'')
 
@@ -423,8 +495,36 @@ def _schedule_hide(duration):
         pass
 
 
+def visible_check(sc, lines=None):
+    """PASS если CoachBox проходит критерии видимой доставки."""
+    if _BOX_BG is None:
+        return False, 'no_bg'
+    if _bg_alpha(sc) < _MIN_BG_ALPHA:
+        return False, 'alpha_low'
+    if _font_size(sc) < _MIN_FONT:
+        return False, 'font_small'
+    if _duration(sc) < _MIN_DURATION:
+        return False, 'duration_short'
+    sy = _screen_y(sc)
+    if sy < 0.05 or sy > 0.95:
+        return False, 'off_screen'
+    if lines is not None:
+        plain = [_strip_markup(ln) for ln in lines if ln]
+        if not any(plain):
+            return False, 'empty_text'
+    try:
+        if not getattr(_BOX_BG, 'visible', False):
+            return False, 'bg_not_visible'
+        col = getattr(_BOX_BG, 'colour', None)
+        if col and len(col) >= 4 and (float(col[3]) / 255.0) < _MIN_BG_ALPHA:
+            return False, 'bg_alpha_low'
+    except Exception:
+        return False, 'bg_check_failed'
+    return True, None
+
+
 def ensure_created(sc):
-    global _BOX_BG, _LABELS, _OUTLINE_SETS, _CREATED, _LOGGED_CREATE
+    global _BOX_BG, _BOX_BORDER, _ACTION_BG, _LABELS, _OUTLINE_SETS, _CREATED, _LOGGED_CREATE
     global _SHADOW_PER_LINE
     if _CREATED and _BOX_BG is not None and _LABELS[0] is not None:
         _apply_style(sc)
@@ -432,6 +532,16 @@ def ensure_created(sc):
     try:
         import GUI
         gy = _gui_y(_screen_y(sc))
+        w = _box_width(sc)
+        bh = _box_height(sc)
+        inner_w = max(200, w - _PAD_H * 2)
+        line_h = max(28, (bh - _PAD_V * 2) // 3)
+
+        border = _make_text(True)
+        border.position = (0.0, gy, 0.979)
+        GUI.addRoot(border)
+        _BOX_BORDER = border
+
         bg = _make_text(True)
         bg.position = (0.0, gy, 0.98)
         try:
@@ -440,6 +550,12 @@ def ensure_created(sc):
             pass
         GUI.addRoot(bg)
         _BOX_BG = bg
+
+        action_bg = _make_text(True)
+        action_bg.position = (0.0, gy + _line_y_offset(2), 0.985)
+        GUI.addRoot(action_bg)
+        _ACTION_BG = action_bg
+
         _LABELS = [None, None, None]
         _OUTLINE_SETS = [[], [], []]
         _SHADOW_PER_LINE = [False, False, False]
@@ -450,10 +566,13 @@ def ensure_created(sc):
             lbl.position = (0.0, gy + _line_y_offset(i), 1.0 + i * 0.001)
             GUI.addRoot(lbl)
             _LABELS[i] = lbl
+            lfs = _line_font_size(i)
+            font = _pick_font(lfs)
             if want_shadow:
                 _SHADOW_PER_LINE[i] = _try_shadow(lbl)
-            if want_outline and not _SHADOW_PER_LINE[i]:
-                _OUTLINE_SETS[i] = _create_line_outlines(sc, gy, i)
+            if want_outline:
+                _OUTLINE_SETS[i] = _create_line_outlines(
+                    sc, gy, i, inner_w, line_h, font)
         _CREATED = True
         _apply_style(sc)
         if not _LOGGED_CREATE:
@@ -495,8 +614,18 @@ def show(text, hint_id, sc):
     nlines = _set_lines(lines)
     if hid == _ACTIVE_ID and visible_now:
         _apply_style(sc)
-        _schedule_hide(_duration(sc))
+        if _BOX_BORDER is not None:
+            _BOX_BORDER.visible = True
+        _BOX_BG.visible = True
+        dur = _duration(sc)
+        _schedule_hide(dur)
         _LAST_SHOW = now
+        ok_vis, vreason = visible_check(sc, lines)
+        if not ok_vis:
+            common.log_info(
+                '[SmartCoach][coachbox] visible_check failed id=%s reason=%s' % (
+                    hid, vreason or '?'))
+            return False
         common.log_info(
             '[SmartCoach][coachbox] extend id=%s lines=%d plain=true visible=true' % (
                 hid, nlines))
@@ -505,15 +634,25 @@ def show(text, hint_id, sc):
         common.log_info('[SmartCoach][coachbox] throttled id=%s gap=%.1f' % (hid, gap))
         return False
     _apply_style(sc)
+    if _BOX_BORDER is not None:
+        _BOX_BORDER.visible = True
     _BOX_BG.visible = True
     _ACTIVE_ID = hid
     _LAST_SHOW = now
-    _schedule_hide(_duration(sc))
+    dur = _duration(sc)
+    _schedule_hide(dur)
     if _BOX_BG is not None and _BOX_BG.visible and not _LOGGED_BG:
         _log_bg(sc, True)
+    ok_vis, vreason = visible_check(sc, lines)
+    if not ok_vis:
+        common.log_info(
+            '[SmartCoach][coachbox] visible_check failed id=%s reason=%s' % (
+                hid, vreason or '?'))
+        _hide_all()
+        return False
     common.log_info(
-        '[SmartCoach][coachbox] shown id=%s lines=%d plain=true visible=true' % (
-            hid, nlines))
+        '[SmartCoach][coachbox] shown id=%s lines=%d plain=true visible=true '
+        'duration=%.1f alpha=%.2f' % (hid, nlines, dur, _bg_alpha(sc)))
     return True
 
 
@@ -527,7 +666,7 @@ def reset_battle():
 
 
 def destroy():
-    global _BOX_BG, _LABELS, _OUTLINE_SETS, _CREATED, _HIDE_TOKEN
+    global _BOX_BG, _BOX_BORDER, _ACTION_BG, _LABELS, _OUTLINE_SETS, _CREATED, _HIDE_TOKEN
     global _ACTIVE_ID, _LAST_SHOW, _LOGGED_STYLE, _LOGGED_BG, _SHADOW_PER_LINE
     _HIDE_TOKEN += 1
     _ACTIVE_ID = None
@@ -542,10 +681,31 @@ def destroy():
             except Exception:
                 pass
     _BOX_BG = None
+    _BOX_BORDER = None
+    _ACTION_BG = None
     _LABELS = [None, None, None]
     _OUTLINE_SETS = [[], [], []]
     _SHADOW_PER_LINE = [False, False, False]
     _CREATED = False
+
+
+def run_visual_self_test(duration=5.0):
+    """Скрытый dev-тест CoachBox в бою."""
+    try:
+        from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+        sc = sc_cfg
+    except Exception:
+        sc = None
+    sample = (
+        u'Smart Coach — тест\n'
+        u'Проверка читаемости карточки\n'
+        u'Действие: займи позицию')
+    ok = show(sample, 'visual_test', sc)
+    passed, reason = visible_check(sc, _parse_lines(sample)[0])
+    common.log_info(
+        '[SmartCoach][visual_test] coachbox result=%s reason=%s duration=%.1f' % (
+            'PASS' if ok and passed else 'FAIL', reason or '-', duration))
+    return ok and passed
 
 
 def _label_texts_for_test(text):
@@ -559,7 +719,14 @@ def sanity_run_coachbox_style_tests():
     fs = _font_size(None)
     ba = _bg_alpha(None)
     tests.append((fs < 24, 'font_size_default_ge_24'))
-    tests.append((ba < 0.75, 'bg_alpha_default_ge_075'))
+    tests.append((ba < 0.82, 'bg_alpha_default_ge_082'))
+    tests.append((_duration(None) < 5.0, 'duration_default_ge_5'))
+    tests.append((_line_font_size(0) < 26, 'title_font_ge_26'))
+    tests.append((_line_font_size(2) < 26, 'action_font_ge_26'))
+    tests.append((_line_color(None, 2).upper() != _ACTION_TEXT, 'action_text_dark'))
+    one = _label_texts_for_test(u'Один совет без переноса')
+    tests.append((not one[0], 'one_line_card_title'))
+    tests.append((len(_OUTLINE_OFFSETS) != 4, 'outline_four_dirs'))
     sh = _cfg_bool(None, 'battle_coachbox_shadow', True)
     ol = _cfg_bool(None, 'battle_coachbox_outline', True)
     tests.append((not sh and not ol, 'shadow_or_outline_enabled'))

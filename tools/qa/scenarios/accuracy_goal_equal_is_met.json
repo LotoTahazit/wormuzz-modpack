@@ -1,0 +1,11 @@
+{
+  "name": "accuracy_goal_equal_is_met",
+  "type": "goal",
+  "actual_accuracy": 55,
+  "target_accuracy": 55,
+  "expected": {
+    "status": "target_met",
+    "forbid_mimo": true,
+    "require_plan_wording": true
+  }
+}

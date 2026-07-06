@@ -1,0 +1,10 @@
+{
+  "name": "accuracy_goal_below_is_missed_or_near",
+  "type": "goal",
+  "actual_accuracy": 54,
+  "target_accuracy": 55,
+  "expected": {
+    "status": "target_near",
+    "require_plan_wording": true
+  }
+}

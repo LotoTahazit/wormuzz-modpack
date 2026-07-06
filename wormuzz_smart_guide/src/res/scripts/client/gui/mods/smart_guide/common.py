@@ -553,6 +553,7 @@ def show_battle_hint(text, hint_id=None, duration=5.0, allow_prebattle=False,
     backend = sc.battle_overlay_backend() if sc else 'text_gui'
     use_primary = sc is not None and sc.battle_overlay_enabled() and not sc.hard_stabilize()
     center_ok = flash_ok = panel_ok = local_ok = hud_ok = False
+    delivery_dur = max(float(duration or 5.0), 5.0)
     if use_primary:
         if backend == 'text_gui':
             try:
@@ -565,7 +566,19 @@ def show_battle_hint(text, hint_id=None, duration=5.0, allow_prebattle=False,
             coachbox_ok = overlay_visible
         elif backend == 'xvm_label':
             log_info('[SmartCoach][coachbox] backend=xvm_label not_implemented id=%s' % hid)
-    if use_center:
+    if use_primary and backend == 'text_gui' and not coachbox_ok:
+        log_info(
+            '[SmartCoach][delivery_fallback] reason=coachbox_not_visible target=center id=%s' % hid)
+        center_ok, center_err = _center_overlay_show(line, delivery_dur)
+        if center_ok:
+            log_info('[SmartCoach][battle] center_fallback shown id=%s' % hid)
+        else:
+            log_info(
+                '[SmartCoach][delivery_fallback] reason=center_failed target=panel id=%s' % hid)
+            panel_ok, _pe = _battle_system_notice(line)
+            if not panel_ok:
+                local_ok, _le = _battle_panel_notice(line)
+    if use_center and not center_ok:
         center_ok, center_err = _center_overlay_show(line, duration)
         if center_ok:
             log_info('[SmartCoach][battle] center_overlay shown id=%s' % hid)
@@ -596,9 +609,9 @@ def show_battle_hint(text, hint_id=None, duration=5.0, allow_prebattle=False,
         except Exception as ex:
             log_info('[SmartCoach][battle] hud failed id=%s error=%s' % (hid, unicode(ex)))
     if center_only:
-        success = bool(coachbox_ok)
+        success = bool(coachbox_ok or center_ok)
     else:
-        success = bool(coachbox_ok or panel_ok or local_ok)
+        success = bool(coachbox_ok or panel_ok or local_ok or center_ok)
     log_info('[SmartCoach][delivery] id=%s coachbox=%s panel=%s local=%s center=%s hud=%s flash=%s success=%s' % (
         hid,
         'true' if coachbox_ok else 'false',

@@ -113,6 +113,9 @@ def validate_square_advice(msg, plan):
 def log_minimap_action(state, blocked=False):
     mode = state.get('minimap_mode') or 'private'
     visible = 'local_only' if state.get('local_only', True) else '-'
+    vis = state.get('visible')
+    if vis is True:
+        visible = 'local_only'
     common.log_info(
         '[SmartCoach][minimap_action] required=%s square=%s mode=%s result=%s visible=%s%s' % (
             'true' if state.get('minimap_action_required') else 'false',
@@ -141,6 +144,8 @@ def apply_minimap_action(msg, plan, dry_run=False, preview=True):
     state['minimap_mode'] = act.get('minimap_mode', 'private')
     state['local_only'] = act.get('local_only', True)
     state['team_ping'] = act.get('team_ping', False)
+    state['visible'] = act.get('visible', False)
+    state['visual_created'] = act.get('visual_created', False)
     if state['minimap_action_result'] == 'unavailable':
         state['blocked'] = True
         log_minimap_action(state, blocked=True)

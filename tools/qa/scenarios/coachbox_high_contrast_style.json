@@ -1,0 +1,7 @@
+{
+  "name": "coachbox_high_contrast_style",
+  "type": "coachbox",
+  "expected": {
+    "require_high_contrast": true
+  }
+}
