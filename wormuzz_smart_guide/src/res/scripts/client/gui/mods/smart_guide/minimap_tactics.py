@@ -472,13 +472,14 @@ def execute_minimap_action(plan, dry_run=False, preview=True):
     """Личный overlay на миникарте (без командного ping)."""
     sq = (plan or {}).get('target_square') or ''
     pos = (plan or {}).get('target_pos') or []
+    waypoint = bool((plan or {}).get('waypoint_only') and len(pos) >= 2)
     out = {
-        'minimap_action_required': bool(sq),
+        'minimap_action_required': bool(sq or waypoint),
         'minimap_square': sq.upper() if sq else None,
         'minimap_action_result': 'unavailable',
     }
-    if not sq or len(pos) < 2:
-        out['minimap_action_required'] = bool(sq)
+    if (not sq and not waypoint) or len(pos) < 2:
+        out['minimap_action_required'] = bool(sq or waypoint)
         return out
     if dry_run:
         if _QA_FORCE_UNAVAILABLE:

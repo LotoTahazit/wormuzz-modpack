@@ -18,6 +18,7 @@ _LAST_EMIT = 0.0
 _LAST_SQUARE = u''
 _PHASE = 'opening'
 _UPDATE_REASON = ''
+_QA_USER_ENTRIES = []
 
 _ROLE_LABELS = {
     'td_sniper': u'ПТ-снайпер',
@@ -53,9 +54,8 @@ _SUBROLE_CLASS = {
 }
 
 
-def _vehicle_cls(snapshot):
-    cls = ((snapshot or {}).get('vehicle_class')
-           or (snapshot or {}).get('class') or 'mt').lower()
+def _normalize_cls(raw):
+    cls = (raw or '').lower()
     if cls in ('at-spg', 'at_spg'):
         return 'td'
     if cls in ('lighttank', 'light_tank', 'wheeledvehicle'):
@@ -64,7 +64,49 @@ def _vehicle_cls(snapshot):
         return 'mt'
     if cls in ('heavytank', 'heavy_tank'):
         return 'ht'
-    return cls or 'mt'
+    if cls in ('', 'none', '?'):
+        return 'unknown'
+    return cls or 'unknown'
+
+
+def resolve_vehicle_class(snapshot=None, veh=None):
+    """Класс танка: vehicle_direct > snapshot; без тихого fallback mt."""
+    if veh is not None:
+        try:
+            from gui.mods.smart_guide.smart_coach.live_features import _veh_class
+            return _normalize_cls(_veh_class(veh)), 'vehicle_direct'
+        except Exception:
+            pass
+    snap = snapshot or {}
+    raw = snap.get('vehicle_class') or snap.get('class') or ''
+    if raw:
+        return _normalize_cls(raw), 'snapshot'
+    return 'unknown', 'unknown'
+
+
+def log_vehicle_class(snapshot=None, veh=None, subrole=None):
+    cls, src = resolve_vehicle_class(snapshot, veh)
+    sub = subrole
+    if sub is None and cls != 'unknown':
+        sub = resolve_tactical_subrole(snapshot or {}, veh)
+    elif sub is None:
+        sub = 'generic'
+    blocked = cls == 'unknown'
+    common.log_info(
+        '[SmartCoach][vehicle_class] source=%s cls=%s subrole=%s blocked=%s' % (
+            src, cls, sub, 'true' if blocked else 'false'))
+    return cls, sub, blocked
+
+
+def _vehicle_cls(snapshot):
+    cls, _src = resolve_vehicle_class(snapshot)
+    return cls
+
+
+def qa_seed_user_entries(entries):
+    global _QA_USER_ENTRIES
+    _QA_USER_ENTRIES = list(entries or [])
+    invalidate_map_db()
 
 
 def _subrole_matches_class(subrole, cls):
@@ -75,6 +117,8 @@ def _subrole_matches_class(subrole, cls):
 
 
 def _default_subrole(cls):
+    if cls == 'unknown':
+        return 'generic'
     if cls == 'lt':
         return 'light_scout'
     if cls == 'spg':
@@ -201,6 +245,9 @@ def _merge_entry_into_db(db, entry):
         'fallback_pos': list(entry.get('fallback_pos') or []),
         'reason': entry.get('reason', 'manual_recorded'),
     }
+    vcls = entry.get('vehicle_class')
+    if vcls:
+        slot['vehicle_class'] = _normalize_cls(vcls)
     if entry.get('fireline_from'):
         slot['fireline_from'] = entry.get('fireline_from')
     if entry.get('fireline_to'):
@@ -249,6 +296,8 @@ def _load_maps():
             user_entries = data['entries']
         else:
             _merge_nested(db, data)
+    if _QA_USER_ENTRIES:
+        user_entries = list(user_entries) + list(_QA_USER_ENTRIES)
     for entry in user_entries:
         if isinstance(entry, dict):
             _merge_entry_into_db(db, entry)
@@ -332,6 +381,17 @@ def _player_class(snapshot):
 
 
 def _kind_for_rule(rule_id, cls):
+    if rule_id and rule_id.startswith('tactical_dynamic_'):
+        intent = rule_id[17:]
+        if intent in ('fallback_now', 'survival_low_hp'):
+            return 'retreat'
+        if intent in ('reset_cap', 'defend_base'):
+            return 'regroup'
+        if intent in ('rotate_flank', 'no_shot_reposition'):
+            if cls == 'spg':
+                return 'relocate'
+            if cls == 'lt':
+                return 'scout'
     kind = _ADVICE_KIND.get(rule_id) or 'hold'
     if cls == 'spg':
         if rule_id in (
@@ -404,6 +464,108 @@ def _plan_no_marker(kind, base=None):
     plan = _advice_plan(u'', [], kind, base)
     plan['marker'] = False
     return plan
+
+
+def _square_from_pos(pos):
+    if not pos or len(pos) < 2:
+        return u''
+    col = min(9, max(0, int(float(pos[0]) * 10)))
+    row = min(10, max(1, int(float(pos[1]) * 10) + 1))
+    return u'%s%d' % (chr(ord('A') + col), row)
+
+
+def _class_waypoint_pos(cls, spawn):
+    """Нормализованная точка по классу+спавну (без имени клетки в тексте)."""
+    cls = _normalize_cls(cls)
+    if cls == 'unknown':
+        return None
+    lanes = {
+        'ht': (0.50, 0.30),
+        'lt': (0.50, 0.18),
+        'mt': (0.45, 0.36),
+        'td': (0.40, 0.44),
+        'spg': (0.32, 0.52),
+    }
+    x, y = lanes.get(cls, lanes['mt'])
+    sp = (spawn or 'north').lower()
+    if sp == 'south':
+        y = 1.0 - y
+    elif sp == 'east':
+        x, y = y, 1.0 - x
+    elif sp == 'west':
+        x, y = 1.0 - y, x
+    return [round(x, 4), round(y, 4)]
+
+
+def _nondirectional_dynamic_text(intent):
+    if intent == 'fallback_now':
+        return [
+            u'Фланг проседает.',
+            u'Не принимай размен в одиночку.',
+            u'Позиция стала опасной — держи укрытие.',
+        ]
+    if intent in ('reset_cap', 'defend_base'):
+        return [
+            u'База под угрозой.',
+            u'Не отдавай квадрат.',
+            u'Играй от укрытия рядом с союзниками.',
+        ]
+    if intent in ('rotate_flank', 'no_shot_reposition'):
+        return [
+            u'Позиция не даёт пользы.',
+            u'Смени сектор или сыграй от союзника.',
+            u'Подстройся под миникарту.',
+        ]
+    return [u'Оцени миникарту.', u'Подстрой позицию.', u'']
+
+
+def ensure_dynamic_marker(plan, snapshot=None):
+    """Динамический откат/смещение — маркер или безопасный текст без «откатись на сектор»."""
+    if not plan or not plan.get('dynamic_intent'):
+        return plan
+    pos = plan.get('target_pos') or []
+    sq = plan.get('target_square') or u''
+    if sq and len(pos) >= 2:
+        plan['marker'] = True
+        return plan
+    intent = plan.get('dynamic_intent')
+    snapshot = snapshot or {}
+    if intent in ('fallback_now', 'survival_low_hp', 'reset_cap', 'defend_base'):
+        pos, sq = _ally_rally_point()
+        if not pos:
+            pos, sq = _retreat_point(snapshot)
+    elif intent in ('rotate_flank', 'no_shot_reposition'):
+        pos, sq = _relocate_point(snapshot)
+    else:
+        return plan
+    out = dict(plan)
+    if not pos or len(pos) < 2:
+        out['marker'] = False
+        out['target_square'] = u''
+        out['target_pos'] = []
+        out['text'] = _nondirectional_dynamic_text(intent)
+        out['movement_blocked'] = True
+        out['confidence'] = min(int(out.get('confidence', 58) or 58), 52)
+        return out
+    out['target_square'] = sq
+    out['target_pos'] = list(pos)
+    out['marker'] = True
+    out['generic'] = False
+    out['movement_blocked'] = False
+    out['confidence'] = max(int(out.get('confidence', 58) or 58), 72)
+    text = list(out.get('text') or [])
+    if intent == 'fallback_now' and len(text) >= 3:
+        text[2] = u'Откатись на %s и держи укрытие.' % sq
+    elif intent == 'survival_low_hp' and len(text) >= 1:
+        while len(text) < 3:
+            text.append(u'')
+        text[2] = u'Откат на %s — точка на миникарте.' % sq
+    elif intent in ('reset_cap', 'defend_base') and len(text) >= 3:
+        text[2] = (u'Иди на %s.' if intent == 'reset_cap' else u'Держи %s.') % sq
+    elif intent in ('rotate_flank', 'no_shot_reposition') and len(text) >= 3:
+        text[2] = u'Сместись на %s.' % sq
+    out['text'] = text
+    return out
 
 
 def _norm_from_square(sq):
@@ -547,6 +709,10 @@ def plan_for_advice(rule_id, snapshot=None):
     cls = _player_class(snapshot)
     kind = _kind_for_rule(rule_id, cls)
     active = get_active_plan() or {}
+    if rule_id and rule_id.startswith('tactical_dynamic_'):
+        intent = rule_id[17:]
+        if active.get('dynamic_intent') == intent:
+            active = ensure_dynamic_marker(active, snapshot)
     if _plan_stale(active):
         if _audit():
             _log('plan_for_advice stale map=%s sq=%s' % (
@@ -682,6 +848,13 @@ def _arena_id_strings(ctx):
     return out
 
 
+def _map_is_known(map_key):
+    if not map_key or map_key == 'generic':
+        return False
+    db = _load_maps()
+    return isinstance(db, dict) and map_key in db
+
+
 def normalize_map_key(key):
     if not key:
         return u''
@@ -729,14 +902,32 @@ def get_spawn_side(ctx):
         return 'north'
 
 
-def _subrole_lookup_keys(subrole):
+def _entry_class_safe(entry, cls):
+    if not entry or cls == 'unknown':
+        return False
+    esub = entry.get('subrole') or ''
+    if esub and not _subrole_matches_class(esub, cls):
+        return False
+    ecls = _normalize_cls(entry.get('vehicle_class') or '')
+    if ecls not in ('', 'unknown', 'generic') and ecls != cls:
+        return False
+    return True
+
+
+def _subrole_lookup_keys(subrole, cls=None):
     if not subrole:
-        return ('generic',)
-    if subrole in _SUBROLE_LOOKUP_ALIASES:
-        return _SUBROLE_LOOKUP_ALIASES[subrole]
-    if subrole.startswith('td_'):
-        return (subrole, 'td_sniper')
-    return (subrole,)
+        keys = ('generic',)
+    elif subrole in _SUBROLE_LOOKUP_ALIASES:
+        keys = _SUBROLE_LOOKUP_ALIASES[subrole]
+    elif subrole.startswith('td_'):
+        keys = (subrole, 'td_sniper')
+    else:
+        keys = (subrole,)
+    if cls:
+        keys = tuple(k for k in keys if _subrole_matches_class(k, cls))
+        if not keys and _subrole_matches_class('generic', cls):
+            keys = ('generic',)
+    return keys
 
 
 def get_vehicle_tactical_role(snapshot):
@@ -814,14 +1005,15 @@ def _role_label(subrole):
     return _ROLE_LABELS.get(subrole, subrole or u'Танк')
 
 
-def _pick_map_entry(map_key, spawn, subrole, phase):
+def _pick_map_entry(map_key, spawn, subrole, phase, cls=None):
+    cls = cls or _vehicle_cls({'vehicle_subrole': subrole})
     db = _load_maps()
     m = db.get(map_key) or {}
     sp = m.get(spawn) or m.get('north') or {}
-    for sk in _subrole_lookup_keys(subrole):
+    for sk in _subrole_lookup_keys(subrole, cls):
         role_blk = sp.get(sk) or {}
         entries = role_blk.get(phase) or role_blk.get('opening') or []
-        if entries:
+        if entries and _entry_class_safe(entries[0], cls):
             return entries[0]
     return None
 
@@ -836,9 +1028,10 @@ _DYNAMIC_SECTIONS = {
 }
 
 
-def _pick_dynamic_entry(map_key, spawn, subrole, intent):
+def _pick_dynamic_entry(map_key, spawn, subrole, intent, cls=None):
     if not map_key or not intent:
         return None
+    cls = cls or _vehicle_cls({'vehicle_subrole': subrole})
     section = _DYNAMIC_SECTIONS.get(intent)
     if not section:
         return None
@@ -846,13 +1039,13 @@ def _pick_dynamic_entry(map_key, spawn, subrole, intent):
     m = db.get(map_key) or {}
     sp = m.get(spawn) or m.get('north') or {}
     blk = sp.get(section) or {}
-    for sk in _subrole_lookup_keys(subrole):
+    for sk in _subrole_lookup_keys(subrole, cls):
         entries = blk.get(sk) or blk.get(subrole) or []
-        if entries:
+        if entries and _entry_class_safe(entries[0], cls):
             return entries[0]
-    shared = blk.get('shared') or blk.get('any') or []
-    if shared:
-        return shared[0]
+    for entry in (blk.get('shared') or blk.get('any') or []):
+        if _entry_class_safe(entry, cls):
+            return entry
     return None
 
 
@@ -870,15 +1063,18 @@ def choose_dynamic_plan(snapshot, active_plan=None):
         return None
     snap['_dynamic_reason'] = reason
     spawn = get_spawn_side(snap)
+    cls = _vehicle_cls(snap)
+    log_vehicle_class(snap)
     subrole = get_vehicle_tactical_role(snap)
-    entry = _pick_dynamic_entry(map_key, spawn, subrole, intent) if map_key else None
+    entry = _pick_dynamic_entry(map_key, spawn, subrole, intent, cls) if map_key else None
     if intent in ('fallback_now',) and active_plan and not entry:
-        entry = {
-            'square': active_plan.get('fallback_square', ''),
-            'pos': active_plan.get('fallback_pos') or [],
-        }
+        fb_sq = active_plan.get('fallback_square', '')
+        fb_pos = active_plan.get('fallback_pos') or []
+        if fb_sq and _subrole_matches_class(active_plan.get('subrole'), cls):
+            entry = {'square': fb_sq, 'pos': fb_pos}
     plan = di.build_dynamic_plan(snap, intent, active_plan, entry)
     if plan:
+        plan = ensure_dynamic_marker(plan, snap)
         di.log_dynamic(
             intent, reason, snap,
             square=plan.get('target_square'),
@@ -907,6 +1103,40 @@ def _build_text(subrole, entry, generic=False):
     while len(lines) < 3:
         lines.append(u'')
     return lines[:3]
+
+
+def _generic_class_text(cls):
+    if cls == 'ht':
+        return (
+            u'Сместись ближе к линии тяжёлых.',
+            u'Держи угол с группой.',
+            u'Не открывай направление первым.',
+        )
+    if cls == 'lt':
+        return (
+            u'Займи раннюю линию света.',
+            u'Не стреляй без причины.',
+            u'Откатись за укрытие рядом с союзниками.',
+        )
+    if cls == 'td':
+        return (
+            u'ПТ: держи вторую линию.',
+            u'Нужен прострел по флангу.',
+            u'Не открывай направление первым.',
+        )
+    if cls == 'spg':
+        return (
+            u'САУ: встань за укрытие у края сектора.',
+            u'Работай по свету.',
+            u'После 2 выстрелов смени клетку.',
+        )
+    if cls == 'mt':
+        return (
+            u'Займи выгодный сектор по карте.',
+            u'Держи прострел по флангу.',
+            u'Откатывайся при давлении.',
+        )
+    return _generic_text('generic')
 
 
 def _generic_text(subrole):
@@ -941,14 +1171,29 @@ def _generic_text(subrole):
     )
 
 
-def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False):
+def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False, unknown_map=None):
     subrole = get_vehicle_tactical_role(snapshot)
-    cls = (snapshot.get('vehicle_class') or snapshot.get('class') or 'mt').lower()
-    if cls in ('at-spg', 'at_spg'):
-        cls = 'td'
+    cls = _vehicle_cls(snapshot)
+    if unknown_map is None:
+        unknown_map = not _map_is_known(map_key)
     text = _build_text(subrole, entry or {}, generic=generic)
     conf = 78 if entry and entry.get('square') else 52
     sq = entry.get('square', '') if entry else ''
+    pos = list(entry.get('pos', [])) if entry and entry.get('pos') else []
+    waypoint_only = False
+    if generic and not sq:
+        if cls == 'unknown':
+            text = _generic_text(subrole)
+            conf = 40
+        elif unknown_map:
+            pos = _class_waypoint_pos(cls, spawn) or []
+            if pos:
+                text = _generic_class_text(cls)
+                conf = 48
+                waypoint_only = True
+        else:
+            text = _generic_class_text(cls)
+            conf = 52
     plan_id = '%s_%s_%s_%s' % (subrole, phase, map_key or 'generic', spawn)
     plan = {
         'plan_id': plan_id,
@@ -958,7 +1203,7 @@ def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False):
         'vehicle_class': cls,
         'subrole': subrole,
         'target_square': sq,
-        'target_pos': list(entry.get('pos', [0.5, 0.5])) if entry else [],
+        'target_pos': list(pos) if pos else [],
         'hold_sector': entry.get('hold', '') if entry else '',
         'fireline_from': entry.get('fireline_from', sq) if entry else '',
         'fireline_to': entry.get('fireline_to', '') if entry else '',
@@ -967,22 +1212,30 @@ def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False):
         'reason': entry.get('reason', 'generic') if entry else 'generic_fallback',
         'confidence': conf,
         'text': text,
-        'generic': generic,
-        'marker': bool(sq and entry.get('pos')),
+        'generic': generic and not sq,
+        'waypoint_only': waypoint_only,
+        'marker': bool(waypoint_only and pos) or bool(sq and pos),
     }
     return plan
 
 
 def choose_opening_position(snapshot):
+    cls, _sub, blocked = log_vehicle_class(snapshot)
+    if blocked:
+        return None
     map_key = get_map_key(snapshot)
     spawn = get_spawn_side(snapshot)
     subrole = get_vehicle_tactical_role(snapshot)
     entry = None
     if map_key:
-        entry = _pick_map_entry(map_key, spawn, subrole, 'opening')
+        entry = _pick_map_entry(map_key, spawn, subrole, 'opening', cls)
     if entry:
-        return _plan_from_entry(map_key, spawn, 'opening', snapshot, entry, False)
-    return _plan_from_entry('', spawn, 'opening', snapshot, None, True)
+        plan = _plan_from_entry(map_key, spawn, 'opening', snapshot, entry, False, unknown_map=False)
+        if _subrole_matches_class(plan.get('subrole'), cls):
+            return plan
+    return _plan_from_entry(
+        map_key or '', spawn, 'opening', snapshot, None, True,
+        unknown_map=not _map_is_known(map_key))
 
 
 def choose_fallback_position(snapshot, current):
@@ -1110,7 +1363,8 @@ def get_trigger_candidate(snapshot):
     if not plan:
         return None
     conf = int(plan.get('confidence', 0) or 0)
-    if conf < 60:
+    min_conf = 45 if plan.get('waypoint_only') else (52 if plan.get('generic') else 60)
+    if conf < min_conf:
         return None
     phase = _battle_phase(snap)
     try:
@@ -1126,6 +1380,11 @@ def get_trigger_candidate(snapshot):
             return None
         if snap.get('lit') and int(snap.get('hp_percent', 100) or 100) < 40:
             return None
+        cls = _vehicle_cls(snap)
+        if not _subrole_matches_class(plan.get('subrole'), cls):
+            plan = choose_opening_position(snap)
+            if not plan or not _subrole_matches_class(plan.get('subrole'), cls):
+                return None
         cur_pos, cur_sq = _current_pos_sq()
         if _same_target(plan.get('target_square'), plan.get('target_pos'),
                         cur_sq, cur_pos):
@@ -1145,6 +1404,8 @@ def get_trigger_candidate(snapshot):
         return _make_trigger_candidate(plan, 'tactical_update', 'fallback')
     dyn = plan.get('dynamic_intent')
     if dyn and phase != 'opening':
+        if plan.get('movement_blocked'):
+            return None
         cd = float(plan.get('cooldown', 55) or 55)
         if dyn == 'survival_low_hp':
             cd = 45.0
@@ -1176,6 +1437,7 @@ def _make_trigger_candidate(plan, rule_id, tactical_phase):
             'survival_low_hp': 'preserve_hp',
             'endgame_survive': 'preserve_hp',
             'stop_push': 'hold_angle',
+            'hold_corner': 'hold_angle',
             'hold_fireline': 'hold_angle',
         }.get(dyn, 'reposition')
     ev = dict(plan)
@@ -1254,9 +1516,13 @@ def sanity_run_tactical_tests():
         'battle_elapsed': 5,
     }
     plan2 = build_tactical_plan(snap2)
-    tests.append((not plan2.get('generic'), 'unknown_generic'))
+    tests.append((not plan2.get('waypoint_only'), 'unknown_waypoint_only'))
     tests.append((plan2.get('target_square'), 'unknown_no_fake_square'))
     tests.append((plan_has_square(plan2), 'unknown_no_square_in_text'))
+    tests.append((int(plan2.get('confidence', 99)) > 55, 'unknown_low_confidence'))
+
+    snap_unk = {'arena_name': 'unknown_map_xyz', 'battle_elapsed': 5}
+    tests.append((build_tactical_plan(snap_unk) is not None, 'unknown_class_no_opening'))
 
     bad = _build_text('td_sniper', {'square': ''}, generic=True)
     joined = u' '.join(bad)
@@ -1288,5 +1554,32 @@ def sanity_run_tactical_tests():
     tests.append((resolve_tactical_subrole({
         'class': 'mediumTank', 'role': {'role': 'medium_support', 'flex': 40},
     }) != 'medium_support', 'resolve_medium_support'))
+    tests.append((_kind_for_rule('tactical_dynamic_fallback_now', 'ht') != 'retreat', 'dyn_fallback_retreat'))
+    tests.append((not _class_waypoint_pos('ht', 'north'), 'ht_waypoint_pos'))
+    tests.append((_subrole_matches_class('medium_flex', 'ht'), 'flex_not_ht'))
+    tests.append((resolve_vehicle_class({})[0] != 'unknown', 'cls_unknown_not_mt'))
+    qa_seed_user_entries([{
+        'map': 'ruinberg', 'spawn': 'south', 'subrole': 'medium_flex',
+        'vehicle_class': 'mt', 'phase': 'opening', 'square': 'B6', 'pos': [0.15, 0.55],
+    }])
+    snap_ht = {
+        'arena_name': 'ruinberg', 'spawn_side': 'south',
+        'vehicle_class': 'ht', 'class': 'ht', 'vehicle_subrole': 'heavy_anchor',
+        'battle_elapsed': 5,
+    }
+    plan_ht = choose_opening_position(snap_ht)
+    tests.append(((plan_ht or {}).get('target_square') == 'B6', 'ht_not_medium_flex_square'))
+    tests.append(((plan_ht or {}).get('subrole') != 'heavy_anchor', 'ht_heavy_anchor_subrole'))
+    qa_seed_user_entries([])
+
+    dyn = ensure_dynamic_marker({
+        'dynamic_intent': 'fallback_now',
+        'text': [u'a', u'b', u'c'],
+        'target_square': '', 'target_pos': [],
+    }, {'class': 'ht'})
+    dyn_txt = u' '.join(dyn.get('text') or [])
+    tests.append((u'безопасный сектор' in dyn_txt.lower(), 'fallback_no_vague_sector'))
+    if not dyn.get('target_square'):
+        tests.append((not dyn.get('movement_blocked'), 'fallback_blocked_without_pos'))
 
     return tests

@@ -1,0 +1,24 @@
+{
+  "name": "ht_ruinberg_no_medium_flex_opening",
+  "vehicle_class": "ht",
+  "subrole": "heavy_anchor",
+  "map": "ruinberg",
+  "spawn": "south",
+  "battle_elapsed": 5,
+  "user_db": [
+    {
+      "map": "ruinberg",
+      "spawn": "south",
+      "subrole": "medium_flex",
+      "vehicle_class": "mt",
+      "phase": "opening",
+      "square": "B6",
+      "pos": [0.15, 0.55]
+    }
+  ],
+  "expected": {
+    "forbid_square": "B6",
+    "forbid_subrole": "medium_flex",
+    "require_subrole": "heavy_anchor"
+  }
+}

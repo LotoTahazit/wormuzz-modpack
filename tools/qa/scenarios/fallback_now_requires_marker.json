@@ -1,0 +1,17 @@
+{
+  "name": "fallback_now_requires_marker",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 200,
+  "flank_status": "collapsing",
+  "support_available": false,
+  "enemies_near": 2,
+  "expected": {
+    "require_dynamic_intent": "fallback_now",
+    "require_target_square": true,
+    "require_target_pos": true,
+    "require_minimap_action": true
+  }
+}

@@ -71,14 +71,21 @@ def log_dynamic(intent, reason, snap, square=None, fallback=None, priority=None)
 
 
 def _norm_cls(snap):
-    cls = (snap.get('vehicle_class') or snap.get('class') or 'mt').lower()
+    try:
+        from gui.mods.smart_guide.tactical_map_planner import resolve_vehicle_class
+        return resolve_vehicle_class(snap)[0]
+    except Exception:
+        pass
+    cls = (snap.get('vehicle_class') or snap.get('class') or '').lower()
     if cls in ('at-spg', 'at_spg'):
         return 'td'
-    return cls
+    return cls or 'unknown'
 
 
 def intent_allowed(intent, snap):
     cls = _norm_cls(snap)
+    if cls == 'unknown':
+        return False, 'class_unknown'
     allowed = _CLASS_ALLOWED.get(cls, frozenset())
     if intent not in allowed:
         return False, 'class_%s' % cls
@@ -185,6 +192,15 @@ def select_dynamic_intent(snapshot, active_plan=None):
     if hp <= 25 or (hp <= 38 and ev_value(snap, 'lit') is True):
         return 'survival_low_hp', 'low_hp'
 
+    stale = int(ev_value(snap, 'stale_seconds') or snap.get('stale_seconds') or 0)
+    dmg = int(ev_value(snap, 'damage_done') or ev_value(snap, 'damage_dealt') or 0)
+    if cls == 'ht' and stale >= 18 and dmg < 80 and hp > 40:
+        if ev_value(snap, 'lit') is not True:
+            return 'hold_corner', 'stale_position'
+    if cls == 'mt' and stale >= 18 and dmg < 80 and hp > 35:
+        if ev_value(snap, 'lit') is not True:
+            return 'rotate_flank', 'stale_no_impact'
+
     if _base_threat(snap) or _cap_pressure(snap):
         if cls in ('ht', 'mt', 'lt', 'td'):
             if _base_threat(snap):
@@ -260,7 +276,7 @@ def build_dynamic_text(intent, snap, entry=None, generic=False):
         return [
             u'Фланг проседает.',
             u'Не принимай размен в одиночку.',
-            u'Откатись на безопасный сектор.',
+            u'Позиция стала опасной — держи укрытие.',
         ]
     if intent == 'no_shot_reposition':
         why = {
@@ -299,6 +315,12 @@ def build_dynamic_text(intent, snap, entry=None, generic=False):
             u'Не продавливай один.',
             u'Союзники не готовы к размену.',
             u'Держи угол и жди поддержки.',
+        ]
+    if intent == 'hold_corner':
+        return [
+            u'Стоишь без пользы для линии.',
+            u'Держи угол hull down с группой.',
+            u'Не открывай направление первым.',
         ]
     if intent == 'hold_fireline':
         if sq:

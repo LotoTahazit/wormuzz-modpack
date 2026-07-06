@@ -9,6 +9,9 @@
   "enemies_near": 2,
   "expected": {
     "require_dynamic_intent": "fallback_now",
-    "forbid_fake_square": true
+    "forbid_fake_square": true,
+    "forbidden_phrases": [
+      "откатись на безопасный сектор"
+    ]
   }
 }

@@ -240,7 +240,7 @@ def import_wotstat_quick(show_feedback=True, skip_if_exists=False, auto=False):
     if skip:
         _log('wotstat skipped reason=%s' % skip)
         return False
-    p, _ = _player_vehicle()
+    p, veh = _player_vehicle()
     if p is None:
         _log('wotstat skipped reason=no_player')
         return False
@@ -274,6 +274,10 @@ def import_wotstat_quick(show_feedback=True, skip_if_exists=False, auto=False):
     global _DRAFT
     ctx = _context_snapshot()
     _DRAFT = _fresh_draft(ctx)
+    from gui.mods.smart_guide import tactical_map_planner as tmp
+    cls, sub, _blocked = tmp.log_vehicle_class(ctx, veh)
+    _DRAFT['vehicle_class'] = cls
+    _DRAFT['subrole'] = tmp.resolve_tactical_subrole(ctx, veh)
     _DRAFT['square'] = square
     _DRAFT['pos'] = list(pos)
     _DRAFT['fireline_from'] = square
@@ -305,7 +309,8 @@ def import_wotstat_quick(show_feedback=True, skip_if_exists=False, auto=False):
     except Exception:
         pass
     if skip_if_exists and _entry_exists(
-            map_key, _DRAFT.get('spawn'), _DRAFT.get('subrole'), _DRAFT.get('phase', 'opening')):
+            map_key, _DRAFT.get('spawn'), _DRAFT.get('subrole'),
+            _DRAFT.get('phase', 'opening')):
         _log('wotstat skipped reason=already_saved map=%s spawn=%s cls=%s subrole=%s' % (
             map_key, _DRAFT.get('spawn', '?'), _DRAFT.get('vehicle_class', '?'),
             _DRAFT.get('subrole', '?')))
@@ -388,15 +393,29 @@ def get_current_spawn_side():
         return 'north'
 
 
+def _veh_cls_direct(veh):
+    try:
+        from gui.mods.smart_guide.smart_coach.live_features import _veh_class
+        return _veh_class(veh)
+    except Exception:
+        return 'mt'
+
+
 def _context_snapshot():
     p, veh = _player_vehicle()
     if p is None or veh is None:
         return {}
+    cls = _veh_cls_direct(veh)
+    snap = {'class': cls, 'vehicle_class': cls}
     try:
         from gui.mods.smart_guide.smart_coach import live_features
-        snap = live_features.build(p, veh, 0.0, 0.0)
+        built = live_features.build(p, veh, 0.0, 0.0)
+        if isinstance(built, dict):
+            snap.update(built)
     except Exception:
-        snap = {'class': 'mt'}
+        pass
+    snap['class'] = cls
+    snap['vehicle_class'] = cls
     from gui.mods.smart_guide import tactical_map_planner as tmp
     snap['spawn_side'] = get_current_spawn_side()
     try:
@@ -453,12 +472,11 @@ def _entry_exists(map_key, spawn, subrole, phase='opening'):
 
 
 def _fresh_draft(ctx):
+    from gui.mods.smart_guide import tactical_map_planner as tmp
     sub = _draft_subrole(ctx)
     if not sub:
         sub = 'generic'
-    cls = (ctx.get('class') or 'mt').lower()
-    if cls in ('at-spg', 'at_spg'):
-        cls = 'td'
+    cls, _src = tmp.resolve_vehicle_class(ctx)
     return {
         'map': get_current_map_key(),
         'spawn': get_current_spawn_side(),
@@ -819,4 +837,20 @@ def sanity_run_recorder_tests():
     tests.append((not entry.get('pos'), 'entry_missing_pos'))
     tests.append((uses_mouse(), 'no_mouse'))
     tests.append((import_wotstat_quick(), 'wotstat_no_response_blocked'))
+    try:
+        from gui.mods.smart_guide import tactical_map_planner as tmp
+
+        class _T(object):
+            pass
+
+        class _Veh(object):
+            type = _T()
+            type.tags = ('heavyTank',)
+
+        tests.append((_veh_cls_direct(_Veh()) != 'ht', 'veh_direct_ht'))
+        tests.append((tmp.resolve_vehicle_class({}, _Veh())[0] != 'ht', 'resolve_vehicle_ht'))
+        tests.append((tmp.resolve_vehicle_class({}, _Veh())[1] != 'vehicle_direct', 'resolve_source_vehicle'))
+        tests.append((tmp.resolve_vehicle_class({})[0] != 'unknown', 'unknown_without_vehicle'))
+    except Exception:
+        tests.append((True, 'veh_class_tests_exception'))
     return tests

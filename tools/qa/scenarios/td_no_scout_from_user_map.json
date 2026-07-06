@@ -1,0 +1,25 @@
+{
+  "name": "td_no_scout_from_user_map",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "malinovka",
+  "spawn": "north",
+  "battle_elapsed": 5,
+  "user_db": [
+    {
+      "map": "malinovka",
+      "spawn": "north",
+      "subrole": "light_scout",
+      "vehicle_class": "lt",
+      "phase": "opening",
+      "square": "A1",
+      "pos": [0.08, 0.88]
+    }
+  ],
+  "expected": {
+    "forbid_square": "A1",
+    "forbid_subrole": "light_scout",
+    "require_subrole": "td_sniper",
+    "forbidden_text": ["дай свет", "посвети", "разведай"]
+  }
+}

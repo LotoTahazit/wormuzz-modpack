@@ -44,11 +44,32 @@ def _plan_ready(plan):
     if not plan:
         return False
     pos = plan.get('target_pos') or []
+    if plan.get('waypoint_only') and len(pos) >= 2:
+        return True
     return bool(plan.get('target_square') and len(pos) >= 2)
 
 
 def validate_square_advice(msg, plan):
     """Pre-show gate: text square must match plan and pos must exist."""
+    if plan and plan.get('waypoint_only') and _plan_ready(plan):
+        if first_square(msg):
+            return {
+                'minimap_action_required': True,
+                'minimap_square': first_square(msg),
+                'minimap_action_result': 'unavailable',
+                'blocked': True,
+                'reason': 'waypoint_no_text_square',
+            }
+        p = dict(plan)
+        p['marker'] = True
+        return {
+            'minimap_action_required': True,
+            'minimap_square': None,
+            'minimap_action_result': None,
+            'blocked': False,
+            'reason': 'waypoint_ok',
+            'plan': p,
+        }
     sq_text = first_square(msg)
     if not sq_text:
         return {
@@ -153,4 +174,13 @@ def sanity_run_contract_tests():
 
     st4, out4 = apply_minimap_action(u'Держи угол.', plan_ok, dry_run=True, preview=False)
     tests.append((not (not st4.get('minimap_action_required') and out4), 'no_square_ok'))
+
+    plan_wp = {
+        'target_pos': [0.5, 0.3], 'waypoint_only': True, 'marker': True,
+    }
+    st5 = validate_square_advice(u'Сместись ближе к линии тяжёлых.', plan_wp)
+    tests.append((not (st5.get('minimap_action_required') and not st5.get('blocked')), 'waypoint_ok'))
+    st6 = validate_square_advice(u'Займи E5.', plan_wp)
+    tests.append((not (st6.get('blocked') and st6.get('reason') == 'waypoint_no_text_square'),
+                  'waypoint_blocks_text_square'))
     return tests

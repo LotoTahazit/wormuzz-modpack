@@ -1,0 +1,7 @@
+{
+  "name": "text_square_marker_match_dynamic",
+  "type": "minimap",
+  "expected": {
+    "block_mismatch": true
+  }
+}

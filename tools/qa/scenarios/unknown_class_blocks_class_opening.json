@@ -1,0 +1,10 @@
+{
+  "name": "unknown_class_blocks_class_opening",
+  "vehicle_class": "",
+  "map": "unknown_map_xyz",
+  "battle_elapsed": 5,
+  "expected": {
+    "require_no_plan": true,
+    "forbid_fake_square": true
+  }
+}

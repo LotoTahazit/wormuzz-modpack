@@ -29,8 +29,12 @@ def _build_live(sc):
         live['shots_from_same_position'] = sc['shots_same_pos']
     if 'hp_percent' in sc:
         live['hp'] = sc['hp_percent']
-    cls = sc.get('vehicle_class') or live.get('class') or 'mt'
+    if 'vehicle_class' in sc and not sc.get('vehicle_class'):
+        cls = 'unknown'
+    else:
+        cls = sc.get('vehicle_class') or live.get('class') or 'mt'
     live['class'] = cls
+    live['vehicle_class'] = cls
     sub = sc.get('subrole') or sc.get('role')
     if sub and cls in ('td', 'ht', 'mt', 'spg', 'lt'):
         live['role_profile'] = {'role': sub}
@@ -102,7 +106,17 @@ def _text_blob(cands, filtered):
     return u' '.join(parts).lower()
 
 
+def _seed_user_db(mods, entries):
+    mods['tmp'].qa_seed_user_entries(entries or [])
+
+
+def _plan_text_blob(plan):
+    return u' '.join(plan.get('text') or [])
+
+
 def _run_tactical(mods, sc, exp, res):
+    if sc.get('user_db'):
+        _seed_user_db(mods, sc.get('user_db'))
     live = _build_live(sc)
     mods['tmp'].reset_battle()
     ss = mods.get('ss')
@@ -140,8 +154,38 @@ def _run_tactical(mods, sc, exp, res):
         pf = mods['tmp'].plan_for_advice('tactical_opening', live)
         if not pf or not pf.get('marker'):
             res.note('%s: marker optional (at-square skip)' % sc['name'])
-    if exp.get('forbid_fake_square') and plan.get('target_square'):
+    if exp.get('forbid_fake_square') and plan and plan.get('target_square'):
         res.fail('%s: fake square on unknown map' % sc['name'])
+    if exp.get('require_no_plan') and plan:
+        res.fail('%s: plan should be blocked' % sc['name'])
+    if exp.get('require_waypoint_only') and not plan.get('waypoint_only'):
+        res.fail('%s: expected waypoint_only plan' % sc['name'])
+    if exp.get('require_confidence_lte') is not None:
+        if int((plan or {}).get('confidence', 99)) > int(exp['require_confidence_lte']):
+            res.fail('%s: confidence too high' % sc['name'])
+    if exp.get('forbid_square') and plan:
+        sq = exp['forbid_square'].upper()
+        if (plan.get('target_square') or '').upper() == sq:
+            res.fail('%s: forbidden square %s' % (sc['name'], sq))
+        if sq in _plan_text_blob(plan).upper():
+            res.fail('%s: forbidden square %s in text' % (sc['name'], sq))
+    if exp.get('forbid_subrole') and plan:
+        if (plan.get('subrole') or '') == exp['forbid_subrole']:
+            res.fail('%s: forbidden subrole %s' % (sc['name'], exp['forbid_subrole']))
+    if exp.get('require_subrole') and plan:
+        if (plan.get('subrole') or '') != exp['require_subrole']:
+            res.fail('%s: expected subrole %s got %s' % (
+                sc['name'], exp['require_subrole'], plan.get('subrole')))
+    if exp.get('forbidden_phrases'):
+        blob = _plan_text_blob(plan).lower()
+        for phrase in exp['forbidden_phrases']:
+            if phrase.lower() in blob:
+                res.fail('%s: forbidden phrase "%s"' % (sc['name'], phrase))
+    if exp.get('forbidden_text'):
+        blob = _plan_text_blob(plan).lower()
+        for phrase in exp['forbidden_text']:
+            if phrase.lower() in blob:
+                res.fail('%s: forbidden text "%s"' % (sc['name'], phrase))
     if exp.get('forbid_marker'):
         pf = mods['tmp'].plan_for_advice('tactical_opening', live)
         if pf and pf.get('marker'):
@@ -154,15 +198,16 @@ def _run_tactical(mods, sc, exp, res):
                 if w in txt and len(txt.split()) < 8:
                     res.fail('%s: vague tactical without square' % sc['name'])
     if exp.get('require_minimap_action'):
-        src = plan if plan.get('target_square') else None
+        src = plan if (plan and (plan.get('target_square') or plan.get('waypoint_only'))) else None
         if not src:
             pf = mods['tmp'].plan_for_advice('tactical_opening', live)
-            src = pf if pf and pf.get('target_square') else plan
-        if not src or not src.get('target_square'):
-            res.fail('%s: missing target_square for minimap' % sc['name'])
+            src = pf if pf and (pf.get('target_square') or pf.get('waypoint_only')) else plan
+        if not src or not (src.get('target_square') or src.get('waypoint_only')):
+            res.fail('%s: missing target for minimap' % sc['name'])
         else:
-            msg = mods['tmp'].inject_square_into_advice(
-                u'\n'.join(src.get('text') or []), src)
+            msg = u'\n'.join(src.get('text') or [])
+            if src.get('target_square'):
+                msg = mods['tmp'].inject_square_into_advice(msg, src)
             pre = mods['mmc'].validate_square_advice(msg, src)
             if not pre.get('minimap_action_required'):
                 res.fail('%s: minimap_action_required expected' % sc['name'])
@@ -174,6 +219,8 @@ def _run_tactical(mods, sc, exp, res):
             ts = (src.get('target_square') or '').upper()
             if sq and ts and sq != ts:
                 res.fail('%s: coach square %s != plan %s' % (sc['name'], sq, ts))
+    if sc.get('user_db'):
+        _seed_user_db(mods, [])
 
 
 def _run_minimap(mods, sc, exp, res):
@@ -368,6 +415,33 @@ def _run_pipeline(mods, sc, exp, res):
                 sc['name'], ','.join(allowed_pipe)))
 
 
+def _run_recorder(mods, sc, exp, res):
+    tr_path = os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide', 'tactical_recorder.py')
+    tr = imp.load_source('gui.mods.smart_guide.tactical_recorder_qa', tr_path)
+    tags = tuple(sc.get('vehicle_tags') or ())
+
+    class _T(object):
+        pass
+
+    class _Veh(object):
+        type = _T()
+        type.tags = tags
+
+    cls = tr._veh_cls_direct(_Veh())
+    if exp.get('resolved_class') and cls != exp['resolved_class']:
+        res.fail('%s: expected cls=%s got %s' % (
+            sc['name'], exp['resolved_class'], cls))
+    if exp.get('forbid_fallback_mt') and cls == 'mt':
+        res.fail('%s: fallback cls=mt' % sc['name'])
+    tmp = mods['tmp']
+    rcls, rsrc = tmp.resolve_vehicle_class({}, _Veh())
+    if exp.get('resolved_class') and rcls != exp['resolved_class']:
+        res.fail('%s: resolve_vehicle_class got %s' % (sc['name'], rcls))
+    if exp.get('require_source') and rsrc != exp['require_source']:
+        res.fail('%s: expected source=%s got %s' % (
+            sc['name'], exp['require_source'], rsrc))
+
+
 def run_scenarios_qa():
     res = QAResult('scenarios')
     paths = sorted(glob.glob(os.path.join(SCENARIOS_DIR, '*.json')))
@@ -391,6 +465,8 @@ def run_scenarios_qa():
                 _run_minimap(mods, sc, exp, res)
             elif stype == 'diagnostics':
                 _run_diagnostics(mods, sc, exp, res)
+            elif stype == 'recorder':
+                _run_recorder(mods, sc, exp, res)
             elif sc.get('map') or exp.get('require_target_square') or exp.get('forbid_fake_square'):
                 _run_tactical(mods, sc, exp, res)
                 if not stype:

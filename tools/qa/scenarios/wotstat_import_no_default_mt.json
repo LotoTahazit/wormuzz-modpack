@@ -1,0 +1,10 @@
+{
+  "name": "wotstat_import_no_default_mt",
+  "type": "recorder",
+  "vehicle_tags": ["heavyTank"],
+  "expected": {
+    "resolved_class": "ht",
+    "forbid_fallback_mt": true,
+    "require_source": "vehicle_direct"
+  }
+}

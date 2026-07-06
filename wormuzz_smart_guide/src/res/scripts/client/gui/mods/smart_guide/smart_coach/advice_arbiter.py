@@ -27,6 +27,7 @@ _INTENT_TIER = {
     'no_shot_reposition': _TIER_POSITIONAL,
     'endgame_survive': _TIER_SURVIVAL,
     'stop_push': _TIER_TACTICAL,
+    'hold_corner': _TIER_TACTICAL,
     'hold_fireline': _TIER_ROLE,
     'opportunity': _TIER_OPPORTUNITY,
     'support_fire': _TIER_OPPORTUNITY,

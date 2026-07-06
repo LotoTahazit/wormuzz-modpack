@@ -1,0 +1,13 @@
+{
+  "name": "unknown_map_no_fake_square",
+  "vehicle_class": "ht",
+  "subrole": "heavy_anchor",
+  "map": "unknown_map_xyz",
+  "battle_elapsed": 5,
+  "expected": {
+    "forbid_fake_square": true,
+    "require_waypoint_only": true,
+    "require_confidence_lte": 55,
+    "forbidden_phrases": ["езжай", "займи e", "займи d", "займи f"]
+  }
+}

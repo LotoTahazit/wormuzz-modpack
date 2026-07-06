@@ -41,6 +41,7 @@ _PID_INTENT = {
     'battle_blind_dmg': INTENT_CONFIRMED_DANGER,
     'stale_position': INTENT_POSITIONAL_RISK,
     'battle_stale': INTENT_POSITIONAL_RISK,
+    'no_fireline': INTENT_POSITIONAL_RISK,
     'idle_too_long': INTENT_DAMAGE_GOAL,
     'battle_no_dmg': INTENT_DAMAGE_GOAL,
     'early_aggression': INTENT_OPPORTUNITY,
@@ -301,7 +302,8 @@ def resolve_intent(problem_id, rule_id, snap):
             return _PID_INTENT[intent]
         if intent in ('survival_low_hp', 'endgame_survive'):
             return INTENT_SURVIVAL
-        if intent in ('fallback_now', 'rotate_flank', 'reset_cap', 'defend_base', 'stop_push'):
+        if intent in ('fallback_now', 'rotate_flank', 'reset_cap', 'defend_base', 'stop_push',
+                      'hold_corner'):
             return INTENT_TACTICAL_PLAN
         if intent == 'no_shot_reposition':
             return INTENT_DAMAGE_GOAL
@@ -363,7 +365,8 @@ def intent_allowed(intent, snap):
     if intent == INTENT_DAMAGE_GOAL:
         if snap['dmg_done'] >= 150:
             return False, 'already_dealing_damage', INTENT_ROLE_HINT
-        if snap['elapsed'] < 45:
+        stale = int(snap.get('stale_sec', 0) or 0)
+        if snap['elapsed'] < 45 and stale < 18:
             return False, 'too_early', None
         return True, 'ok', None
 
@@ -721,6 +724,14 @@ def role_battle_text(card_key, snap, action=None):
         lt_txt = _lt_battle_text(card_key, snap, team)
         if lt_txt:
             return lt_txt
+
+    if card_key in ('tactical_opening', 'tactical_update', 'tactical_plan'):
+        if cls == 'ht':
+            return u'ТТ: держи угол с группой — не открывай линию первым.'
+        if cls == 'mt':
+            return u'СТ: поддержи активное направление — флекс без прострела не работает.'
+        if cls == 'spg':
+            return u'САУ: встань за укрытие, работай по свету команды.'
 
     if cls == 'ht' or role in ('heavy_push', 'heavy_anchor'):
         if card_key in stale_keys:

@@ -385,8 +385,12 @@ def trigger_role_hint(snap):
         if subrole and subrole != 'td_scout_like':
             _trace(tid, snap, 'skip', 'td_no_scout_role_hint')
             return None
-    bt = snap.get('battle_time')
-    if bt is None or bt < 45:
+    bt = int(snap.get('battle_time') or snap.get('battle_elapsed') or 0)
+    stale = int(ev_value(snap, 'stale_seconds') or 0)
+    if bt < 15:
+        _trace(tid, snap, 'skip', 'early_battle')
+        return None
+    if bt < 45 and stale < 18:
         _trace(tid, snap, 'skip', 'early_battle')
         return None
     hp = ev_value(snap, 'hp_percent')
@@ -410,11 +414,14 @@ def trigger_tactical_plan(snap):
             _trace(tid, snap, 'skip', 'no_plan')
             return None
         plan = cand.get('tactical_plan') or {}
-        if plan.get('generic') and not plan.get('target_square'):
+        if plan.get('movement_blocked'):
+            _trace(tid, snap, 'skip', 'movement_blocked')
+            return None
+        if plan.get('generic') and not plan.get('target_square') and not plan.get('waypoint_only'):
             if int(cand.get('confidence', 0) or 0) < 60:
                 _trace(tid, snap, 'skip', 'generic_low_conf')
                 return None
-        if plan.get('target_square') or plan.get('generic'):
+        if plan.get('target_square') or plan.get('generic') or plan.get('waypoint_only'):
             _trace(tid, snap, 'created', extra=[
                 'square=%s' % (plan.get('target_square') or '-'),
                 'conf=%d' % int(cand.get('confidence', 0))])
@@ -504,7 +511,7 @@ def consistency_filter(candidates, ctx):
                 or cand.get('intent') in (
                     'fallback_now', 'rotate_flank', 'reset_cap', 'defend_base',
                     'no_shot_reposition', 'endgame_survive', 'survival_low_hp',
-                    'stop_push', 'hold_fireline')):
+                    'stop_push', 'hold_corner', 'hold_fireline')):
             msg = u'\n'.join([ln for ln in cand['tactical_text'] if ln])
         else:
             try:
@@ -522,6 +529,11 @@ def consistency_filter(candidates, ctx):
         plan = cand.get('tactical_plan')
         try:
             from gui.mods.smart_guide import tactical_map_planner as tmp
+            if plan and plan.get('dynamic_intent'):
+                plan = tmp.ensure_dynamic_marker(plan, live)
+                cand['tactical_plan'] = plan
+                if plan.get('text'):
+                    cand['tactical_text'] = plan.get('text')
             if not plan:
                 plan = tmp.plan_for_advice(rid, live)
             if plan and plan.get('marker') and plan.get('target_square'):

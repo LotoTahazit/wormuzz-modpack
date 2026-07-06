@@ -1,0 +1,18 @@
+Smart Coach — field test checklist (manual)
+
+Class/subrole marker regression:
+* HT Ruinberg opening:
+  - python.log: [SmartCoach][vehicle_class] cls=ht subrole=heavy_anchor
+  - no medium_flex / no LT bush (B6-style)
+  - minimap marker on HT line (waypoint or known-map square)
+* LT opening:
+  - LT spot/vision route, not HT heavy line
+* TD opening:
+  - fireline/TD position, not scout route / no «дай свет»
+* fallback_now:
+  - log: [SmartCoach][dynamic] intent=fallback_now square=… target_pos=…
+  - [SmartCoach][minimap_action] required=true result=marker|clicked
+  - no «откатись на безопасный сектор» without square+marker
+* unknown map:
+  - no fake named square in text (E5/D6 style)
+  - waypoint-only marker allowed; confidence lower than known-map plan
