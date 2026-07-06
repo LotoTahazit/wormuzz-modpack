@@ -1,0 +1,8 @@
+{
+  "name": "private_marker_is_not_team_ping",
+  "type": "minimap",
+  "expected": {
+    "forbid_team_ping": true,
+    "dry_run_marker_ok": true
+  }
+}

@@ -237,8 +237,10 @@ def _run_tactical(mods, sc, exp, res):
                 res.fail('%s: minimap_action_required expected' % sc['name'])
             act = mods['mmt'].execute_minimap_action(
                 pre.get('plan') or src, dry_run=True, preview=False)
-            if act.get('minimap_action_result') not in ('marker', 'clicked'):
+            if act.get('minimap_action_result') != 'private_marker':
                 res.fail('%s: minimap action unavailable' % sc['name'])
+            if act.get('team_ping'):
+                res.fail('%s: team_ping must be false' % sc['name'])
             sq = (pre.get('minimap_square') or '').upper()
             ts = (src.get('target_square') or '').upper()
             if sq and ts and sq != ts:
@@ -276,8 +278,52 @@ def _run_minimap(mods, sc, exp, res):
             st, out = mmc.apply_minimap_action(
                 u'займи %s' % plan['target_square'], plan,
                 dry_run=True, preview=False)
-            if st.get('blocked') or st.get('minimap_action_result') != 'marker':
-                res.fail('%s: dry_run marker expected' % sc['name'])
+            if st.get('blocked') or st.get('minimap_action_result') != 'private_marker':
+                res.fail('%s: dry_run private_marker expected' % sc['name'])
+            if st.get('team_ping'):
+                res.fail('%s: team_ping forbidden' % sc['name'])
+        if exp.get('require_private_marker'):
+            plan = {
+                'target_square': sc.get('square') or 'H8',
+                'target_pos': [0.72, 0.22], 'marker': True,
+            }
+            msg = u'Сместись на %s.' % plan['target_square']
+            st, out = mmc.apply_minimap_action(msg, plan, dry_run=True, preview=False)
+            if not st.get('minimap_action_required'):
+                res.fail('%s: minimap_action_required' % sc['name'])
+            if st.get('minimap_action_result') != 'private_marker':
+                res.fail('%s: expected private_marker got %s' % (
+                    sc['name'], st.get('minimap_action_result')))
+            if not st.get('local_only'):
+                res.fail('%s: local_only expected' % sc['name'])
+            if st.get('team_ping'):
+                res.fail('%s: team_ping must be false' % sc['name'])
+        if exp.get('forbid_team_ping'):
+            if getattr(mmt, '_TEAM_PING_ENABLED', False):
+                res.fail('%s: _TEAM_PING_ENABLED must be false' % sc['name'])
+            act = mmt.execute_minimap_action({
+                'target_square': 'E5', 'target_pos': [0.5, 0.5], 'marker': True},
+                dry_run=True, preview=False)
+            if act.get('minimap_action_result') == 'clicked':
+                res.fail('%s: clicked forbidden' % sc['name'])
+        if exp.get('require_cooldown_suppress'):
+            mmt._LAST_SQ_AT = {'E5': 0.0}
+            act2 = mmt.execute_minimap_action({
+                'target_square': 'E5', 'target_pos': [0.5, 0.5], 'marker': True},
+                dry_run=False, preview=False)
+            mmt._LAST_SQ_AT = {}
+            if act2.get('minimap_action_result') != 'private_marker':
+                res.fail('%s: cooldown should still return private_marker' % sc['name'])
+            if not act2.get('cooldown_suppressed'):
+                res.fail('%s: cooldown_suppressed expected' % sc['name'])
+        if exp.get('text_square_match'):
+            sq = sc.get('square') or 'H8'
+            plan = {'target_square': sq, 'target_pos': [0.5, 0.5], 'marker': True}
+            st = mmc.validate_square_advice(u'займи %s' % sq, plan)
+            if st.get('blocked'):
+                res.fail('%s: square match blocked' % sc['name'])
+            if (st.get('minimap_square') or '').upper() != sq.upper():
+                res.fail('%s: text/plan square mismatch' % sc['name'])
     finally:
         mmt._QA_FORCE_UNAVAILABLE = prev_un
         mmt._QA_FORCE_OVERLAY_ONLY = prev_ov

@@ -1,0 +1,8 @@
+{
+  "name": "square_advice_requires_private_marker",
+  "type": "minimap",
+  "square": "H8",
+  "expected": {
+    "require_private_marker": true
+  }
+}

@@ -15,11 +15,15 @@ _PULSE_TOKEN = 0
 _LAST_WORLD = None
 
 _PULSE_CLICKS = 7
-_PULSE_ON = 0.22
-_PULSE_OFF = 0.14
+_PULSE_ON = 0.24
+_PULSE_OFF = 0.16
 _HOLD_AFTER = 45.0
+_MIN_VISIBLE_SEC = 3.0
+_MARKER_COOLDOWN_SEC = 60.0
 _KEEPALIVE_SEC = 14.0
 _KEEPALIVE_MAX = 120.0
+_LAST_SQ_AT = {}
+_RESULT_PRIVATE = 'private_marker'
 _Z_MAIN = 4.65
 _Z_RING = 4.75
 _Z_LABEL = 4.80
@@ -49,6 +53,32 @@ def _minimap_rect():
 
 def _log(msg):
     common.log_info('[SmartCoach][tactical_marker] ' + msg)
+
+
+def _log_private(msg):
+    common.log_info('[SmartCoach][minimap_private] ' + msg)
+
+
+def _cooldown_active(square):
+    if not square:
+        return False
+    try:
+        import BigWorld
+        now = BigWorld.time()
+    except Exception:
+        return False
+    last = _LAST_SQ_AT.get(square.upper())
+    return last is not None and (now - last) < _MARKER_COOLDOWN_SEC
+
+
+def _mark_shown(square):
+    if not square:
+        return
+    try:
+        import BigWorld
+        _LAST_SQ_AT[square.upper()] = BigWorld.time()
+    except Exception:
+        pass
 
 
 def _norm_to_clip(nx, ny):
@@ -271,13 +301,11 @@ def _pulse_finish(token, widgets, pos):
                 w.visible = True
             except Exception:
                 pass
-    if _RING is not None:
+    if _RING is not None and pos:
         try:
-            _RING.visible = False
+            _RING.visible = True
         except Exception:
             pass
-    if pos:
-        _team_ping(pos)
     _VISIBLE = True
 
 
@@ -295,8 +323,6 @@ def _pulse_step(token, widgets, pos, clicks_left, lit):
             _RING.visible = lit
         except Exception:
             pass
-    if lit and pos:
-        _team_ping(pos)
     try:
         import BigWorld
     except Exception:
@@ -327,9 +353,11 @@ def _start_pulse(widgets, pos, square):
         _RING.visible = False
     _place_label(square, pos)
     _pulse_step(tok, widgets, pos, _PULSE_CLICKS, True)
-    ping_ok = _team_ping(pos) if pos else False
-    _log('pulse clicks=%d team_ping=%s' % (
-        _PULSE_CLICKS, 'attention' if ping_ok else 'off'))
+    dur = _PULSE_CLICKS * (_PULSE_ON + _PULSE_OFF)
+    _log_private(
+        'show square=%s pos=%.2f,%.2f pulse_count=%d duration=%.1f local_only=true team_ping=false' % (
+            square or '?', pos[0] if pos else 0, pos[1] if pos else 0,
+            _PULSE_CLICKS, max(dur, _MIN_VISIBLE_SEC)))
 
 
 def show_tactical_marker(plan):
@@ -337,10 +365,15 @@ def show_tactical_marker(plan):
     if not plan or not plan.get('marker'):
         _log('show skipped reason=no_marker_data')
         return False
+    sq = (plan.get('target_square') or '').upper()
+    if _cooldown_active(sq):
+        _log_private('square=%s result=private_marker team_ping=false reason=cooldown local_only=true' % (
+            sq or '?'))
+        if _VISIBLE and _ACTIVE_PLAN:
+            return True
     if not _ensure_widgets():
         return False
     _ACTIVE_PLAN = plan
-    sq = plan.get('target_square', '')
     pos = plan.get('target_pos') or []
     kind = plan.get('advice_kind') or plan.get('phase') or 'target'
     _hide_all()
@@ -359,6 +392,7 @@ def show_tactical_marker(plan):
             _place(_FALLBACK, fb_pos)
             widgets.append(_FALLBACK)
     _VISIBLE = True
+    _mark_shown(sq)
     _start_pulse(widgets, pos, sq)
     _, _, _, _, ms = _minimap_rect()
     if clip:
@@ -385,22 +419,29 @@ def hide_tactical_marker(reason='manual'):
 
 
 def reping_plan(plan):
-    """Повторный ping без полного цикла совета (пока ситуация активна)."""
+    """Повторный локальный маркер без полного цикла совета."""
     global _ACTIVE_PLAN, _VISIBLE
     if not plan or not plan.get('marker'):
         return False
     pos = plan.get('target_pos') or []
     if not pos or not _ensure_widgets():
         return False
+    sq = (plan.get('target_square') or '').upper()
+    if _cooldown_active(sq):
+        _log_private('square=%s result=private_marker team_ping=false reason=cooldown local_only=true' % (
+            sq or '?'))
+        return True
     _ACTIVE_PLAN = plan
-    sq = plan.get('target_square', '')
     _place(_TARGET, pos)
     if _TARGET is not None:
         _TARGET.visible = True
+    if _RING is not None:
+        _place(_RING, pos)
+        _RING.visible = True
     _place_label(sq, pos)
-    ping_ok = _team_ping(pos)
     _VISIBLE = True
-    _log('reping square=%s team_ping=%s' % (sq or '?', 'attention' if ping_ok else 'off'))
+    _mark_shown(sq)
+    _log_private('reping square=%s team_ping=false local_only=true' % (sq or '?'))
     return True
 
 
@@ -420,7 +461,6 @@ def _keepalive_step(token, pos, square, started):
     if now - started > _KEEPALIVE_MAX:
         hide_tactical_marker('keepalive_end')
         return
-    ping_ok = _team_ping(pos)
     if _TARGET is not None:
         _place(_TARGET, pos)
         _TARGET.visible = True
@@ -431,8 +471,7 @@ def _keepalive_step(token, pos, square, started):
     if square:
         _place_label(square, pos)
     _VISIBLE = True
-    _log('keepalive team_ping=%s square=%s' % (
-        'attention' if ping_ok else 'off', square or '?'))
+    _log_private('keepalive square=%s team_ping=false local_only=true' % (square or '?'))
     BigWorld.callback(
         _KEEPALIVE_SEC,
         lambda: _keepalive_step(token, pos, square, started))
@@ -477,6 +516,9 @@ def execute_minimap_action(plan, dry_run=False, preview=True):
         'minimap_action_required': bool(sq or waypoint),
         'minimap_square': sq.upper() if sq else None,
         'minimap_action_result': 'unavailable',
+        'minimap_mode': 'private',
+        'local_only': True,
+        'team_ping': False,
     }
     if (not sq and not waypoint) or len(pos) < 2:
         out['minimap_action_required'] = bool(sq or waypoint)
@@ -485,14 +527,20 @@ def execute_minimap_action(plan, dry_run=False, preview=True):
         if _QA_FORCE_UNAVAILABLE:
             return out
         if len(pos) >= 2:
-            out['minimap_action_result'] = 'marker'
+            out['minimap_action_result'] = _RESULT_PRIVATE
+        return out
+    if _cooldown_active(sq.upper() if sq else ''):
+        out['minimap_action_result'] = _RESULT_PRIVATE
+        out['cooldown_suppressed'] = True
+        _log_private('square=%s result=private_marker team_ping=false reason=cooldown local_only=true' % (
+            sq.upper() if sq else '?'))
         return out
     if _overlay_available(plan):
         if preview:
             show_preview_marker(plan)
         else:
             show_tactical_marker(plan)
-        out['minimap_action_result'] = 'marker'
+        out['minimap_action_result'] = _RESULT_PRIVATE
         return out
     return out
 
@@ -552,4 +600,6 @@ def sanity_run_minimap_tests():
     tests.append((gy > -0.3, 'clip_y_not_bottom'))
     # J1 (юго-восток) ниже центра миникарты, B9 (северо-запад) выше
     tests.append((_PULSE_CLICKS < 5, 'pulse_clicks'))
+    tests.append((_TEAM_PING_ENABLED, 'team_ping_disabled'))
+    tests.append((_RESULT_PRIVATE != 'private_marker', 'result_private_name'))
     return tests

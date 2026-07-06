@@ -111,11 +111,15 @@ def validate_square_advice(msg, plan):
 
 
 def log_minimap_action(state, blocked=False):
+    mode = state.get('minimap_mode') or 'private'
+    visible = 'local_only' if state.get('local_only', True) else '-'
     common.log_info(
-        '[SmartCoach][minimap_action] required=%s square=%s result=%s%s' % (
+        '[SmartCoach][minimap_action] required=%s square=%s mode=%s result=%s visible=%s%s' % (
             'true' if state.get('minimap_action_required') else 'false',
             state.get('minimap_square') or '-',
+            mode,
             state.get('minimap_action_result') or '-',
+            visible,
             ' blocked=true' if blocked else ''))
 
 
@@ -134,6 +138,9 @@ def apply_minimap_action(msg, plan, dry_run=False, preview=True):
     except Exception:
         act = {'minimap_action_result': 'unavailable'}
     state['minimap_action_result'] = act.get('minimap_action_result', 'unavailable')
+    state['minimap_mode'] = act.get('minimap_mode', 'private')
+    state['local_only'] = act.get('local_only', True)
+    state['team_ping'] = act.get('team_ping', False)
     if state['minimap_action_result'] == 'unavailable':
         state['blocked'] = True
         log_minimap_action(state, blocked=True)
@@ -161,7 +168,8 @@ def sanity_run_contract_tests():
     tests.append((not (not st.get('blocked') and out), 'square_ok_dry'))
     tests.append((not st.get('minimap_action_required'), 'required_true'))
     tests.append((
-        st.get('minimap_action_result') not in ('marker', 'clicked'), 'dry_result'))
+        st.get('minimap_action_result') != 'private_marker', 'dry_result'))
+    tests.append((st.get('team_ping') is True, 'team_ping_off'))
 
     plan_bad = {'target_square': 'D6', 'target_pos': [0.5, 0.5], 'marker': True}
     st2 = validate_square_advice(msg_ok, plan_bad)

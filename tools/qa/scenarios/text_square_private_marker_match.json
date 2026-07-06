@@ -1,0 +1,8 @@
+{
+  "name": "text_square_private_marker_match",
+  "type": "minimap",
+  "square": "H8",
+  "expected": {
+    "text_square_match": true
+  }
+}

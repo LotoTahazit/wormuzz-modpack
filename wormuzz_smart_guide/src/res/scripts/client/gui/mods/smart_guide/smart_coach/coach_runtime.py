@@ -182,7 +182,7 @@ def _show(result):
                 '[SmartCoach][blocked] id=%s intent=%s reason=%s' % (
                     rid, intent or '-', state.get('reason') or 'minimap_unavailable'))
             return
-        if state.get('minimap_action_result') in ('clicked', 'marker'):
+        if state.get('minimap_action_result') == 'private_marker':
             global _last_marker_t, _last_marker_rid
             _last_marker_t = _now()
             _last_marker_rid = rid

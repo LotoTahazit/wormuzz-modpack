@@ -1,0 +1,8 @@
+{
+  "name": "marker_cooldown_no_spam",
+  "type": "minimap",
+  "expected": {
+    "require_cooldown_suppress": true,
+    "force_overlay_only": true
+  }
+}
