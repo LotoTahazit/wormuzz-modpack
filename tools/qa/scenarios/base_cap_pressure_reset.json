@@ -8,6 +8,8 @@
   "enemy_base_capturing": true,
   "base_capture_active": true,
   "expected": {
-    "require_dynamic_intent": "defend_base"
+    "require_dynamic_intent": "defend_base",
+    "require_minimap_action": true,
+    "forbidden_text": ["дай свет", "пт-снайпер"]
   }
 }

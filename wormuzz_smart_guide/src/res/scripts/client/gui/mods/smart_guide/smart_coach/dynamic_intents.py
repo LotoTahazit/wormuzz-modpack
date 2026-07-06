@@ -147,7 +147,12 @@ def _flank_collapsing(snap):
     if sa is None:
         sa = support_available(snap)
     fs = snap.get('flank_status')
-    if sa is False or fs == 'collapsing':
+    cls = _norm_cls(snap)
+    if fs == 'collapsing':
+        return True
+    if cls == 'ht' and sa is False:
+        return False
+    if sa is False:
         return True
     if snap.get('is_alone_flank') and sa is not False:
         if is_usable(snap, 'enemies_near') and ev_value(snap, 'enemies_near'):
@@ -186,6 +191,18 @@ def select_dynamic_intent(snapshot, active_plan=None):
                 return 'defend_base', 'base_threat'
             return 'reset_cap', 'cap_pressure'
 
+    if cls == 'ht' and support_available(snap) is False:
+        if is_usable(snap, 'enemies_near') and ev_value(snap, 'enemies_near'):
+            if hp < 55:
+                return 'stop_push', 'no_support'
+
+    if cls == 'spg':
+        fired = ev_value(snap, 'fired_recently')
+        shots = int(ev_value(snap, 'shots_from_same_position') or 0)
+        if is_usable(snap, 'fired_recently') and fired is True and shots >= 2:
+            snap['no_shot_reason'] = 'static_after_shot'
+            return 'no_shot_reposition', 'static_after_shot'
+
     if _flank_collapsing(snap):
         return 'fallback_now', 'flank_collapsing'
 
@@ -206,11 +223,6 @@ def select_dynamic_intent(snapshot, active_plan=None):
         enemies = ev_value(snap, 'enemy_alive_total')
         if (allies is not None and int(allies or 0) <= 3) or phase == 'endgame':
             return 'endgame_survive', 'endgame'
-
-    if cls == 'ht' and support_available(snap) is False:
-        if is_usable(snap, 'enemies_near') and ev_value(snap, 'enemies_near'):
-            if hp < 55:
-                return 'stop_push', 'no_support'
 
     if cls == 'mt' and phase in ('mid', 'late'):
         ts = int(ev_value(snap, 'team_spot') or 0)

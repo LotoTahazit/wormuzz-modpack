@@ -1,0 +1,17 @@
+{
+  "name": "enemy_alive_total_not_near_dynamic",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "battle_elapsed": 200,
+  "enemy_alive_total": 12,
+  "enemies_near": null,
+  "support_available": true,
+  "lit": false,
+  "expected": {
+    "forbidden_text": ["против тебя 12", "ты один", "без поддержки"],
+    "forbidden_problem_ids": ["alone_flank"],
+    "forbid_isolation_advice": true,
+    "forbid_enemy_total_as_near": true,
+    "forbid_dynamic_intent": "fallback_now"
+  }
+}

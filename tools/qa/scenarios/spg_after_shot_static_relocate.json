@@ -1,0 +1,17 @@
+{
+  "name": "spg_after_shot_static_relocate",
+  "vehicle_class": "spg",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 220,
+  "fired_recently": true,
+  "shots_same_pos": 3,
+  "enemy_spg_alive": true,
+  "stale_seconds": 35,
+  "has_fireline": true,
+  "expected": {
+    "require_dynamic_intent": "no_shot_reposition",
+    "forbidden_text": ["танкуй", "дай свет", "разведай", "контрбатар"],
+    "require_dynamic_intent_pipeline": "no_shot_reposition"
+  }
+}

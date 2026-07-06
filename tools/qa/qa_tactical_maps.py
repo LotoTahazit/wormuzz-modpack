@@ -15,6 +15,11 @@ _SUBROLES = (
     'td_sniper', 'td_assault', 'td_support', 'td_ambush', 'td_brawler',
     'spg', 'lt', 'mt', 'ht', 'generic',
 )
+_DYNAMIC_SECTIONS = frozenset((
+    'fallback_by_subrole', 'reset_positions', 'rotate_targets',
+    'defend_positions', 'no_shot_reposition', 'endgame_safe_positions',
+    'opening_by_subrole',
+))
 _SQUARE_RE = re.compile(r'^[A-K](?:[1-9]|10)$')
 
 
@@ -44,6 +49,9 @@ def run_tactical_qa():
             if not isinstance(roles, dict):
                 continue
             for subrole, phases in roles.items():
+                if subrole in _DYNAMIC_SECTIONS:
+                    _check_dynamic_section(res, map_key, spawn, subrole, phases)
+                    continue
                 if subrole not in _SUBROLES and subrole not in ('medium_support', 'medium_flex'):
                     res.warn('unknown subrole %s on %s/%s' % (subrole, map_key, spawn))
                 opening = (phases or {}).get('opening') or []
@@ -74,6 +82,22 @@ def _check_entry(res, map_key, spawn, subrole, entry):
         for v in fbp:
             if v < 0 or v > 1:
                 res.fail('%s/%s/%s fallback_pos out of range' % (map_key, spawn, subrole))
+
+
+def _check_dynamic_section(res, map_key, spawn, section, data):
+    if not isinstance(data, dict):
+        res.fail('%s/%s dynamic section %s not object' % (map_key, spawn, section))
+        return
+    for key, entries in data.items():
+        if key in ('shared', 'any'):
+            elist = entries if isinstance(entries, list) else []
+        else:
+            if key not in _SUBROLES and key not in ('medium_support', 'medium_flex'):
+                res.warn('unknown dynamic key %s in %s/%s/%s' % (
+                    key, map_key, spawn, section))
+            elist = entries if isinstance(entries, list) else []
+        for entry in elist:
+            _check_entry(res, map_key, spawn, '%s:%s' % (section, key), entry)
 
 
 def _run_runtime_tests(res):

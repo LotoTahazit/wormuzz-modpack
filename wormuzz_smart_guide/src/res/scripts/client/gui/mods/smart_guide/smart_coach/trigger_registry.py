@@ -296,6 +296,11 @@ def trigger_alone_flank(snap):
             'allies_sector=%s' % ev_value(snap, 'allies_same_sector')])
         return None
 
+    if _cls(snap) == 'ht' and is_usable(snap, 'enemies_near') and (
+            ev_value(snap, 'enemies_near') or 0) > 0:
+        _trace(tid, snap, 'skip', 'heavy_stop_push')
+        return None
+
     if _cls(snap) in _TD_CLASSES:
         for key in ('allies_same_sector', 'allies_supporting_line'):
             if is_usable(snap, key) and (ev_value(snap, key) or 0) > 0:

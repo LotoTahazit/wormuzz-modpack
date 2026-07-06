@@ -1,0 +1,14 @@
+{
+  "name": "spg_no_shot_no_counterbattery",
+  "vehicle_class": "spg",
+  "battle_elapsed": 200,
+  "lit": false,
+  "fired_recently": false,
+  "shots_same_pos": 0,
+  "enemy_spg_alive": true,
+  "expected": {
+    "forbidden_text": ["контрбатар", "тебя ищут", "по тебе целятся", "тебя знают", "предсказуем"],
+    "forbidden_problem_ids": ["spg_counterbattery_risk"],
+    "forbid_dynamic_intent": "no_shot_reposition"
+  }
+}

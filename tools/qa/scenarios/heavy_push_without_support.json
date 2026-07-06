@@ -1,0 +1,19 @@
+{
+  "name": "heavy_push_without_support",
+  "vehicle_class": "ht",
+  "subrole": "heavy_anchor",
+  "battle_elapsed": 200,
+  "lit": true,
+  "recent_damage_taken": true,
+  "enemies_near": 2,
+  "allies_near_radius": 0,
+  "allies_same_sector": 0,
+  "support_available": false,
+  "hp_percent": 42,
+  "expected": {
+    "require_dynamic_intent_any": ["stop_push", "fallback_now"],
+    "forbidden_text": ["дай свет", "посвети", "разведай", "красн", "пт-снайпер", "кемпи с дистанции"],
+    "forbidden_problem_ids": ["alone_flank"],
+    "forbid_isolation_advice": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "allies_unknown_no_isolation_dynamic",
+  "vehicle_class": "td",
+  "subrole": "td_assault",
+  "battle_elapsed": 200,
+  "enemies_near": null,
+  "enemy_alive_total": 10,
+  "support_available": null,
+  "lit": false,
+  "expected": {
+    "forbidden_text": ["ты один", "без поддержки", "один на фланге"],
+    "forbidden_problem_ids": ["alone_flank"],
+    "forbid_isolation_advice": true
+  }
+}

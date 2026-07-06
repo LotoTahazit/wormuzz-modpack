@@ -10,6 +10,7 @@
   "hp_percent": 22,
   "expected": {
     "require_dynamic_intent": "survival_low_hp",
-    "forbidden_text": ["танкуй", "держи угол корпусом", "прими размен"]
+    "require_dynamic_intent_pipeline": "survival_low_hp",
+    "forbidden_text": ["танкуй", "держи угол корпусом", "прими размен", "продави", "пт-снайпер", "кемпи"]
   }
 }

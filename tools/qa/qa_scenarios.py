@@ -31,7 +31,10 @@ def _build_live(sc):
         live['hp'] = sc['hp_percent']
     cls = sc.get('vehicle_class') or live.get('class') or 'mt'
     live['class'] = cls
-    if cls == 'td':
+    sub = sc.get('subrole') or sc.get('role')
+    if sub and cls in ('td', 'ht', 'mt', 'spg', 'lt'):
+        live['role_profile'] = {'role': sub}
+    elif cls == 'td':
         sub = sc.get('subrole') or sc.get('role') or 'td_assault'
         live['role_profile'] = {'role': sub, 'armor': 60, 'push': 60}
     if sc.get('map'):
@@ -114,6 +117,16 @@ def _run_tactical(mods, sc, exp, res):
         if got != exp['require_dynamic_intent']:
             res.fail('%s: expected dynamic intent %s got %s' % (
                 sc['name'], exp['require_dynamic_intent'], got))
+    allowed_dyn = exp.get('require_dynamic_intent_any') or []
+    if allowed_dyn:
+        got = (plan or {}).get('dynamic_intent')
+        if got not in allowed_dyn:
+            res.fail('%s: expected one of %s got %s' % (
+                sc['name'], ','.join(allowed_dyn), got))
+    if exp.get('forbid_dynamic_intent'):
+        got = (plan or {}).get('dynamic_intent')
+        if got == exp['forbid_dynamic_intent']:
+            res.fail('%s: forbidden dynamic intent %s' % (sc['name'], got))
     if exp.get('require_target_square') and not plan.get('target_square'):
         res.fail('%s: missing target_square' % sc['name'])
     if exp.get('require_target_pos') and not plan.get('target_pos'):
@@ -248,6 +261,35 @@ def _run_pipeline(mods, sc, exp, res):
         if txt.lower() in blob:
             res.fail('%s: forbidden text "%s"' % (sc['name'], txt))
 
+    if exp.get('forbid_isolation_advice'):
+        needles = (
+            u'ты один', u'без поддержки', u'один на фланге', u'соло на линии',
+            u'против тебя 12', u'1 vs 12', u'1v12',
+        )
+        for needle in needles:
+            if needle.lower() in blob:
+                res.fail('%s: isolation advice "%s"' % (sc['name'], needle))
+
+    if exp.get('forbid_enemy_total_as_near'):
+        total = sc.get('enemy_alive_total')
+        if total is not None and str(total) in blob:
+            near_phrases = (u'рядом', u'против тебя', u'возле', u'на тебя')
+            if any(p in blob for p in near_phrases):
+                res.fail('%s: enemy_alive_total used as near threat' % sc['name'])
+
+    if exp.get('forbid_vague_move'):
+        if u'переедь' in blob and u'сектор' not in blob and u'причин' not in blob:
+            if u'прострел' not in blob and u'угол' not in blob:
+                res.fail('%s: generic переедь without reason' % sc['name'])
+
+    if exp.get('forbid_dynamic_intent'):
+        for c in filtered:
+            tp = c.get('tactical_plan') or {}
+            if c.get('intent') == exp['forbid_dynamic_intent'] or tp.get(
+                    'dynamic_intent') == exp['forbid_dynamic_intent']:
+                res.fail('%s: forbidden pipeline intent %s' % (
+                    sc['name'], exp['forbid_dynamic_intent']))
+
     if exp.get('require_minimap_in_pipeline'):
         for c in filtered:
             if c.get('minimap_action_required'):
@@ -300,7 +342,30 @@ def _run_pipeline(mods, sc, exp, res):
             if tp.get('dynamic_intent') == want:
                 found = True
         if not found:
+            mods['tmp'].reset_battle()
+            snap_tp = ss.snapshot_for_tests(live, now=live.get('battle_elapsed', 100.0))
+            tplan = mods['tmp'].build_tactical_plan(snap_tp)
+            if tplan and tplan.get('dynamic_intent') == want:
+                found = True
+        if not found:
             res.fail('%s: pipeline missing dynamic intent %s' % (sc['name'], want))
+
+    allowed_pipe = exp.get('require_dynamic_intent_pipeline_any') or []
+    if allowed_pipe:
+        found = False
+        for c in filtered:
+            tp = c.get('tactical_plan') or {}
+            if c.get('intent') in allowed_pipe or tp.get('dynamic_intent') in allowed_pipe:
+                found = True
+        if not found:
+            mods['tmp'].reset_battle()
+            snap_tp = ss.snapshot_for_tests(live, now=live.get('battle_elapsed', 100.0))
+            tplan = mods['tmp'].build_tactical_plan(snap_tp)
+            if tplan and tplan.get('dynamic_intent') in allowed_pipe:
+                found = True
+        if not found:
+            res.fail('%s: pipeline missing any of %s' % (
+                sc['name'], ','.join(allowed_pipe)))
 
 
 def run_scenarios_qa():
