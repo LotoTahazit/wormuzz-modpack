@@ -1,0 +1,23 @@
+wormuZZ ModPack — версия 2.1.12
+=================================
+
+Что нового
+----------
+
+• **Smart Coach — Tactical Brain v2 (Phase 4):** динамический тактический слой по ходу боя — fallback, rotate, reset cap, defend base, no-shot reposition, survival при низком HP, endgame, stop push для тяжей без поддержки.
+
+• **Phase 3 без изменений:** minimap contract (квадрат в тексте = minimap action), evidence gates, советы по классу и подроли.
+
+• **QA:** расширенные сценарии на class-specific советы (ПТ/САУ/ЛТ/ТТ/СТ без чужих ролевых фраз, без ложной изоляции).
+
+• Инфраструктура установщика и релиза без изменений.
+
+Установка
+---------
+
+• World of Tanks: wormuZZ_ModPack_v2.1.12_Installer.exe
+• Мир танков:   wormuZZ_ModPack_MirTanks_v2.1.12_Installer.exe
+
+Скачивание: https://wormuzz-modpack.org/
+
+Предыдущая версия 2.1.11 — см. CHANGELOG_2.1.11.ru.txt

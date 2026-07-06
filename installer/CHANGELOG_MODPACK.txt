@@ -1,3 +1,5 @@
+wormuZZ ModPack 2.1.12 (WG + «Мир танков»). **Smart Coach — Tactical Brain v2 (Phase 4):** динамические тактические решения по фазе боя (opening/mid/late/endgame): fallback, rotate, reset cap, defend base, no-shot reposition, low HP survival, endgame, stop push. Phase 3 minimap contract и class gates сохранены; расширенный QA на class-specific советы. WG и Lesta. Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
+
 wormuZZ ModPack 2.1.11 (WG + «Мир танков»). **Smart Coach 0.9.52:** minimap action — только личный overlay на миникарте, без командного ping «Внимание» (союзники не видят). WG и Lesta. Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
 
 wormuZZ ModPack 2.1.10 (WG + «Мир танков»). **Smart Coach — тактический мозг Phase 3**: советы по классу и подроли, evidence-gates («лучше молчать»), обязательный minimap action для советов с квадратом карты (ping → overlay → блок). WG и Lesta. Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
