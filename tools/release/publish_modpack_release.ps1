@@ -117,9 +117,14 @@ function Ensure-GhAuth {
     }
 }
 
+function Get-TagCommit {
+    # Annotated tags: rev-parse TAG = tag object; peel to commit for worktree checks.
+    return (Invoke-Git @('rev-parse', "${TagName}^{commit}"))
+}
+
 function Ensure-Tag {
     Write-Step "Verify tag $TagName"
-    $rev = Invoke-Git @('rev-parse', $TagName)
+    $rev = Get-TagCommit
     $Report.Commit = $rev
     $iss = Invoke-Git @('show', "${TagName}:installer/installer.iss")
     if ($iss -notmatch "#define ModPackVersion `"$Version`"") {
@@ -131,9 +136,9 @@ function Ensure-Tag {
 
 function Ensure-Worktree {
     Write-Step "Prepare clean worktree $WorktreePath"
+    $tagRev = Get-TagCommit
     if (Test-Path -LiteralPath $WorktreePath) {
         $head = & git -c "safe.directory=$WorktreePath" -C $WorktreePath rev-parse HEAD 2>&1
-        $tagRev = Invoke-Git @('rev-parse', $TagName)
         if ($head -ne $tagRev) {
             Write-Host "Removing stale worktree (HEAD $head != tag $tagRev)"
             Invoke-Git @('worktree', 'remove', '--force', $WorktreePath)
