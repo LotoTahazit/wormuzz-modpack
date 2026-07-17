@@ -5,8 +5,8 @@
 консультация. Перед коммерческим распространением сверяйтесь с актуальными
 текстами лицензий и правилами Wargaming / WGMods.
 
-Версия модпака (installer.iss / installer_mirtanks.iss): 2.1.12
-Сборки: wormuZZ_ModPack_v2.1.12_Installer.exe (WG), wormuZZ_ModPack_MirTanks_v2.1.12_Installer.exe (Lesta)
+Версия модпака (installer.iss / installer_mirtanks.iss): 2.1.13
+Сборки: wormuZZ_ModPack_v2.1.13_Installer.exe (WG), wormuZZ_ModPack_MirTanks_v2.1.13_Installer.exe (Lesta)
 Staging всех .wotmod в репозитории: *\mods\payload\ (номер патча клиента не в имени папки). В игру копирование — в mods\<из version.xml> через GetModsDir.
 Запасной суффикс папки без version.xml: см. #define WotClientVersion в installer.iss (только fallback, не путь к файлам).
 Дата обзора первичных источников: 2026-04-30
@@ -62,7 +62,7 @@ Staging всех .wotmod в репозитории: *\mods\payload\ (номер 
 Релизы (бинарники .wotmod):
   https://gitlab.com/openwg/wot.gameface/-/releases
 
---- net.openwg.common (в пакете две версии: 2.1.2 у ветки XVM и 2.0.9 у Винтика) ---
+--- net.openwg.common (в WG installer только 2.1.2 из стека XVM 0033; 2.0.9 из ProTanki staging не ставится) ---
 --- net.openwg.fix.battleresultscache_1.8.1.wotmod ---
 --- net.openwg.fix.battleresultsreplays_1.0.5.wotmod ---
 
@@ -101,11 +101,12 @@ README пустой. Бинарь обычно распространяется 
 страницах WGMods и в пользовательских соглашениях Wargaming.
 
 --------------------------------------------------------------------------------
-6. ProTanki / Yusha — tv.protanki.gunmarkscalc_8.0.04.wotmod («Отметки на ствол»)
+6. ProTanki / Yusha — tv.protanki.gunmarkscalc_8.0.05.wotmod («Отметки на ствол»)
 --------------------------------------------------------------------------------
 Файлы:
-  • installer\Отметки на ствол\WG\mods\2.3.0.0\tv.protanki.gunmarkscalc_8.0.04.wotmod;
+  • installer\Отметки на ствол\WG\mods\2.3.1.0\tv.protanki.gunmarkscalc_8.0.05.wotmod;
   • зависимости: izeberg.modssettingsapi, me.poliroid.modslistapi (см. разделы 4–5).
+  OpenWG/Gameface из staging ProTanki в WG installer не копируются.
 
 Страницы ProTanki (калькулятор отметок на ствол):
   https://protanki.tv/
@@ -115,14 +116,14 @@ README пустой. Бинарь обычно распространяется 
 руководствуйтесь условиями ProTanki и правилами Wargaming.
 
 --------------------------------------------------------------------------------
-7. Винтик (Smart Equipment) — tv.protanki.smartequipment_8.0.02.wotmod (+ конфиг)
+7. Винтик (Smart Equipment) — tv.protanki.smartequipment_8.0.05.wotmod (+ конфиг)
 --------------------------------------------------------------------------------
 Функционал «быстрый ремонт / Винтик» традиционно связывают с авторами Spoter и WGMods.
 Идентификатор пакета tv.protanki.* отражает линию сборки/репаковки, не эквивалент «автор = ProTanki».
 
 Файлы:
-  • installer\Винтик\mods\payload\tv.protanki.smartequipment_8.0.02.wotmod (и вложенные net.openwg при наличии);
-  • installer\Wintik\mods\configs\protanki\smartRepair.json
+  • installer\Винтик\WG\mods\2.3.1.0\tv.protanki.smartequipment_8.0.05.wotmod;
+  • installer\Винтик\WG\mods\configs\protanki\smartRepair.json
 
 Страницы на ресурсах ProTanki (часто зеркало того же функционала):
   https://protanki.eu/en/mods/bystryi-remont-i-lechenie-ekipazha
@@ -136,14 +137,23 @@ README пустой. Бинарь обычно распространяется 
 7b. ProTanki / Yusha — tv.protanki.enemyannouncer_3.4.08.wotmod («Опасный светофор»)
 --------------------------------------------------------------------------------
 Файлы:
-  • installer\Светофор\mods\payload\tv.protanki.enemyannouncer_3.4.08.wotmod;
-  • в том же каталоге: izeberg.modssettingsapi, me.poliroid.modslistapi,
-    net.openwg.gameface (зависимости UI; см. также разделы 3–5);
-  • installer\Светофор\mods\configs\protanki\enemyAnnouncer.json
+  • installer\Светофор\WG\mods\2.3.1.0\tv.protanki.enemyannouncer_3.4.08.wotmod;
+  • installer\Светофор\WG\mods\configs\protanki\enemyAnnouncer.json
+  OpenWG/Gameface из staging ProTanki в WG installer не копируются.
 
 Автор линейки модификаций ProTanki в сообществе ассоциируется с Yusha.
 Официальные страницы ProTanki / распространение — как у прочих модов того же проекта.
 Условия перераспространения бинаря — по правилам источника, с которого получен .wotmod.
+
+--------------------------------------------------------------------------------
+7d. ProTanki — tv.protanki.damagestickers 1.5.1.0 («Цветные отметки попадания»)
+--------------------------------------------------------------------------------
+Файлы:
+  • installer\Цветные попадания\WG\mods\2.3.1.0\tv.protanki.damagestickers.wotmod
+  Только текстуры DDS; без OpenWG/Gameface/API.
+
+Страницы ProTanki: https://protanki.tv/ / https://protanki.eu/
+Условия — по правилам источника бинарника и Wargaming.
 
 --------------------------------------------------------------------------------
 7c. BalCalcMod — прототип идеи «фиксация дистанции» (оригинал не включён)

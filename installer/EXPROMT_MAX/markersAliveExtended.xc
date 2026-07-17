@@ -5,83 +5,53 @@
 {
 "def": {
           "textFields": [
-		  
-        // Текстовое поле ника
             {
-              "name": "Ник",             // название текстового поля, ни на что не влияет
-              "enabled": true,                // false - не отображать
-              "x": 0,                         // положение по оси X
-              "y": "{{xvm-stat?-55|-37}}",                       // положение по оси Y
-              "alpha": 100,                   // прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
-              "color": null,                  // цвет (допускается использование динамического цвета, см. readme-ru.txt)
-              "font": {                       // параметры шрифта
-                "name": "Tahoma",         //   название
-                "size": 17,                   //   размер
-                "align": "center",            //   выравнивание текста (left, center, right)
-                "bold": true,                 //   обычный (false) или жирный (true)
-                "italic": false                 //     обычный (false) или курсив (true)
+              "name": "Танк",
+              "enabled": true,
+              "x": 0,
+              "y": -46,
+              "alpha": 100,
+              "font": {
+                "name": "Tahoma",
+                "size": 13,
+                "align": "center",
+                "bold": true,
+                "italic": false
               },
-              "shadow": {                     // параметры тени
-                "alpha": 100,                 //   прозрачность
-                "color": "0x000000",          //   цвет
-                "angle": 45,                  //   угол смещения
-                "strength": 517,              //   интенсивность
-                "distance": 0,                //   дистанция смещение
-                "size": 1.2                     //   размер
+              "shadow": {
+                "alpha": 100,
+                "color": "0x000000",
+                "angle": 45,
+                "strength": 350,
+                "distance": 0,
+                "size": 1
               },
-              "format": "<font face='Tahoma' size='17' color='{{c:wn8}}'>{{name%.12s~..}}</font> <font size='14' color='{{c:wn8}}'>{{clannb}}</font>"
+              "format": "<font face='Tahoma' size='13' color='{{c:wn8}}'><b>{{vehicle}}</b></font>"
             },
-        // Текстовое поле общей инфы
             {
-              "name": "Инфа общая",             // название текстового поля, ни на что не влияет
-              "enabled": true,                // false - не отображать
-              "x": 0,                         // положение по оси X
-              "y": -36,                       // положение по оси Y
-              "alpha": 100,                   // прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
-              "color": null,                  // цвет (допускается использование динамического цвета, см. readme-ru.txt)
-              "font": {                       // параметры шрифта
-                "name": "Tahoma",         //   название
-                "size": 13,                   //   размер
-                "align": "center",            //   выравнивание текста (left, center, right)
-                "bold": false,                 //   обычный (false) или жирный (true)
-                "italic": false                 //     обычный (false) или курсив (true)
+              "name": "WN8",
+              "enabled": true,
+              "x": 42,
+              "y": -10,
+              "alpha": 100,
+              "font": {
+                "name": "Tahoma",
+                "size": 11,
+                "align": "center",
+                "bold": false,
+                "italic": false
               },
-              "shadow": {                     // параметры тени
-                "alpha": 100,                 //   прозрачность
-                "color": "0x000000",          //   цвет
-                "angle": 45,                  //   угол смещения
-                "strength": 517,              //   интенсивность
-                "distance": 0,                //   дистанция смещение
-                "size": 3.5                     //   размер
+              "shadow": {
+                "alpha": 100,
+                "color": "0x000000",
+                "angle": 45,
+                "strength": 180,
+                "distance": 0,
+                "size": 1
               },
-              "format": "<font size='{{xvm-stat?13|0}}' color='#FFFFFF'>Общ -<font color='{{c:winrate}}'>{{winrate%d~%|--%}}</font>/<font color='{{c:kb}}'>{{kb>=99.5?XXk|{{kb%d~k|--k}}}}</font>/<font color='{{c:r}}'>{{r_size=2?{{r%s|--}}|{{r>=10000?XXXX|{{r%d|----}}}}}}</font>"         // формат текста. См. описание макросов в readme-ru.txt
-            },
-            // Текстовое поле инфы по танку
-            {
-              "name": "Инфа по танку",             // название текстового поля, ни на что не влияет
-              "enabled": true,                // false - не отображать
-              "x": 0,                         // положение по оси X
-              "y":-5,                       // положение по оси Y
-              "alpha": 100,                   // прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
-              "color": null,                  // цвет (допускается использование динамического цвета, см. readme-ru.txt)
-              "font": {                       // параметры шрифта
-                "name": "Tahoma",         //   название
-                "size": 13,                   //   размер
-                "align": "center",            //   выравнивание текста (left, center, right)
-                "bold": false,                 //   обычный (false) или жирный (true)
-                "italic": false                 //     обычный (false) или курсив (true)
-              },
-              "shadow": {                     // параметры тени
-                "alpha": 100,                 //   прозрачность
-                "color": "0x000000",          //   цвет
-                "angle": 45,                  //   угол смещения
-                "strength": 517,              //   интенсивность
-                "distance": 0,                //   дистанция смещение
-                "size": 3.5                     //   размер
-              },
-              "format": "<font size='{{xvm-stat?13|0}}' color='#FFFFFF'>Танк-<font color='{{c:t-winrate}}'>{{t-winrate%d~%|--%}}</font>/<font color='{{c:t-battles}}'>{{t-hb>=99.5?XXh|{{t-hb%d~h|--h}}}}</font>/<font face='Tahoma' color='{{c:xte}}'>{{xte%s|--}}</font></font><font size='{{xvm-stat?0|13}}' color='#FFFFFF'>{{hp-ratio~%}}</font>"            // формат текста. См. описание макросов в readme-ru.txt
+              "format": "<font face='Tahoma' size='11' color='{{c:wn8}}'>{{wn8%4d|--}}</font>"
             }
-        ]
+          ]
  },
   "damageText": {                     // всплывающий урон — off: дубль с hit/damage log
             "enabled": false,                  //   false - не отображать

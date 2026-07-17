@@ -84,9 +84,22 @@ Release decision:
 
 ## QA scope
 
-**Common QA:** py2.7; no f-strings / dataclasses / pathlib / type hints / eval / exec; no forbidden `__import__` in XVM/PyMacro runtime; advice consistency; tactical scenarios; CoachBox readability (no HTML); tactical_maps.json validity; minimap marker safety; installer manifest.
+**Common QA:** py2.7; no f-strings / dataclasses / pathlib / type hints / eval / exec; no forbidden `__import__` in XVM/PyMacro runtime; advice consistency; tactical scenarios; CoachBox readability (no HTML); tactical_maps.json validity; minimap marker safety; installer manifest; **Postbattle QA** (`qa_postbattle.py`: getStats-object→ledger, disk restore, unwrap/parse, leave→ledger pending, early-leave stub).
 
 **Platform QA:** profiles `tools/qa/platform_profiles/wg.json` / `lesta.json`; no WG-only paths in Lesta build; no Lesta-only paths in WG build; correct packages, log markers, installer naming per profile.
+
+**Runtime QA** in the report = scenarios + advice + tactical + **postbattle** (not a decorative label).
+
+## Mandatory postbattle checks (leave / hangar)
+
+QA must catch before release:
+
+- `getStats` as non-dict object → non-zero ledger via `normalize_battle_stats`.
+- ledger survives RAM clear via disk restore.
+- nested `personal[vehId]` unwrap + `parse_battle_results` dmg/frags.
+- leave with ledger → pending source `ledger` (not empty wait).
+- empty local data → stub contains «цифры боя недоступны» / «ранний выход».
+- ship `battle_coach.py`, `personal_build.py`, statistics/ui_delivery/postbattle_text in installer runtime list.
 
 ## Mandatory gameplay absurdity checks (pre-battle)
 

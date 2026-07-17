@@ -250,6 +250,13 @@ def readyConfig(section):
         return damageLogConfig[section]
 
 
+def _goldShellFromSection(s):
+    if s.readBool('improved', False):
+        return True
+    priceSec = s['price']
+    return priceSec is not None and priceSec.readInt('gold', 0) > 0
+
+
 class Data(object):
     sessionProvider = dependency.descriptor(IBattleSessionProvider)
 
@@ -261,8 +268,8 @@ class Data(object):
         for nation in nations.NAMES:
             xmlPath = '%s%s%s%s' % (ITEM_DEFS_PATH, 'vehicles/', nation, '/components/shells.xml')
             xmlCtx_s = (((None, '{}/{}'.format(xmlPath, n)), s) for n, s in ResMgr.openSection(xmlPath).items() if (n != 'icons') and (n != 'xmlns:xmlref'))
-            id_xmlCtx_s = ((_xml.readInt(xmlCtx, s, 'id', 0, 65535), xmlCtx, s) for xmlCtx, s in xmlCtx_s)
-            self.shells[nation] = [i for i, xmlCtx, s in id_xmlCtx_s if s.readBool('improved', False)]
+            id_xmlCtx_s = list((_xml.readInt(xmlCtx, s, 'id', 0, 65535), xmlCtx, s) for xmlCtx, s in xmlCtx_s)
+            self.shells[nation] = [i for i, xmlCtx, s in id_xmlCtx_s if _goldShellFromSection(s)]
             self.shells_stunning[nation] = [i for i, xmlCtx, s in id_xmlCtx_s if _xml.readStringOrNone(xmlCtx, s, 'stunDuration')]
         ResMgr.purge(xmlPath, True)
 
@@ -380,6 +387,17 @@ class Data(object):
                 self.data['squadnum'] = vInfo.squadIndex if vInfo.squadIndex != 0 else None
         self.updateLabels()
 
+    def _isGoldShell(self, shell):
+        nation = nations.NAMES[shell.id[0]]
+        if shell.id[1] in self.shells[nation]:
+            return True
+        if getattr(shell, 'isGold', False):
+            return True
+        isPremium = getattr(shell, 'isPremium', None)
+        if isPremium is not None:
+            return bool(isPremium)
+        return False
+
     def typeShell(self, effectsIndex):
         self.data['costShell'] = 'unknown'
         self.data['shellKind'] = 'not_shell'
@@ -406,8 +424,8 @@ class Data(object):
         self.data['caliber'] = _shell.caliber
         self.data['shellDamage'] = _shell.armorDamage[0] if hasattr(_shell, 'armorDamage') else _shell.damage[0]
         _id = _shell.id
+        self.data['costShell'] = 'gold-shell' if self._isGoldShell(_shell) else 'silver-shell'
         nation = nations.NAMES[_id[0]]
-        self.data['costShell'] = 'gold-shell' if _id[1] in self.shells[nation] else 'silver-shell'
         self.data['shells_stunning'] = _id[1] in self.shells_stunning[nation]
 
 

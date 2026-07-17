@@ -245,7 +245,6 @@ def _stage(root, mods_ver):
     mt(r'mir_tanki_mods\xp_convert_filter\mods\payload\*')
     mt(r'mir_tanki_mods\ballistic_reticle\mods\payload\*')
     mt(r'mir_tanki_mods\nidin_setup\mods\payload\*')
-    mt(r'mir_tanki_mods\smart_guide\mods\payload\*')
     _copy_glob(os.path.join(HERE, r'xvm\lesta\mods\payload\*'), mods)
     _copy_glob(os.path.join(HERE, r'Винтик\Lesta\mods\payload\*'), mods)
     _copy_glob(os.path.join(HERE, r'Светофор\Lesta\mods\payload\*'), mods)
@@ -293,16 +292,11 @@ def _stage(root, mods_ver):
             shutil.copy2(src, os.path.join(cfg_prot, os.path.basename(src)))
 
     nidin_json = os.path.join(HERE, '..', 'wormuzz_nidin_setup', 'src', 'res', 'configs', 'wormuzz', 'nidin_presets.json')
-    sg_json = os.path.join(HERE, '..', 'wormuzz_smart_guide', 'src', 'res', 'configs', 'wormuzz', 'smart_guide.json')
     wormuzz_cfg = os.path.join(res, 'configs', 'wormuzz')
     if os.path.isfile(nidin_json):
         if not os.path.isdir(wormuzz_cfg):
             os.makedirs(wormuzz_cfg)
         shutil.copy2(nidin_json, os.path.join(wormuzz_cfg, 'nidin_presets.json'))
-    if os.path.isfile(sg_json):
-        if not os.path.isdir(wormuzz_cfg):
-            os.makedirs(wormuzz_cfg)
-        shutil.copy2(sg_json, os.path.join(wormuzz_cfg, 'smart_guide.json'))
 
     reticle = os.path.join(tools, 'reticle_preset')
     os.makedirs(reticle)

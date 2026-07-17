@@ -10,8 +10,23 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 VER = re.compile(r'^\d+(?:\.\d+)*$')
 
+
+def _fix_stdout():
+    enc = (getattr(sys.stdout, 'encoding', None) or '').lower()
+    try:
+        if enc:
+            import codecs
+            codecs.lookup(enc)
+    except LookupError:
+        import codecs
+        sys.stdout = codecs.getwriter('cp1251')(sys.stdout)
+
+
+_fix_stdout()
+
 STAGING_MODS = (
-    os.path.join('xvm', 'wg', 'mods'),
+    # xvm\wg\mods НЕ синкается в payload: installer.iss читает актуальный XVM 0033
+    # напрямую из xvm\wg\mods\2.3.1.0\ (индирекция через payload давала стейл-0030).
     os.path.join(u'\u0412\u0438\u043d\u0442\u0438\u043a', 'WG', 'mods'),
     os.path.join(u'\u0421\u0432\u0435\u0442\u043e\u0444\u043e\u0440', 'WG', 'mods'),
     os.path.join(u'\u041e\u0442\u043c\u0435\u0442\u043a\u0438 \u043d\u0430 \u0441\u0442\u0432\u043e\u043b', 'WG', 'mods'),

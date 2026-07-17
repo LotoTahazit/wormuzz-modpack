@@ -1,0 +1,15 @@
+Инструкция по установке модов WotStat
+
+ТОЛЬКО WORLD OF TANKS (WARGAMING)
+  
+- Распакуйте этот архив в корневую папку игры.
+  Папку игры можно найти через лаунчер:
+  - Нажмите кнопку "Настройки игры" (слева сверху)
+  - Выберите пункт "Показать в папке"
+
+После распаковки, у вас в папке mods/2.3.0.1 должны появиться файлы с расширением .wotmod:
+- wotstat.positions_2.0.9.wotmod
+- izeberg.modssettingsapi_1.7.0.wotmod
+- me.poliroid.modslistapi_1.7.8.wotmod
+- net.openwg.gameface_1.1.6.wotmod
+  

@@ -30,34 +30,34 @@
               "format": "{{vehicle}}"         // формат текста. См. описание макросов в readme-ru.txt
             },
 
-            // Название танка над целью: без WN8 (он в ушах). Цвет только «свой/чужой».
+            // Без Alt: только название танка (без HP-цифры, без статистики).
     "nickAlly": {
-              "name": "Ник",       // название текстового поля, ни на что не влияет
-              "enabled": true,                // false - не отображать
-              "x": 0,                         // положение по оси X
-              "y": -53,                       // положение по оси Y
-              "alpha": 100,                   // прозрачность (допускается использование динамической прозрачности, см. readme-ru.txt)
+              "name": "Танк",
+              "enabled": true,
+              "x": 0,
+              "y": -46,
+              "alpha": 100,
               "color": null,
-              "font": {                       // параметры шрифта
-                "name": "Tahoma",         //   название
-                "size": 17,                   //   размер
-                "align": "center",            //   выравнивание текста (left, center, right)
-                "bold": true,                 //   обычный (false) или жирный (true)
-                "italic": false                 //     обычный (false) или курсив (true)
+              "font": {
+                "name": "Tahoma",
+                "size": 13,
+                "align": "center",
+                "bold": true,
+                "italic": false
               },
-              "shadow": {                     // параметры тени
-                "alpha": 100,                 //   прозрачность
+              "shadow": {
+                "alpha": 100,
                 "color": ${"colors.xc":"def.uiBlack"},
-                "angle": 45,                  //   угол смещения
-                "strength": 517,              //   интенсивность
-                "distance": 0,                //   дистанция смещение
-                "size": 1.2                     //   размер
+                "angle": 45,
+                "strength": 350,
+                "distance": 0,
+                "size": 1
               },
-              "format": "<font face='Tahoma' size='17' color='#52B870'><b>{{vehicle}}</b></font>"
+              "format": "<font face='Tahoma' size='13' color='#52B870'><b>{{vehicle}}</b></font>"
             },
     "nickEnemy": {
               "$ref": {"path": "def.nickAlly"},
-              "format": "<font face='Tahoma' size='17' color='#E85858'><b>{{vehicle}}</b></font>"
+              "format": "<font face='Tahoma' size='13' color='#E85858'><b>{{vehicle}}</b></font>"
             },
 			
             // Текстовое поле с текущим здоровьем
@@ -325,8 +325,7 @@
           },
           // Название танка (цвет свой/чужой) + HP
           "textFields": [
-            ${"def.nickAlly"},
-            ${"def.hp"}
+            ${"def.nickAlly"}
           ]
         },
   "enemy": {
@@ -363,8 +362,7 @@
             "amount": 0
           },
           "textFields": [
-            ${"def.nickEnemy"},
-            ${"def.hp"}
+            ${"def.nickEnemy"}
           ]
         }
 }

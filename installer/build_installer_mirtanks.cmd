@@ -11,7 +11,6 @@ if not defined WORMUZZ_MT_PY27 if exist "%HERE%.cache\py27\tools\python.exe" set
 "%WORMUZZ_MT_PY27%" "%HERE%_pack_xp_filter_mt.py" || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%_pack_ballistic_mt.py" || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%_pack_nidin_mt.py" || exit /b 1
-"%WORMUZZ_MT_PY27%" "%HERE%_pack_smart_guide_mt.py" || exit /b 1
 call "%HERE%sync_expromt.cmd" || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%_sync_mods_payload.py" || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%_migrate_mir_mods_payload.py" || exit /b 1

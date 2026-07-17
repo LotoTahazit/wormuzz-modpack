@@ -1,0 +1,16 @@
+wormuZZ ModPack — версия 2.1.15
+
+Состав и обновления
+-------------------
+• Обновление модов под клиент World of Tanks 2.3.1.0 (и актуальный Lesta staging).
+• XVM 13.1.0.0033 + OpenWG common 2.1.2; OpenWG Gameface из папки ProTanki в инсталлятор не кладётся.
+• Винтик (smartequipment), Светофор (enemyannouncer), Отметки на ствол (gunmarkscalc) — свежие пакеты из staging WG/Lesta.
+• Новый компонент: «Цветные попадания» (tv.protanki.damagestickers 1.5.1.0) — rvf\hits, по выбору в мастере.
+• «Личный тренер» / Smart Guide по-прежнему не входит в публичную поставку (с 2.1.13).
+
+Имена сборок (локально, до публикации)
+---------------------------------------
+• World of Tanks: wormuZZ_ModPack_v2.1.15_Installer.exe
+• Мир танков:   wormuZZ_ModPack_MirTanks_v2.1.15_Installer.exe
+
+Предыдущая версия 2.1.13 — см. CHANGELOG_2.1.13.ru.txt

@@ -1,3 +1,7 @@
+wormuZZ ModPack 2.1.15 (WG + «Мир танков»). Обновление модов под WG **2.3.1.0**: XVM **13.1.0.0033**, ProTanki (Винтик / Светофор / Отметки) из staging 2.3.1.0 / Lesta; без Gameface из ProTanki. Новый компонент **Цветные попадания** (damagestickers, `rvf\hits`). Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
+
+wormuZZ ModPack 2.1.13 (WG + «Мир танков»). **«Личный тренер» / Smart Guide снят с публичной поставки** (исходники archived, при установке удаляется старый пакет и default-конфиги). WG fallback `WotClientVersion` → **2.3.1.0** (Lesta fallback без изменений). Уточнено описание XP-фильтра «Курс обмена» по фактической allowlist-логике. Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
+
 wormuZZ ModPack 2.1.12 (WG + «Мир танков»). **Smart Coach — Tactical Brain v2 (Phase 4):** динамические тактические решения по фазе боя (opening/mid/late/endgame): fallback, rotate, reset cap, defend base, no-shot reposition, low HP survival, endgame, stop push. Phase 3 minimap contract и class gates сохранены; расширенный QA на class-specific советы. WG и Lesta. Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
 
 wormuZZ ModPack 2.1.11 (WG + «Мир танков»). **Smart Coach 0.9.52:** minimap action — только личный overlay на миникарте, без командного ping «Внимание» (союзники не видят). WG и Lesta. Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
