@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "hotkey": "CTRL+SHIFT+A",
+  "showSessionHint": true,
+  "includeFitAdvice": true,
+  "includeEquipmentAdvice": true,
+  "includeConsumablesAdvice": true,
+  "includeFieldModsAdvice": true,
+  "includeCrewSummary": true,
+  "debugLogging": false
+}

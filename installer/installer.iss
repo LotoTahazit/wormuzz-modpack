@@ -13,10 +13,11 @@
 #define XpConvertFilterMod "wormuzz.xp_convert_filter.wotmod"
 #define BalDistMod "wormuzz.ballistic_reticle.wotmod"
 #define NidinMod "wormuzz.nidin_setup.wotmod"
+#define TankAdvisorMod "wormuzz.tank_advisor.wotmod"
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.1.15"
+#define ModPackVersion "2.1.16"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве.
 #define WotClientVersion "2.3.1.0"
 ; Staging ProTanki/XVM: installer читает mods\<версия>\ напрямую (WG: 2.3.1.0). payload — опциональный sync для Lesta/legacy.
@@ -81,6 +82,7 @@ Name: "rvf\hits"; Description: "  • Цветные отметки попада
 Name: "rvf\xpfilter"; Description: "  • Фильтр «Курс обмена» — allowlist прем/награда/ивент (wormuZZ)"; Types: custom
 Name: "rvf\baldist"; Description: "  • Фиксация баллистической дистанции (E) — без перелёта (wormuZZ)"; Types: custom
 Name: "rvf\nidin"; Description: "  • NIDIN: подсказка ПМ (wormuZZ, WG)"; Types: custom
+Name: "rvf\advisor"; Description: "  • Советник по танку в ангаре (wormuZZ, WG)"; Types: custom
 Name: "xvm"; Description: "▶ Интерфейс (XVM, EXPROMT_MAX, адаптация wormuZZ)"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (wormuZZ)"; Types: custom
 
@@ -93,6 +95,8 @@ Source: "{#XpConvertFilterMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\
 Source: "{#BalDistMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion
 Source: "{#NidinMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "{#TankAdvisorMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\advisor"; Flags: ignoreversion
+Source: "configs_wormuzz_tank_advisor\tank_advisor.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\advisor"; Flags: onlyifdoesntexist
 ; EXPROMT_MAX целиком (вкл. hitLog/damageLog) — иначе @xvm.xc не собирается и XVM падает в default
 Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: recursesubdirs ignoreversion
 ; Конфиг XVM 13.1.0.0033 (WG 2.3.1): xvm\wg\res_mods\ → default, py_macro, shared_resources; boot_xvm.xc → EXPROMT_MAX
@@ -135,6 +139,7 @@ Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle.ui.wotm
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.xp_convert_filter.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.ballistic_reticle.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.nidin_setup.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.tank_advisor.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.smart_guide.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.lebwa.gunmarks_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.gunmarkscalc_*.wotmod"
@@ -189,8 +194,11 @@ begin
       + 'Включён автоматически — откройте ПМ, варианты уже подсвечены.' + #13#10
       + 'Ctrl+Shift+N — выключить на этом танке.' + #13#10
       + 'Пресеты с nidin.ru; на WG дерево ПМ у части танков может отличаться.';
-    9: Txt := 'XVM + EXPROMT_MAX: уши, миникарта, логи; сюда же входит кнопка «F10 / Случайный танк» над каруселью (py_macro + виджет). Тащометр — подпункт ниже.';
-    10: Txt := 'Тащометр: «шкаляр» боя (урон, фраги, захват, ассисты, танкование).';
+    9: Txt := 'Советник по танку (wormuZZ, автор wormuZZ): в ангаре подсказывает роль, подходит ли танк, как играть и какое оборудование ставить — с цифрами выигрыша/потери.' + #13#10
+      + 'Ctrl+Shift+A или ПКМ по танку → «Советник».' + #13#10
+      + 'Read-only: ничего не ставит и не покупает. Пока только World of Tanks (WG).';
+    10: Txt := 'XVM + EXPROMT_MAX: уши, миникарта, логи; сюда же входит кнопка «F10 / Случайный танк» над каруселью (py_macro + виджет). Тащометр — подпункт ниже.';
+    11: Txt := 'Тащометр: «шкаляр» боя (урон, фраги, захват, ассисты, танкование).';
   end;
   CompDescLabel.Caption := Txt;
 end;
@@ -200,7 +208,7 @@ var
   ReservedH, ContactH: Integer;
 begin
   WizardForm.Caption := 'v{#ModPackVersion} — ' + WizardForm.Caption;
-  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\gunmarks,rvf\hits,rvf\xpfilter,rvf\baldist,rvf\nidin,xvm,xvm\tachometer');
+  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\gunmarks,rvf\hits,rvf\xpfilter,rvf\baldist,rvf\nidin,rvf\advisor,xvm,xvm\tachometer');
 
   ReservedH := ScaleY(116);
   ContactH := ScaleY(16);
@@ -1217,6 +1225,7 @@ begin
   DeleteMaskInRel(ModsRel, 'wormuzz.xp_convert_filter.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.ballistic_reticle*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.nidin_setup*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.tank_advisor*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.wotmod');
   DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.wotmod');

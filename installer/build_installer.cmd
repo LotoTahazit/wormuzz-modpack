@@ -19,6 +19,8 @@ if exist "%PY27%" (
   "%PY27%" "%HERE%..\wormuzz_ballistic_reticle\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_ballistic_reticle\output\wormuzz.ballistic_reticle.wotmod" "%HERE%wormuzz.ballistic_reticle.wotmod" >nul
   "%PY27%" "%HERE%_pack_nidin_mt.py" || exit /b 1
+  "%PY27%" "%HERE%..\wormuzz_tank_advisor_probe\_pack.py" || exit /b 1
+  copy /Y "%HERE%..\wormuzz_tank_advisor_probe\diag_output\wormuzz.tank_advisor.wotmod" "%HERE%wormuzz.tank_advisor.wotmod" >nul
 )
 set "ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
