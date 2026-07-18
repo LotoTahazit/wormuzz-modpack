@@ -1,4 +1,4 @@
-wormuZZ ModPack 2.1.16 (WG + «Мир танков»). Новый компонент WG: **Советник по танку** (wormuzz.tank_advisor, автор wormuZZ) — Ctrl+Shift+A, советы по роли/оборудованию с цифрами; read-only. Lesta: bump номера без Советника. Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
+wormuZZ ModPack 2.1.16 (WG + «Мир танков»). Новый компонент WG: **Советник по танку** (wormuzz.tank_advisor, автор wormuZZ) — ПКМ по танку → «Советник по танку» или Ctrl+Shift+A; советы по роли/оборудованию с цифрами; read-only. Lesta: bump номера без Советника. Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
 
 wormuZZ ModPack 2.1.15 (WG + «Мир танков»). Обновление модов под WG **2.3.1.0**: XVM **13.1.0.0033**, ProTanki (Винтик / Светофор / Отметки) из staging 2.3.1.0 / Lesta; без Gameface из ProTanki. Новый компонент **Цветные попадания** (damagestickers, `rvf\hits`). Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
 
