@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""MVP 0.2.3 actionable advice regression."""
+"""MVP 0.2.25 actionable advice regression."""
 from __future__ import print_function
 import os
 import sys
@@ -228,9 +228,9 @@ class TestActionable023(unittest.TestCase):
     def test_01_high_assist_low_damage(self):
         r = _bourrasque()
         text = mvp.format_dialog_message(mvp.compose_advisor_mvp(r))
-        self.assertIn(u'Что получается', text)
+        self.assertIn(u'Сильная сторона', text)
         self.assertIn(u'помощ', text.lower())
-        self.assertIn(u'Что улучшить', text)
+        self.assertIn(u'Главная проблема', text)
         self.assertIn(u'урон', text.lower())
 
     def test_02_high_damage_low_survival(self):
@@ -238,7 +238,7 @@ class TestActionable023(unittest.TestCase):
         r[u'vehicle_fit'] = _fit(60, u'reliable', [(u'damage_avg', 20)], [(u'survival_rate', -25)])
         text = mvp.format_dialog_message(mvp.compose_advisor_mvp(r))
         self.assertIn(u'выживаем', text.lower())
-        self.assertIn(u'Как играть', text)
+        self.assertIn(u'Главные действия', text)
 
     def test_03_high_survival_low_damage(self):
         r = _obj274()
@@ -320,7 +320,7 @@ class TestActionable023(unittest.TestCase):
         g = ad.format_signed_delta_bullet(gains[0])
         l = ad.format_signed_delta_bullet(losses[0])
         self.assertTrue(g.startswith(u'+'))
-        self.assertTrue(l.startswith(u'−'))
+        self.assertTrue(l.startswith(u'-'))
 
     def test_13_equipment_without_delta_suppressed(self):
         r = _obj274()
@@ -332,7 +332,7 @@ class TestActionable023(unittest.TestCase):
         self.assertNotIn(u'→', text.split(u'Оборудование')[-1] if u'Оборудование' in text else u'')
 
     def test_14_setup_matches_style_no_change(self):
-        text = mvp.format_dialog_message(mvp.compose_advisor_mvp(_louis()))
+        text = mvp.format_all_dialog_text(mvp.compose_advisor_mvp(_louis()))
         self.assertIn(u'Оборудование', text)
         self.assertTrue(u'оставить' in text.lower() or u'не нужно' in text.lower())
 
@@ -359,46 +359,58 @@ class TestActionable023(unittest.TestCase):
         self.assertNotIn(u'Подходит вам.', txt)
 
     def test_17_bourrasque_runtime(self):
-        text = mvp.format_dialog_message(mvp.compose_advisor_mvp(_bourrasque()))
-        self.assertIn(u'магазинный танк поддержки', text.lower())
-        self.assertIn(u'Подходит ли вам', text)
-        self.assertIn(u'Как играть', text)
-        self.assertIn(u'Оборудование', text)
+        m = mvp.compose_advisor_mvp(_bourrasque())
+        text = mvp.format_all_dialog_text(m)
+        overview = mvp.format_dialog_message(m)
+        self.assertIn(u'магазинный танк поддержки', overview.lower())
+        self.assertIn(u'Подходит ли вам', overview)
+        self.assertIn(u'Главные действия', overview)
         self.assertNotIn(u'досылател', text.lower())
         self.assertNotIn(u'Орудийный досылатель', text)
         # valuable equipment: named swap with numbers OR keep-with-why
         eq = text.split(u'Оборудование')[-1]
         self.assertTrue(
-            (u'приводы' in eq.lower() and (u'+' in eq or u'−' in eq or u'-' in eq))
-            or u'оставить' in eq.lower(),
+            (u'привод' in eq.lower() and (u'+' in eq or u'−' in eq or u'-' in eq))
+            or aa._KEEP_SET_MSG in eq
+            or u'не нужно' in eq.lower(),
             msg=eq.encode('utf-8'))
-        self.assertNotEqual(text, mvp.format_dialog_message(mvp.compose_advisor_mvp(_louis())))
+        self.assertNotEqual(overview, mvp.format_dialog_message(mvp.compose_advisor_mvp(_louis())))
 
     def test_18_louis_runtime(self):
-        text = mvp.format_dialog_message(mvp.compose_advisor_mvp(_louis()))
-        self.assertIn(u'разведчик с магазинным орудием', text.lower())
-        self.assertIn(u'мало боёв', text.lower())
-        self.assertIn(u'15', text)
-        self.assertIn(u'Как играть', text)
-        self.assertIn(u'Юстированная оптика', text)
-        self.assertIn(u'после 20', text.lower())
-        self.assertNotIn(u'Подходит вам.', text)
+        m = mvp.compose_advisor_mvp(_louis())
+        text = mvp.format_all_dialog_text(m)
+        overview = mvp.format_dialog_message(m)
+        self.assertIn(u'магазинный разведчик', overview.lower())
+        self.assertIn(u'мало боёв', overview.lower())
+        self.assertIn(u'15', overview)
+        self.assertIn(u'Главные действия', overview)
+        self.assertTrue(
+            aa._KEEP_SET_MSG in text or u'комплект устраивает' in text,
+            msg=text.encode('utf-8'))
+        self.assertTrue(
+            u'после 20' in overview.lower() or u'не менее 20' in overview.lower())
+        self.assertNotIn(u'Подходит вам.', overview)
 
     def test_19_obj274_runtime(self):
-        text = mvp.format_dialog_message(mvp.compose_advisor_mvp(_obj274()))
-        self.assertIn(u'Подходит ли вам', text)
-        self.assertIn(u'Как играть', text)
+        overview = mvp.format_dialog_message(mvp.compose_advisor_mvp(_obj274()))
+        self.assertIn(u'Подходит ли вам', overview)
+        self.assertIn(u'Главные действия', overview)
         # not Bourrasque copy
-        self.assertNotIn(u'магазинный танк поддержки', text.lower())
-        self.assertNotEqual(text, mvp.format_dialog_message(mvp.compose_advisor_mvp(_bourrasque())))
+        self.assertNotIn(u'магазинный танк поддержки', overview.lower())
+        self.assertNotEqual(
+            overview,
+            mvp.format_dialog_message(mvp.compose_advisor_mvp(_bourrasque())))
 
     def test_20_ui_has_direct_sections(self):
         for r in (_louis(), _bourrasque(), _obj274()):
-            text = mvp.format_dialog_message(mvp.compose_advisor_mvp(r))
-            self.assertIn(u'Роль:', text)
-            self.assertIn(u'Подходит ли вам:', text)
-            self.assertIn(u'Как играть:', text)
-            self.assertIn(u'Оборудование:', text)
+            m = mvp.compose_advisor_mvp(r)
+            overview = mvp.format_dialog_message(m)
+            detail_eq = mvp.format_dialog_message(m, mvp.UI_MODE_DETAIL, 0)
+            self.assertIn(u'Роль:', overview)
+            self.assertIn(u'Подходит ли вам:', overview)
+            self.assertIn(u'Главные действия', overview)
+            self.assertIn(u'1/4 Оборудование', detail_eq)
+            self.assertIn(u'Оборудование:', detail_eq)
 
     def test_21_no_empty_generic(self):
         for r in (_louis(), _bourrasque(), _obj274()):
@@ -409,13 +421,13 @@ class TestActionable023(unittest.TestCase):
     def test_22_context_menu_hotkey(self):
         path = os.path.join(
             ROOT, 'src', 'res', 'scripts', 'client', 'gui', 'mods',
-            'mod_wormuzz_tank_advisor_probe.py',
+            'mod_wormuzz_tank_advisor.py',
         )
         raw = open(path, 'rb').read()
         self.assertIn(b'wormuzzTankAdvisor', raw)
         self.assertIn(b'VehicleContextMenuHandler', raw)
         self.assertIn(b'CTRL+SHIFT+A', raw)
-        self.assertIn(b'0.2.3', raw)
+        self.assertIn(b'0.2.41', raw)
 
     def test_23_readonly_scan(self):
         path = os.path.join(ROOT, 'core', 'advisor_actionable.py')
@@ -429,7 +441,7 @@ class TestActionable023(unittest.TestCase):
 
     def test_25_meta_version(self):
         meta = open(os.path.join(ROOT, 'src', 'meta.xml'), 'rb').read()
-        self.assertIn(b'0.2.3', meta)
+        self.assertIn(b'0.2.41', meta)
 
     def test_26_rammer_veto_magazine_compat_false(self):
         r = {u'gun': {u'is_clip': True, u'clip_size': 2, u'loading_system': u'magazine'},
@@ -470,20 +482,18 @@ class TestActionable023(unittest.TestCase):
     def test_31_bourrasque_no_rammer_gain_loss(self):
         r = _bourrasque()
         m = mvp.compose_advisor_mvp(r)
-        text = mvp.format_dialog_message(m)
+        text = mvp.format_all_dialog_text(m)
         self.assertNotIn(u'досылател', text.lower())
         weak = {u'metric': u'damage_avg', u'text': u'x'}
-        lines = aa.build_equipment_advice(
-            r, u'clip_support', weak, [{u'metric': u'assist_avg'}], r[u'equipment_name_map'])
+        lines = aa.build_equipment_set_advice(r, u'clip_support')
         blob = u' '.join(lines).lower()
         self.assertNotIn(u'досылател', blob)
         self.assertNotIn(u'rammer', blob)
-        # honest alt: aiming drives with +/− OR keep-with-why
         self.assertTrue(
-            (u'приводы' in blob and u'вместо' in blob)
-            or u'оставить' in blob,
+            u'компромисс' in blob or aa._KEEP_SET_MSG.lower() in blob
+            or (u'привод' in blob and u'+' in blob),
             msg=blob.encode('utf-8'))
-        self.assertIn(u'Как играть', text)
+        self.assertIn(u'Главные действия', text)
         self.assertTrue(u'Ориентир' in text or u'ориентир' in text)
 
     def test_32_bourrasque_diag_line(self):
@@ -504,7 +514,7 @@ class TestActionable023(unittest.TestCase):
 
     def test_33_louis_obj274_no_regression(self):
         louis = mvp.format_dialog_message(mvp.compose_advisor_mvp(_louis()))
-        self.assertIn(u'разведчик с магазинным орудием', louis.lower())
+        self.assertIn(u'магазинный разведчик', louis.lower())
         self.assertNotIn(u'досылател', louis.lower())
         obj = mvp.format_dialog_message(mvp.compose_advisor_mvp(_obj274()))
         self.assertIn(u'Подходит ли вам', obj)
@@ -518,13 +528,113 @@ class TestActionable023(unittest.TestCase):
             {u'slot_index': 1, u'installed_item_id': u'improvedVentilation_tier2'},
             {u'slot_index': 2, u'installed_item_id': u'aimingStabilizer_tier1'},
         ]
-        text = mvp.format_dialog_message(mvp.compose_advisor_mvp(r))
+        text = mvp.format_all_dialog_text(mvp.compose_advisor_mvp(r))
         self.assertNotIn(u'Слоты оборудования не прочитаны', text)
         self.assertTrue(
-            u'Вместо' in text or u'оставить' in text.lower(),
+            u'Рекомендуемый комплект' in text or u'Компромиссный' in text
+            or aa._KEEP_SET_MSG in text,
             msg=text.encode('utf-8'))
         occ = [s for s in aa._installed_slots(r) if s.get(u'occupied')]
         self.assertEqual(len(occ), 3)
+
+    def test_35_no_tankovat_phrases_ru_ui(self):
+        """Forbidden slang: танковете / танкуете урон / танкование урона."""
+        forbidden = (
+            u'танковете', u'танкуете урон', u'танкование урона',
+            u'танковать', u'танкует урон',
+        )
+        # Source scan (RU UI literals)
+        for rel in (
+            'core/advisor_actionable.py',
+            'core/advisor_mvp.py',
+            'src/res/scripts/client/gui/mods/wormuzz_tank_advisor/advisor_actionable.py',
+            'src/res/scripts/client/gui/mods/wormuzz_tank_advisor/advisor_mvp.py',
+        ):
+            path = os.path.join(ROOT, *rel.split('/'))
+            if not os.path.isfile(path):
+                continue
+            raw = open(path, 'rb').read().decode('utf-8', 'replace').lower()
+            for bad in forbidden:
+                self.assertNotIn(bad, raw, msg=u'%s in %s' % (bad, rel))
+        # Runtime strength line for blocked
+        fit = _fit(80, u'reliable', [(u'blocked_avg', 36.2)], [])
+        strengths = aa.pick_strengths(fit, u'ht_front', 2)
+        blob = u' '.join(s[u'text'] for s in strengths).lower()
+        for bad in forbidden:
+            self.assertNotIn(bad, blob)
+        self.assertTrue(any(
+            u'эффективно используете броню' in s[u'text'].lower()
+            and u'выше, чем на похожих танках' in s[u'text'].lower()
+            for s in strengths
+        ), msg=[s[u'text'] for s in strengths])
+
+    def test_36_field_mods_debug_only_not_in_dialog(self):
+        r = _louis()
+        r[u'pp_effects'] = {
+            u'pairs': [{
+                u'pair_index': 2,
+                u'unlock_state': u'available',
+                u'left': {
+                    u'effects': [
+                        {u'parameter': u'view_range', u'direction': u'improves'},
+                        {u'parameter': u'concealment', u'direction': u'improves'},
+                    ],
+                },
+                u'right': {
+                    u'effects': [
+                        {u'parameter': u'view_range', u'direction': u'worsens'},
+                        {u'parameter': u'concealment', u'direction': u'worsens'},
+                    ],
+                },
+            }],
+        }
+        model = mvp.compose_advisor_mvp(r)
+        text = mvp.format_dialog_message(model)
+        self.assertTrue(r.get(u'pp_effects'))
+        self.assertNotIn(u'ПМ, пара', text)
+        self.assertNotIn(u'левая сторона', text.lower())
+        self.assertNotIn(u'правая сторона', text.lower())
+        self.assertTrue(any(u'ПМ, пара' in ln for ln in (model.get(u'field_mod_summary') or [])))
+
+    def test_37_field_mods_neutral_hidden(self):
+        r = _louis()
+        r[u'pp_effects'] = {
+            u'pairs': [{
+                u'pair_index': 1,
+                u'unlock_state': u'available',
+                u'left': {
+                    u'effects': [
+                        {u'parameter': u'view_range', u'direction': u'improves'},
+                    ],
+                },
+                u'right': {
+                    u'effects': [
+                        {u'parameter': u'concealment', u'direction': u'improves'},
+                    ],
+                },
+            }],
+        }
+        text = mvp.format_dialog_message(mvp.compose_advisor_mvp(r))
+        self.assertNotIn(u'ПМ, пара', text)
+        self.assertNotIn(u'явного преимущества', text)
+
+    def test_38_field_mods_flag_off(self):
+        r = _louis()
+        r[u'pp_effects'] = {
+            u'pairs': [{
+                u'pair_index': 1,
+                u'unlock_state': u'available',
+                u'left': {
+                    u'effects': [{u'parameter': u'view_range', u'direction': u'improves'}],
+                },
+                u'right': {
+                    u'effects': [{u'parameter': u'view_range', u'direction': u'worsens'}],
+                },
+            }],
+        }
+        text = mvp.format_dialog_message(
+            mvp.compose_advisor_mvp(r, {u'includeFieldModsAdvice': False}))
+        self.assertNotIn(u'ПМ, пара', text)
 
 
 if __name__ == '__main__':

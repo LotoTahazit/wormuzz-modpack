@@ -62,7 +62,7 @@ class TestReproduciblePack1(unittest.TestCase):
             self.assertNotIn('diag_output', low, n)
             self.assertNotIn('/backups/', low, n)
         with open(os.path.join(ROOT, 'src', 'meta.xml'), 'rb') as f:
-            self.assertIn(b'0.2.40', f.read())
+            self.assertIn(b'0.2.41', f.read())
 
 
 if __name__ == '__main__':

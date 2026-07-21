@@ -1382,7 +1382,7 @@ def compose_advisor_mvp(report, config=None):
         u'generated_for_int_cd': int_cd,
         u'body_lines': ui_pages.get(u'overview_lines') or [],
         u'ui_pages': ui_pages,
-        u'ui_version': u'0.2.40',
+        u'ui_version': u'0.2.41',
         u'main_change': None,
         u'playstyle': model.get(u'playstyle'),
         u'target_line': model.get(u'target_line'),

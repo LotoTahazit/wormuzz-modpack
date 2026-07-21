@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-wormuZZ Tank Advisor MVP 0.2.40 — hangar advisor (WG 2.3.x).
+wormuZZ Tank Advisor MVP 0.2.41 — hangar advisor (WG 2.3.x).
 Read-only. Context menu + Ctrl+Shift+A. No XVM / OpenWG / Gameface. No mutations.
 Log: [wormuzz.tank_advisor]
 """
@@ -37,6 +37,7 @@ _post_battle_debounce = None
 _POST_BATTLE_DEBOUNCE = 0.45
 _progress_store = None
 _progress_store_path = None
+_progress_corrupt_logged = False
 
 try:
     from gui.mods.wormuzz_tank_advisor import snapshot as _snap
@@ -138,7 +139,7 @@ def _tank_progress_paths():
 
 
 def _get_progress_store():
-    global _progress_store, _progress_store_path
+    global _progress_store, _progress_store_path, _progress_corrupt_logged
     if _progress_store is not None:
         return _progress_store
     try:
@@ -151,7 +152,15 @@ def _get_progress_store():
             path = cand
             break
     _progress_store_path = path
-    _progress_store = tp.load_store(path) if path else tp.empty_store()
+
+    def _log_corrupt(msg):
+        global _progress_corrupt_logged
+        if _progress_corrupt_logged:
+            return
+        _progress_corrupt_logged = True
+        _info(msg)
+
+    _progress_store = tp.load_store(path, log_callback=_log_corrupt) if path else tp.empty_store()
     return _progress_store
 
 
