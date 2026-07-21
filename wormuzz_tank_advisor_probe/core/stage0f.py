@@ -37,38 +37,140 @@ FREE_YES = u'yes'
 FREE_NO = u'no'
 FREE_UNKNOWN = u'unknown'
 
-# WG 2.3.1 skills_constants.COMMON_SKILLS / COMMON_SKILLS_ORDERED (lowercase ids).
-# Proof: scripts/common/items/components/skills_constants.pyc
-#   COMMON_SKILLS_ORDERED = ('brotherhood', 'repair', 'camouflage')
-#   COMMON_SKILLS = frozenset(COMMON_SKILLS_ORDERED)
-# fireFighting is NOT here — it is in RADIOMAN_SKILLS; getSkillRoleType → 'radioman'.
-_CONFIRMED_COMMON_SKILLS = frozenset((
+# WG 2.3.1 skills_constants (scripts.pkg audit, Jul 2026).
+# COMMON_SKILLS_ORDERED = ('brotherhood', 'repair', 'camouflage')
+# fireFighting lives in RADIOMAN_SKILLS, not COMMON_SKILLS.
+_WG_COMMON_SKILLS = frozenset((
     u'brotherhood', u'repair', u'camouflage',
 ))
+_WG_SKILLS_BY_ROLE = {
+    u'commander': frozenset((
+        u'commander_coordination', u'commander_eagleeye', u'commander_emergency',
+        u'commander_enemyshotpredictor', u'commander_holdline', u'commander_practical',
+        u'commander_sixthsense', u'commander_staysharp', u'commander_tutor',
+    )),
+    u'gunner': frozenset((
+        u'gunner_armorer', u'gunner_focus', u'gunner_lonewolf', u'gunner_pointblast',
+        u'gunner_quickaiming', u'gunner_rancorous', u'gunner_smoothturret', u'gunner_sniper',
+    )),
+    u'driver': frozenset((
+        u'driver_badroadsking', u'driver_bulletproof', u'driver_motorexpert',
+        u'driver_rammingmaster', u'driver_reliableplacement', u'driver_smoothdriving',
+        u'driver_suspensionrepair', u'driver_virtuoso',
+    )),
+    u'radioman': frozenset((
+        u'firefighting', u'radioman_battletempered', u'radioman_expert', u'radioman_finder',
+        u'radioman_interference', u'radioman_sidebyside', u'radioman_signalinterception',
+        u'radioman_threatsearch',
+    )),
+    u'loader': frozenset((
+        u'loader_ammunitionimprove', u'loader_desperado', u'loader_intuition',
+        u'loader_magmastery', u'loader_melee', u'loader_pedant',
+        u'loader_perfectcharge', u'loader_secondchance',
+    )),
+}
+_WG_ALL_VALID_SKILLS = _WG_COMMON_SKILLS | frozenset(
+    sid for bag in _WG_SKILLS_BY_ROLE.values() for sid in bag
+)
 
-# WG 2.3.1 role skill catalogs (lowercase). Includes firefighting (RADIOMAN_SKILLS).
-_CONFIRMED_ROLE_SKILLS = frozenset((
-    u'commander_eagleeye', u'commander_emergency', u'commander_tutor',
-    u'commander_coordination', u'commander_enemyshotpredictor',
-    u'commander_practical', u'commander_sixthsense', u'commander_holdline',
-    u'commander_staysharp',
-    u'gunner_smoothturret', u'gunner_sniper', u'gunner_rancorous',
-    u'gunner_focus', u'gunner_quickaiming', u'gunner_armorer',
-    u'gunner_pointblast', u'gunner_lonewolf',
-    u'driver_virtuoso', u'driver_smoothdriving', u'driver_badroadsking',
-    u'driver_reliableplacement', u'driver_rammingmaster', u'driver_motorexpert',
-    u'driver_suspensionrepair', u'driver_bulletproof',
-    u'radioman_finder', u'radioman_sidebyside', u'radioman_interference',
-    u'radioman_signalinterception', u'radioman_expert', u'firefighting',
-    u'radioman_battletempered', u'radioman_threatsearch',
-    u'loader_desperado', u'loader_pedant', u'loader_intuition',
-    u'loader_perfectcharge', u'loader_melee', u'loader_ammunitionimprove',
-    u'loader_secondchance', u'loader_magmastery',
-))
+# Backward-compatible aliases for classification fallback/tests.
+_CONFIRMED_COMMON_SKILLS = _WG_COMMON_SKILLS
+_CONFIRMED_ROLE_SKILLS = frozenset(
+    sid for bag in _WG_SKILLS_BY_ROLE.values() for sid in bag
+)
 
-_CREW_ROLE_TYPES = frozenset((
-    u'commander', u'gunner', u'driver', u'radioman', u'loader',
-))
+_CREW_ROLE_TYPES = frozenset(_WG_SKILLS_BY_ROLE.keys())
+
+
+def normalize_skill_id(skill_id):
+    return _as_text(skill_id).lower().replace(u'-', u'_')
+
+
+def resolve_skill_catalogs(
+    client_common_skills=None,
+    client_role_skills=None,
+    client_skills_by_role=None,
+):
+    """
+    WG 2.3.1 catalogs: COMMON_SKILLS + SKILLS_BY_ROLES.
+    Client tuples override fallback; ids are normalized to lowercase.
+    """
+    commons = None
+    by_role = None
+    if client_common_skills is not None:
+        try:
+            commons = frozenset(normalize_skill_id(x) for x in list(client_common_skills) if x)
+        except Exception:
+            commons = None
+    if client_skills_by_role is not None:
+        try:
+            mapped = {}
+            for role, bag in client_skills_by_role.items():
+                rid = normalize_skill_id(role)
+                if rid not in _CREW_ROLE_TYPES:
+                    continue
+                mapped[rid] = frozenset(
+                    normalize_skill_id(x) for x in list(bag or ()) if x
+                )
+            if mapped:
+                by_role = mapped
+        except Exception:
+            by_role = None
+    if commons is None:
+        commons = _WG_COMMON_SKILLS
+    if by_role is None:
+        by_role = dict(_WG_SKILLS_BY_ROLE)
+    all_valid = frozenset(commons)
+    for bag in by_role.values():
+        all_valid |= frozenset(bag or ())
+    return commons, by_role, all_valid
+
+
+def skill_role_owner(skill_id):
+    sid = normalize_skill_id(skill_id)
+    if sid == u'firefighting':
+        return u'radioman'
+    for prefix, role in (
+        (u'commander_', u'commander'),
+        (u'gunner_', u'gunner'),
+        (u'driver_', u'driver'),
+        (u'radioman_', u'radioman'),
+        (u'loader_', u'loader'),
+    ):
+        if sid.startswith(prefix):
+            return role
+    return None
+
+
+def member_skill_allowed(member, skill_id, commons, skills_by_role):
+    """Skill exists in WG catalog and is usable by this tankman's roles."""
+    sid = normalize_skill_id(skill_id)
+    if not sid:
+        return False, u'missing_skill_id'
+    if sid not in (commons | frozenset(
+        s for bag in (skills_by_role or {}).values() for s in (bag or ())
+    )):
+        return False, u'unknown_skill_id'
+    owner = skill_role_owner(sid)
+    roles = []
+    if isinstance(member, dict):
+        primary = normalize_skill_id(member.get(u'primary_role_id'))
+        if primary:
+            roles.append(primary)
+        for rid in member.get(u'additional_role_ids') or []:
+            r = normalize_skill_id(rid)
+            if r and r not in roles:
+                roles.append(r)
+    if owner is None:
+        if sid in commons:
+            return True, u'common_catalog'
+        return False, u'not_in_common_catalog'
+    if owner not in roles:
+        return False, u'role_mismatch'
+    role_catalog = (skills_by_role or {}).get(owner) or _WG_SKILLS_BY_ROLE.get(owner)
+    if role_catalog and sid in role_catalog:
+        return True, u'role_catalog'
+    return False, u'not_in_role_catalog'
 
 _FORBIDDEN_CREW_MUTATORS = (
     u'recruit', u'dismiss', u'restore', u'retrain', u'train',
@@ -410,6 +512,7 @@ def build_crew_model(
     present=True,
     client_common_skills=None,
     client_role_skills=None,
+    client_skills_by_role=None,
 ):
     if error:
         return {
@@ -477,7 +580,7 @@ def build_crew_model(
     else:
         status, reason = CREW_STATUS_OK, u'ok'
 
-    return {
+    out = {
         u'status': status,
         u'expected_slots': exp,
         u'occupied_slots': occupied,
@@ -485,6 +588,13 @@ def build_crew_model(
         u'members': members,
         u'reason': reason,
     }
+    if client_common_skills is not None:
+        out[u'client_common_skills'] = client_common_skills
+    if client_role_skills is not None:
+        out[u'client_role_skills'] = client_role_skills
+    if client_skills_by_role is not None:
+        out[u'client_skills_by_role'] = client_skills_by_role
+    return out
 
 
 def format_stage0f_log_lines(model):

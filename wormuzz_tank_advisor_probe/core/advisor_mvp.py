@@ -29,23 +29,86 @@ except Exception:
         is_special_equipment_id = None
         STANDARD_REC_FAMILIES = frozenset()
 
+try:
+    from core import td_combat_profile as _td_profile
+except Exception:
+    try:
+        import td_combat_profile as _td_profile
+    except Exception:
+        _td_profile = None
+
+try:
+    from core import ht_combat_profile as _ht_profile
+except Exception:
+    try:
+        import ht_combat_profile as _ht_profile
+    except Exception:
+        _ht_profile = None
+
+try:
+    from core import mt_combat_profile as _mt_profile
+except Exception:
+    try:
+        import mt_combat_profile as _mt_profile
+    except Exception:
+        _mt_profile = None
+
+try:
+    from core import lt_combat_profile as _lt_profile
+except Exception:
+    try:
+        import lt_combat_profile as _lt_profile
+    except Exception:
+        _lt_profile = None
+
+try:
+    from core import spg_combat_profile as _spg_profile
+except Exception:
+    try:
+        import spg_combat_profile as _spg_profile
+    except Exception:
+        _spg_profile = None
+
 _ROLE_USER = {
     u'sniper_td': u'снайперская ПТ',
+    u'ambush_td': u'засадная ПТ',
     u'assault_td': u'штурмовая ПТ',
+    u'td_clip_support': u'магазинная ПТ поддержки',
+    u'td_universal': u'универсальная ПТ',
     u'ht_front': u'тяжёлый танк первой линии',
     u'ht_support': u'тяжёлый танк поддержки',
+    u'ht_assault': u'штурмовой тяжёлый танк',
+    u'ht_turret': u'тяжёлый танк от башни',
+    u'ht_fire_support': u'огневая поддержка на тяжёлом',
+    u'ht_clip_support': u'магазинная поддержка на тяжёлом',
+    u'ht_superheavy': u'сверхтяжёлый танк прорыва',
+    u'ht_universal': u'универсальный тяжёлый танк',
+    u'mt_assault': u'штурмовой средний танк',
+    u'mt_flank': u'мобильный фланговый танк',
+    u'mt_fire_support': u'дальняя огневая поддержка',
+    u'mt_scout_support': u'разведывательная поддержка',
     u'active_scout': u'активный разведчик',
     u'passive_scout': u'пассивный разведчик',
-    u'scout_clip': u'разведчик с магазинным орудием',
+    u'combat_scout': u'боевой разведчик',
+    u'scout_clip': u'магазинный разведчик',
     u'passive_scout_clip': u'пассивный разведчик с магазинным орудием',
+    u'wheeled_scout': u'колёсный разведчик',
+    u'lt_universal': u'универсальный лёгкий танк',
     u'mobile_fire': u'мобильная огневая поддержка',
     u'universal_mt': u'универсальный средний танк',
     u'clip_support': u'магазинный танк поддержки',
     u'spg': u'артиллерийская поддержка',
+    u'spg_stun': u'поддержка оглушением',
+    u'spg_alpha': u'артиллерия разового урона',
+    u'spg_rapid': u'скорострельная поддержка',
+    u'mobile_artillery': u'мобильная артиллерия',
+    u'spg_clip': u'магазинная артиллерия',
+    u'universal_spg': u'универсальная САУ',
 }
 
 _SCOUT_ROLE_KEYS = frozenset((
     u'active_scout', u'passive_scout', u'scout_clip', u'passive_scout_clip',
+    u'combat_scout', u'wheeled_scout', u'lt_universal',
 ))
 
 _CAT_NEED_RU = {
@@ -109,6 +172,7 @@ _SKILL_RU = {
     u'commander_staysharp': u'Стимуляторы',
     u'commander_tutor': u'Наставник',
     u'commander_universalist': u'Мастер на все руки',
+    u'commander_expert': u'Эксперт',
     # gunner
     u'gunner_smoothturret': u'Плавный поворот башни',
     u'gunner_sniper': u'Снайпер',
@@ -118,6 +182,7 @@ _SKILL_RU = {
     u'gunner_pointblast': u'Дуэлянт',
     u'gunner_quickaiming': u'Быстрое сведение',
     u'gunner_rancorous': u'Злопамятный',
+    u'gunner_gunsmith': u'Оружейник',
     # driver
     u'driver_smoothdriving': u'Плавный ход',
     u'driver_virtuoso': u'Виртуоз',
@@ -137,6 +202,8 @@ _SKILL_RU = {
     u'radioman_sidebyside': u'Спина к спине',
     u'radioman_signalinterception': u'Перехват сигнала',
     u'radioman_threatsearch': u'Поиск угрозы',
+    u'radioman_inventor': u'Изобретатель',
+    u'radioman_retransmitter': u'Ретранслятор',
     # loader
     u'loader_pedant': u'Бесконтактная боеукладка',
     u'loader_intuition': u'Интуиция',
@@ -320,7 +387,9 @@ def _resolve_role(setup, fields, report):
     gun = (report or {}).get(u'gun') or {}
     clip = bool(gun.get(u'is_clip') or gun.get(u'loading_system') == u'magazine'
                 or _fv(fields, u'gun_is_clip'))
-    if arch == u'unknown' and conf == u'unknown' and not clip:
+    if arch == u'unknown' and conf == u'unknown' and not clip and vclass not in (
+        u'HT', u'TD', u'MT', u'LT', u'SPG',
+    ):
         return None, u'Точную роль определить не удалось.'
 
     scout_arch = arch in (u'active_scout', u'passive_scout', u'scout')
@@ -329,39 +398,135 @@ def _resolve_role(setup, fields, report):
     key = None
 
     if vclass == u'SPG':
-        key = u'spg'
-    # Scout evidence beats magazine-as-role; magazine only qualifies the label.
-    elif scout_arch or (scout_eq and vclass == u'LT'):
+        spg = None
+        if _spg_profile is not None:
+            try:
+                spg = _spg_profile.classify_spg_combat_profile(report=report, gun=gun)
+            except Exception:
+                spg = None
+        if isinstance(report, dict) and isinstance(spg, dict):
+            report[u'spg_combat_profile'] = spg
+        spg_key = (spg or {}).get(u'profile') if isinstance(spg, dict) else None
+        if spg_key in (
+            u'spg_stun', u'spg_alpha', u'spg_rapid',
+            u'mobile_artillery', u'spg_clip', u'universal_spg',
+        ):
+            key = spg_key
+        elif clip:
+            key = u'spg_clip'
+        else:
+            key = u'universal_spg'
+    elif vclass == u'LT':
+        # Deterministic LT sub-role from vehicle scalars (not player stats / names).
+        lt = None
+        if _lt_profile is not None:
+            try:
+                lt = _lt_profile.classify_lt_combat_profile(report=report, gun=gun)
+            except Exception:
+                lt = None
+        if isinstance(report, dict) and isinstance(lt, dict):
+            report[u'lt_combat_profile'] = lt
+        lt_key = (lt or {}).get(u'profile') if isinstance(lt, dict) else None
+        if lt_key in (
+            u'active_scout', u'passive_scout', u'combat_scout',
+            u'scout_clip', u'wheeled_scout', u'lt_universal',
+        ):
+            key = lt_key
+        elif clip:
+            key = u'scout_clip'
+        elif arch == u'passive_scout':
+            key = u'passive_scout'
+        elif arch == u'active_scout' or u'turbo' in cats:
+            key = u'active_scout'
+        elif scout_arch or scout_eq:
+            key = u'active_scout'
+        else:
+            key = u'lt_universal'
+    # Non-LT scout arch (should be rare) — keep legacy path.
+    elif scout_arch:
         if arch == u'passive_scout':
             key = u'passive_scout_clip' if clip else u'passive_scout'
         elif arch == u'active_scout' or u'turbo' in cats:
             key = u'scout_clip' if clip else u'active_scout'
         else:
             key = u'scout_clip' if clip else u'passive_scout'
-    elif arch == u'clip_support' or (clip and vclass in (u'MT', u'TD')):
-        key = u'clip_support'
-    elif clip and vclass == u'LT':
-        key = u'clip_support'
-    elif vclass == u'TD' and arch == u'sniper':
-        key = u'sniper_td'
-    elif vclass == u'TD' and arch in (u'assault', u'brawler'):
-        key = u'assault_td'
-    elif vclass == u'TD' and arch == u'mobile_support':
-        key = u'mobile_fire'
     elif vclass == u'TD':
-        ev = (setup or {}).get(u'archetype_evidence') or []
-        key = u'sniper_td' if any(
-            u'slow_aim' in _as_text(e) or u'dispersion' in _as_text(e) for e in ev
-        ) else u'assault_td'
-    elif vclass == u'HT' and arch in (u'assault', u'brawler'):
-        key = u'ht_front'
+        # Deterministic TD sub-role from vehicle scalars (not player stats / names).
+        td = None
+        if _td_profile is not None:
+            try:
+                td = _td_profile.classify_td_combat_profile(report=report, gun=gun)
+            except Exception:
+                td = None
+        if isinstance(report, dict) and isinstance(td, dict):
+            report[u'td_combat_profile'] = td
+        td_key = (td or {}).get(u'profile') if isinstance(td, dict) else None
+        if td_key in (
+            u'sniper_td', u'ambush_td', u'assault_td',
+            u'mobile_fire', u'td_clip_support', u'td_universal',
+        ):
+            key = td_key
+        elif clip:
+            key = u'td_clip_support'
+        elif arch == u'mobile_support':
+            key = u'mobile_fire'
+        elif arch == u'sniper':
+            key = u'sniper_td'
+        elif arch in (u'assault', u'brawler'):
+            key = u'assault_td'
+        else:
+            key = u'td_universal'
     elif vclass == u'HT':
-        key = u'ht_support'
+        # Deterministic HT sub-role from vehicle scalars (not player stats / names).
+        ht = None
+        if _ht_profile is not None:
+            try:
+                ht = _ht_profile.classify_ht_combat_profile(report=report, gun=gun)
+            except Exception:
+                ht = None
+        if isinstance(report, dict) and isinstance(ht, dict):
+            report[u'ht_combat_profile'] = ht
+        ht_key = (ht or {}).get(u'profile') if isinstance(ht, dict) else None
+        if ht_key in (
+            u'ht_assault', u'ht_turret', u'ht_fire_support',
+            u'ht_clip_support', u'ht_superheavy', u'ht_universal',
+        ):
+            key = ht_key
+        elif clip:
+            key = u'ht_clip_support'
+        elif arch in (u'assault', u'brawler'):
+            key = u'ht_assault'
+        else:
+            key = u'ht_universal'
+    elif vclass == u'MT':
+        # Deterministic MT sub-role from vehicle scalars (not player stats / names).
+        mt = None
+        if _mt_profile is not None:
+            try:
+                mt = _mt_profile.classify_mt_combat_profile(report=report, gun=gun)
+            except Exception:
+                mt = None
+        if isinstance(report, dict) and isinstance(mt, dict):
+            report[u'mt_combat_profile'] = mt
+        mt_key = (mt or {}).get(u'profile') if isinstance(mt, dict) else None
+        if mt_key in (
+            u'mt_assault', u'mt_flank', u'mt_fire_support',
+            u'mt_scout_support', u'clip_support', u'universal_mt',
+        ):
+            key = mt_key
+        elif clip:
+            key = u'clip_support'
+        elif arch == u'mobile_support':
+            key = u'mt_flank'
+        elif arch in (u'assault', u'brawler'):
+            key = u'mt_assault'
+        else:
+            key = u'universal_mt'
+    elif arch == u'clip_support':
+        key = u'clip_support'
     elif arch == u'mobile_support':
         key = u'mobile_fire'
-    elif arch == u'universal' or (vclass == u'MT' and arch in (u'support', u'unknown')):
-        key = u'universal_mt'
-    elif vclass == u'MT':
+    elif arch == u'universal':
         key = u'universal_mt'
     else:
         return None, u'Точную роль определить не удалось.'
@@ -392,8 +557,18 @@ def _fit_block(fit, vclass, role_key, cfg):
         preferred = [u'assist_avg', u'spotted_avg', u'survival_rate', u'damage_avg']
     elif role_key == u'clip_support':
         preferred = [u'damage_avg', u'assist_avg', u'frags_avg', u'survival_rate']
-    elif role_key in (u'sniper_td',):
+    elif role_key in (u'sniper_td', u'ambush_td'):
         preferred = [u'damage_avg', u'hit_rate', u'frags_avg', u'survival_rate']
+    elif role_key in (u'td_clip_support',):
+        preferred = [u'damage_avg', u'assist_avg', u'frags_avg', u'survival_rate']
+    elif role_key in (u'assault_td',):
+        preferred = [u'damage_avg', u'frags_avg', u'survival_rate', u'blocked_avg']
+    elif role_key in (u'mt_scout_support',):
+        preferred = [u'assist_avg', u'spotted_avg', u'survival_rate', u'damage_avg']
+    elif role_key in (u'mt_assault',):
+        preferred = [u'damage_avg', u'frags_avg', u'survival_rate', u'blocked_avg']
+    elif role_key in (u'mt_flank', u'mt_fire_support'):
+        preferred = [u'damage_avg', u'assist_avg', u'survival_rate', u'frags_avg']
     else:
         preferred = [u'damage_avg', u'assist_avg', u'survival_rate', u'frags_avg', u'blocked_avg']
 
@@ -835,12 +1010,312 @@ def _consumables_line(cadv, cfg):
     return None
 
 
+UI_LINE_MAX = 12
+UI_MODE_OVERVIEW = u'overview'
+UI_MODE_DETAIL = u'detail'
+UI_DETAIL_PAGE_COUNT = 4
+ADVISOR_BTN_CLOSE = u'advisor_close'
+ADVISOR_BTN_BACK = u'advisor_back'
+ADVISOR_BTN_NEXT = u'advisor_next'
+ADVISOR_BTN_DETAILS = u'advisor_details'
+CREW_PAGE_LINE_MAX = 10
+
+
+def _ui_cap_lines(lines, max_n=UI_LINE_MAX):
+    out = []
+    for line in lines or []:
+        t = _as_text(line).strip()
+        if not t:
+            continue
+        if len(out) >= max_n:
+            break
+        out.append(t)
+    return out
+
+
+def _ui_strength_line(model):
+    strengths = model.get(u'strengths') or []
+    if strengths:
+        s0 = strengths[0]
+        if isinstance(s0, dict):
+            return _as_text(s0.get(u'text')).rstrip(u'.')
+        return _as_text(s0).rstrip(u'.')
+    play = model.get(u'playstyle') or []
+    if play:
+        return _as_text(play[0]).rstrip(u'.')
+    return None
+
+
+def _ui_weakness_line(model):
+    weakness = model.get(u'weakness')
+    if isinstance(weakness, dict):
+        t = _as_text(weakness.get(u'text')).rstrip(u'.')
+        return t or None
+    return None
+
+
+def _ui_setup_summary(eq_lines):
+    if not eq_lines:
+        return u'Сборка: без срочных правок.'
+    blob = u' '.join(_as_text(x) for x in eq_lines)
+    low = blob.lower()
+    try:
+        from core import advisor_actionable as aa
+    except Exception:
+        try:
+            import advisor_actionable as aa
+        except Exception:
+            aa = None
+    keep_msg = getattr(aa, u'_KEEP_SET_MSG', u'')
+    if keep_msg and keep_msg in blob:
+        return u'Сборка: текущий комплект устраивает.'
+    if u'не нужно' in low or u'оставить' in low or u'не обязательно' in low:
+        return u'Сборка: текущий комплект устраивает.'
+    return u'Сборка: есть советы по улучшению — см. «Подробнее».'
+
+
+def build_advisor_ui_pages(aa_model, config=None):
+    """Split compose() output into overview + 4 detail pages (presentation only)."""
+    _ = config
+    model = aa_model if isinstance(aa_model, dict) else {}
+    eq_lines = list(model.get(u'equipment_lines') or [])
+    crew_lines = list(model.get(u'crew_ui_lines') or [])
+    ammo_lines = list(model.get(u'ammo_ui_lines') or [])
+    cons_lines = list(model.get(u'consumables_ui_lines') or [])
+    target = _as_text(model.get(u'target_line')).strip()
+
+    overview = []
+    role = _as_text(model.get(u'role')).strip()
+    if role:
+        overview.append(role)
+    fit = _as_text(model.get(u'fit_text_ru')).strip()
+    if fit:
+        overview.append(u'Подходит ли вам: %s' % fit)
+    style_model = model.get(u'style_profile') or {}
+    for sl in (style_model.get(u'lines') or [])[:1]:
+        t = _as_text(sl).strip()
+        if t:
+            overview.append(t)
+    strength = _ui_strength_line(model)
+    if strength:
+        overview.append(u'Сильная сторона: %s.' % strength)
+    weakness = _ui_weakness_line(model)
+    if weakness:
+        overview.append(u'Главная проблема: %s.' % weakness)
+    else:
+        overview.append(u'Главная проблема: явных провалов не видно.')
+    play = model.get(u'playstyle') or []
+    if play:
+        overview.append(u'Главные действия:')
+        for p in play[:2]:
+            overview.append(u'• %s.' % _as_text(p).rstrip(u'.'))
+    else:
+        overview.append(u'Главные действия:')
+        overview.append(u'• Держите роль и позицию по карте.')
+    overview.append(_ui_setup_summary(eq_lines))
+    overview = _ui_cap_lines(overview)
+
+    eq_page = [u'1/4 Оборудование']
+    if eq_lines:
+        eq_page.append(u'Оборудование:')
+        for line in eq_lines[:5]:
+            txt = _as_text(line).rstrip(u'.')
+            eq_page.append(u'• %s.' % txt)
+    else:
+        eq_page.append(u'Текущий комплект без срочных замен.')
+    if target and len(eq_page) < UI_LINE_MAX:
+        eq_page.append(target if target.startswith(u'Ориентир') else u'Ориентир: %s' % target)
+    eq_page = _ui_cap_lines(eq_page)
+
+    crew_page = [u'2/4 Экипаж']
+    if crew_lines:
+        crew_page.extend(crew_lines)
+    else:
+        crew_page.append(u'Экипаж подготовлен хорошо; срочных изменений нет.')
+    crew_page = _ui_cap_lines(crew_page, max_n=CREW_PAGE_LINE_MAX)
+
+    ammo_page = [u'3/4 Боекомплект и расходники']
+    if ammo_lines:
+        ammo_page.extend(ammo_lines)
+    if cons_lines:
+        ammo_page.extend(cons_lines)
+    if len(ammo_page) <= 1:
+        ammo_page.append(u'Боекомплект и расходники без срочных замечаний.')
+    ammo_page = _ui_cap_lines(ammo_page)
+
+    tanks_page = [u'4/4 Прогресс и подбор']
+    rec_lines = list(model.get(u'tank_recommendations') or [])
+    if rec_lines:
+        for ln in rec_lines:
+            if len(tanks_page) >= UI_LINE_MAX:
+                break
+            t = _as_text(ln).strip()
+            if t:
+                tanks_page.append(t)
+    else:
+        tanks_page.append(u'Пока недостаточно данных для подбора своих танков.')
+    progress_lines = list(model.get(u'progress_lines') or [])
+    if progress_lines:
+        room = max(0, UI_LINE_MAX - len(tanks_page))
+        for ln in progress_lines[:min(3, room)]:
+            t = _as_text(ln).strip()
+            if t:
+                tanks_page.append(t)
+    tanks_page = _ui_cap_lines(tanks_page)
+
+    detail_pages = [
+        {u'id': u'equipment', u'lines': eq_page},
+        {u'id': u'crew', u'lines': crew_page},
+        {u'id': u'ammo_consumables', u'lines': ammo_page},
+        {u'id': u'tank_recommendations', u'lines': tanks_page},
+    ]
+    return {
+        u'overview_lines': overview,
+        u'detail_pages': detail_pages,
+        u'line_max': UI_LINE_MAX,
+        u'page_count': UI_DETAIL_PAGE_COUNT,
+    }
+
+
+def ui_initial_state(model):
+    return {
+        u'mode': UI_MODE_OVERVIEW,
+        u'page_index': 0,
+        u'target_int_cd': (model or {}).get(u'generated_for_int_cd'),
+    }
+
+
+def ui_button_labels(mode, page_index=0, page_count=UI_DETAIL_PAGE_COUNT):
+    _ = page_index
+    _ = page_count
+    if mode == UI_MODE_OVERVIEW:
+        return (u'Закрыть', u'Подробнее')
+    return (u'Назад', u'Далее')
+
+
+def ui_button_ids(mode, page_index=0, page_count=UI_DETAIL_PAGE_COUNT):
+    _ = page_index
+    _ = page_count
+    if mode == UI_MODE_OVERVIEW:
+        return (ADVISOR_BTN_CLOSE, ADVISOR_BTN_DETAILS)
+    return (ADVISOR_BTN_BACK, ADVISOR_BTN_NEXT)
+
+
+def ui_handle_button(state, button_index, page_count=UI_DETAIL_PAGE_COUNT):
+    """Return (new_state, close_dialog). button_index: 0=left, 1=right."""
+    mode = _as_text((state or {}).get(u'mode')) or UI_MODE_OVERVIEW
+    left_id, right_id = ui_button_ids(mode, (state or {}).get(u'page_index', 0), page_count)
+    action = right_id if button_index == 1 else left_id
+    return ui_apply_action(state, action, page_count)
+
+
+def ui_apply_action(state, action, page_count=UI_DETAIL_PAGE_COUNT):
+    """Apply advisor dialog action id (advisor_*)."""
+    st = dict(state or {})
+    act = _as_text(action)
+    if act == ADVISOR_BTN_CLOSE:
+        return st, True
+
+    mode = _as_text(st.get(u'mode')) or UI_MODE_OVERVIEW
+    page = st.get(u'page_index')
+    try:
+        page = int(page)
+    except Exception:
+        page = 0
+    page_count = max(1, int(page_count or UI_DETAIL_PAGE_COUNT))
+
+    if act == ADVISOR_BTN_DETAILS:
+        if mode == UI_MODE_OVERVIEW:
+            st[u'mode'] = UI_MODE_DETAIL
+            st[u'page_index'] = 0
+            return st, False
+        return st, True
+
+    if act == ADVISOR_BTN_BACK:
+        if mode == UI_MODE_OVERVIEW:
+            return st, True
+        if page <= 0:
+            st[u'mode'] = UI_MODE_OVERVIEW
+            st[u'page_index'] = 0
+        else:
+            st[u'page_index'] = page - 1
+        return st, False
+
+    if act == ADVISOR_BTN_NEXT:
+        if mode == UI_MODE_OVERVIEW:
+            st[u'mode'] = UI_MODE_DETAIL
+            st[u'page_index'] = 0
+            return st, False
+        if page >= page_count - 1:
+            st[u'mode'] = UI_MODE_OVERVIEW
+            st[u'page_index'] = 0
+        else:
+            st[u'page_index'] = page + 1
+        return st, False
+
+    return st, True
+
+
+def ui_map_dialog_result(state_or_labels, result):
+    if isinstance(state_or_labels, dict):
+        mode = _as_text(state_or_labels.get(u'mode')) or UI_MODE_OVERVIEW
+        page = state_or_labels.get(u'page_index', 0)
+    else:
+        labels = state_or_labels
+        mode = UI_MODE_OVERVIEW if labels and labels[0] == u'Закрыть' else UI_MODE_DETAIL
+        page = 0
+    left_id, right_id = ui_button_ids(mode, page)
+
+    if result is None:
+        return ADVISOR_BTN_CLOSE
+    rs = _as_text(result)
+    if rs in (ADVISOR_BTN_CLOSE, ADVISOR_BTN_BACK, ADVISOR_BTN_NEXT, ADVISOR_BTN_DETAILS):
+        return rs
+    if rs in (u'close', u'CLOSE'):
+        return ADVISOR_BTN_CLOSE
+    if rs in (u'submit', u'SUBMIT'):
+        return right_id
+    if result is True:
+        return right_id
+    if result is False:
+        return left_id
+    try:
+        idx = int(result)
+    except Exception:
+        return ADVISOR_BTN_CLOSE
+    return right_id if idx == 1 else left_id
+
+
+def ui_lines_for_state(model, state):
+    ui = (model or {}).get(u'ui_pages') or {}
+    mode = _as_text((state or {}).get(u'mode')) or UI_MODE_OVERVIEW
+    if mode == UI_MODE_OVERVIEW:
+        return list(ui.get(u'overview_lines') or model.get(u'body_lines') or [])
+    pages = ui.get(u'detail_pages') or []
+    idx = (state or {}).get(u'page_index')
+    try:
+        idx = int(idx)
+    except Exception:
+        idx = 0
+    if 0 <= idx < len(pages):
+        return list((pages[idx] or {}).get(u'lines') or [])
+    return []
+
+
+def ui_all_lines(model):
+    ui = (model or {}).get(u'ui_pages') or {}
+    out = list(ui.get(u'overview_lines') or [])
+    for pg in ui.get(u'detail_pages') or []:
+        out.extend((pg or {}).get(u'lines') or [])
+    return out
+
+
 def compose_advisor_mvp(report, config=None):
-    """Compose actionable user-facing advisor model (0.2.3)."""
+    """Compose actionable user-facing advisor model (0.2.22)."""
     cfg = dict(config or {})
     for k in (
         u'includeFitAdvice', u'includeEquipmentAdvice', u'includeConsumablesAdvice',
-        u'includeFieldModsAdvice', u'includeCrewSummary',
+        u'includeFieldModsAdvice', u'includeCrewSummary', u'includeAmmoAdvice',
     ):
         cfg.setdefault(k, True)
 
@@ -880,7 +1355,12 @@ def compose_advisor_mvp(report, config=None):
             u'playstyle': [],
             u'equipment_lines': [],
             u'target_line': None,
+            u'ammo_ui_lines': [],
+            u'consumables_ui_lines': [],
+            u'crew_ui_lines': [],
         }
+
+    ui_pages = build_advisor_ui_pages(model, cfg)
 
     return {
         u'title': u'Советник: %s' % _as_text(user_name),
@@ -895,22 +1375,35 @@ def compose_advisor_mvp(report, config=None):
         ),
         u'equipment_summary': u' '.join(model.get(u'equipment_lines') or []),
         u'consumables_summary': None,
-        u'field_mod_summary': [],
+        u'field_mod_summary': list(model.get(u'field_mod_lines') or []),
         u'crew_summary': None,
         u'limitations': [],
         u'confidence': u'partial',
         u'generated_for_int_cd': int_cd,
-        u'body_lines': model.get(u'body_lines') or [],
+        u'body_lines': ui_pages.get(u'overview_lines') or [],
+        u'ui_pages': ui_pages,
+        u'ui_version': u'0.2.40',
         u'main_change': None,
         u'playstyle': model.get(u'playstyle'),
         u'target_line': model.get(u'target_line'),
     }
 
 
-def format_dialog_message(model):
+def format_dialog_message(model, mode=UI_MODE_OVERVIEW, page_index=0):
     if not isinstance(model, dict):
         return u'Советник временно недоступен.'
-    lines = model.get(u'body_lines') or []
+    state = {u'mode': mode, u'page_index': page_index}
+    lines = ui_lines_for_state(model, state)
     if not lines:
         return _as_text(model.get(u'role')) or u'Нет данных.'
+    return u'\n'.join([_as_text(x) for x in lines if _as_text(x)])
+
+
+def format_all_dialog_text(model):
+    """All UI pages joined — for tests / diagnostics."""
+    if not isinstance(model, dict):
+        return u''
+    lines = ui_all_lines(model)
+    if not lines:
+        return format_dialog_message(model)
     return u'\n'.join([_as_text(x) for x in lines if _as_text(x)])
