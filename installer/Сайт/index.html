@@ -468,11 +468,23 @@
 
     }
 
-    .release {
+    .panel-block {
 
       max-width: 48rem;
 
-      margin: 0 auto clamp(1rem, 2.8vw, 1.5rem);
+      width: 100%;
+
+      margin-left: auto;
+
+      margin-right: auto;
+
+      box-sizing: border-box;
+
+    }
+
+    .release {
+
+      margin-bottom: clamp(1rem, 2.8vw, 1.5rem);
 
       padding: clamp(0.85rem, 2.2vw, 1.15rem) clamp(1rem, 2.5vw, 1.35rem);
 
@@ -534,9 +546,9 @@
 
     .mods-section {
 
-      max-width: 52rem;
+      margin-top: clamp(1rem, 2.8vw, 1.5rem);
 
-      margin: clamp(1.2rem, 3vw, 1.8rem) auto clamp(1rem, 2.8vw, 1.5rem);
+      margin-bottom: clamp(1rem, 2.8vw, 1.5rem);
 
       padding: clamp(0.85rem, 2.2vw, 1.15rem) clamp(1rem, 2.5vw, 1.35rem);
 
@@ -545,6 +557,62 @@
       border: 1px solid rgba(52, 54, 58, 0.95);
 
       border-radius: 6px;
+
+    }
+
+    .download-panel {
+
+      margin-bottom: clamp(1rem, 2.8vw, 1.5rem);
+
+      padding: clamp(1rem, 2.6vw, 1.45rem) clamp(1.05rem, 2.8vw, 1.55rem);
+
+      text-align: left;
+
+      background: rgba(21, 22, 24, 0.96);
+
+      border: 1px solid rgba(52, 54, 58, 0.95);
+
+      border-radius: 6px;
+
+      box-shadow:
+
+        inset 0 1px 0 rgba(255, 255, 255, 0.04),
+
+        0 6px 28px rgba(0, 0, 0, 0.52);
+
+    }
+
+    .download-panel h2 {
+
+      font-family: var(--font-display);
+
+      margin: 0 0 0.4rem;
+
+      font-size: clamp(0.98rem, 2.2vw, 1.18rem);
+
+      font-weight: 700;
+
+      text-transform: uppercase;
+
+      letter-spacing: 0.07em;
+
+      line-height: 1.08;
+
+      color: var(--fg);
+
+    }
+
+    .download-panel p {
+
+      margin: 0 0 0.65rem;
+
+      color: var(--muted);
+
+      font-size: clamp(0.8rem, 1.85vw, 0.945rem);
+
+      font-weight: 400;
+
+      line-height: 1.45;
 
     }
 
@@ -669,26 +737,6 @@
       line-height: 1.5;
 
     }
-
-    .deck-wg-only {
-
-      max-width: 48rem;
-
-      margin: 0 auto clamp(1rem, 2.8vw, 1.5rem);
-
-    }
-
-    @media (min-width: 720px) {
-
-      .deck.deck-wg-only {
-
-        grid-template-columns: 1fr;
-
-      }
-
-    }
-
-
 
     .deck {
 
@@ -1122,7 +1170,7 @@
 
     </section>
 
-    <section class="release" aria-labelledby="rel-2117">
+    <section class="release panel-block" aria-labelledby="rel-2117">
 
       <h2 id="rel-2117">Что нового в v2.1.17</h2>
 
@@ -1142,23 +1190,19 @@
 
     </section>
 
-    <div class="deck deck-wg-only">
+    <section class="download-panel panel-block" aria-labelledby="dl-wg">
 
-      <article>
+      <h2 id="dl-wg">World of Tanks</h2>
 
-        <h2>World of Tanks</h2>
+      <p>Сервер WG или Steam-клиент. Сборка v2.1.17.</p>
 
-        <p>Сервер WG или Steam-клиент. Сборка v2.1.17.</p>
+      <a class="btn btn-wg" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/latest/download/wormuZZ_ModPack_Installer_Latest.exe"><span>Скачать</span><small>WoT</small></a>
 
-        <a class="btn btn-wg" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/latest/download/wormuZZ_ModPack_Installer_Latest.exe"><span>Скачать</span><small>WoT</small></a>
+      <div class="fname">wormuZZ_ModPack_Installer_Latest.exe</div>
 
-        <div class="fname">wormuZZ_ModPack_Installer_Latest.exe</div>
+    </section>
 
-      </article>
-
-    </div>
-
-    <section class="mods-section" aria-labelledby="mods-wormuzz">
+    <section class="mods-section panel-block" aria-labelledby="mods-wormuzz">
 
       <h2 id="mods-wormuzz">Моды wormuZZ — как работают</h2>
 
