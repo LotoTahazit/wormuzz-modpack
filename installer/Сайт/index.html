@@ -12,7 +12,7 @@
 
   <meta name="theme-color" content="#0b0c0d" />
 
-  <meta name="description" content="wormuZZ ModPack — установщики для World of Tanks и «Мир танков»." />
+  <meta name="description" content="wormuZZ ModPack v2.1.17 — установщик для World of Tanks (WG). Собственные моды wormuZZ: F10, советник по танку, фиксация дистанции, EXPROMT_MAX, тащометр." />
 
   <title>wormuZZ ModPack — загрузки</title>
 
@@ -25,6 +25,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://page-views-api.ratneshc.com/script" data-site="wormuzz-modpack.org" data-path="/" defer></script>
 
   <style>
 
@@ -466,6 +468,226 @@
 
     }
 
+    .release {
+
+      max-width: 48rem;
+
+      margin: 0 auto clamp(1rem, 2.8vw, 1.5rem);
+
+      padding: clamp(0.85rem, 2.2vw, 1.15rem) clamp(1rem, 2.5vw, 1.35rem);
+
+      text-align: left;
+
+      background: rgba(21, 22, 24, 0.88);
+
+      border: 1px solid rgba(52, 54, 58, 0.95);
+
+      border-radius: 6px;
+
+    }
+
+    .release h2 {
+
+      margin: 0 0 0.55rem;
+
+      font-size: clamp(0.92rem, 2vw, 1.05rem);
+
+      font-weight: 600;
+
+      color: #d4a017;
+
+    }
+
+    .release p, .release li {
+
+      margin: 0 0 0.45rem;
+
+      font-size: clamp(0.78rem, 1.85vw, 0.92rem);
+
+      color: #9aa1ab;
+
+      line-height: 1.55;
+
+    }
+
+    .release ul {
+
+      margin: 0;
+
+      padding-left: 1.15rem;
+
+    }
+
+    .release li:last-child {
+
+      margin-bottom: 0;
+
+    }
+
+    .release strong {
+
+      color: #c2c6ce;
+
+      font-weight: 600;
+
+    }
+
+    .mods-section {
+
+      max-width: 52rem;
+
+      margin: clamp(1.2rem, 3vw, 1.8rem) auto clamp(1rem, 2.8vw, 1.5rem);
+
+      padding: clamp(0.85rem, 2.2vw, 1.15rem) clamp(1rem, 2.5vw, 1.35rem);
+
+      background: rgba(21, 22, 24, 0.88);
+
+      border: 1px solid rgba(52, 54, 58, 0.95);
+
+      border-radius: 6px;
+
+    }
+
+    .mods-section h2 {
+
+      margin: 0 0 0.35rem;
+
+      font-size: clamp(0.92rem, 2vw, 1.05rem);
+
+      font-weight: 600;
+
+      color: #d4a017;
+
+    }
+
+    .mods-section .mods-lead {
+
+      margin: 0 0 0.85rem;
+
+      font-size: clamp(0.78rem, 1.85vw, 0.9rem);
+
+      color: #8a919c;
+
+      line-height: 1.5;
+
+    }
+
+    .mod-list {
+
+      margin: 0;
+
+      padding: 0;
+
+      list-style: none;
+
+      display: grid;
+
+      gap: 0.75rem;
+
+    }
+
+    .mod-item {
+
+      padding: 0.72rem 0.85rem;
+
+      background: rgba(12, 13, 15, 0.65);
+
+      border: 1px solid rgba(42, 43, 47, 0.9);
+
+      border-radius: 5px;
+
+    }
+
+    .mod-item h3 {
+
+      margin: 0 0 0.35rem;
+
+      font-size: clamp(0.84rem, 1.95vw, 0.96rem);
+
+      font-weight: 600;
+
+      color: #e0e4ea;
+
+    }
+
+    .mod-item p {
+
+      margin: 0;
+
+      font-size: clamp(0.76rem, 1.8vw, 0.88rem);
+
+      color: #9aa1ab;
+
+      line-height: 1.55;
+
+    }
+
+    .mod-item p + p {
+
+      margin-top: 0.35rem;
+
+    }
+
+    .mod-tag {
+
+      display: inline-block;
+
+      margin-left: 0.35rem;
+
+      padding: 0.08rem 0.38rem;
+
+      font-size: 0.68rem;
+
+      font-weight: 600;
+
+      letter-spacing: 0.04em;
+
+      text-transform: uppercase;
+
+      color: #1a1408;
+
+      background: linear-gradient(180deg, #e8c96a 0%, #c9a23a 100%);
+
+      border-radius: 3px;
+
+      vertical-align: middle;
+
+    }
+
+    .mods-third {
+
+      margin: 0.85rem 0 0;
+
+      padding-top: 0.75rem;
+
+      border-top: 1px solid rgba(52, 54, 58, 0.7);
+
+      font-size: clamp(0.74rem, 1.75vw, 0.86rem);
+
+      color: #7a828e;
+
+      line-height: 1.5;
+
+    }
+
+    .deck-wg-only {
+
+      max-width: 28rem;
+
+      margin-inline: auto;
+
+    }
+
+    @media (min-width: 720px) {
+
+      .deck-wg-only {
+
+        grid-template-columns: 1fr;
+
+      }
+
+    }
+
 
 
     .deck {
@@ -773,6 +995,68 @@
 
     }
 
+
+
+    .site-footer {
+
+      margin-top: clamp(1.75rem, 4vw, 2.75rem);
+
+      padding: 1rem 0 0.25rem;
+
+      border-top: 1px solid var(--line-dim);
+
+      text-align: center;
+
+      color: var(--muted);
+
+      font-size: 0.78rem;
+
+      letter-spacing: 0.04em;
+
+    }
+
+
+
+    .visitor-stats {
+
+      display: inline-flex;
+
+      flex-wrap: wrap;
+
+      align-items: center;
+
+      justify-content: center;
+
+      gap: 0.35rem 0.85rem;
+
+    }
+
+
+
+    .visitor-stats strong {
+
+      color: var(--gold-hit);
+
+      font-family: var(--font-display);
+
+      font-weight: 700;
+
+      font-size: 1.05em;
+
+      letter-spacing: 0.06em;
+
+    }
+
+
+
+    .visitor-stats .dot {
+
+      opacity: 0.35;
+
+      user-select: none;
+
+    }
+
   </style>
 
 </head>
@@ -783,7 +1067,7 @@
     <div class="bg-photo" aria-hidden="true"></div>
   </div>
 
-  <!-- Releases v2.1.4; рядом с index.html положены banner.png и favicon.ico -->
+  <!-- Releases v2.1.17; рядом с index.html положены banner.png и favicon.ico -->
 
   <main>
 
@@ -801,7 +1085,7 @@
 
           <span class="badge gold">XVM · EXPROMT_MAX</span>
 
-          <span class="badge">WG + Lesta</span>
+          <span class="badge">World of Tanks (WG)</span>
 
           <span class="badge gold">installer</span>
 
@@ -817,11 +1101,11 @@
 
         <h1>wormuZZ ModPack</h1>
 
-        <span class="ver">v2.1.4</span>
+        <span class="ver">v2.1.17</span>
 
       </div>
 
-      <p class="sub">WG / Steam · «Мир танков» (Lesta)</p>
+      <p class="sub">World of Tanks / Steam · автор <strong>wormuZZ</strong></p>
 
     </header>
 
@@ -829,41 +1113,222 @@
 
       <p>
 
-        Выберите <strong>World of Tanks</strong> или <strong>«Мир танков»</strong> и запустите скачанный .exe как обычный инсталлятор модпака.
+        Скачайте установщик для <strong>World of Tanks (WG)</strong> и запустите .exe как обычный инсталлятор модпака.
+        «Мир танков» (Lesta) на сайте временно отключён — ведём только WG-сборку.
+
+        Автор сборки и собственных модов: <strong>wormuZZ</strong>.
 
       </p>
 
     </section>
 
-    <div class="deck">
+    <section class="release" aria-labelledby="rel-2117">
+
+      <h2 id="rel-2117">Что нового в v2.1.17</h2>
+
+      <p>Обновление модпака <strong>2.1.17</strong> для клиента WG <strong>2.3.1.x</strong>.</p>
+
+      <ul>
+
+        <li><strong>Советник по танку 0.2.47</strong> — стабильный разбор после боя, единый snapshot данных.</li>
+
+        <li><strong>Фиксация дистанции 0.12.8</strong> — lock/auto только при дистанции <strong>&gt;100&nbsp;м</strong> (меньше «задирания» прицела).</li>
+
+        <li>«Личный тренер» (Smart Coach) <strong>не ставится</strong> — снят с публичной поставки с v2.1.13.</li>
+
+      </ul>
+
+      <p><a rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/tag/v2.1.17">Changelog v2.1.17 на GitHub</a></p>
+
+    </section>
+
+    <div class="deck deck-wg-only">
 
       <article>
 
         <h2>World of Tanks</h2>
 
-        <p>Сервер WG или Steam-клиент. Этой сборкой не ставить клиент Лесты.</p>
+        <p>Сервер WG или Steam-клиент. Сборка v2.1.17.</p>
 
-        <a class="btn btn-wg" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/download/v2.1.4/wormuZZ_ModPack_v2.1.4_Installer.exe"><span>Скачать</span><small>WoT</small></a>
+        <a class="btn btn-wg" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/latest/download/wormuZZ_ModPack_Installer_Latest.exe"><span>Скачать</span><small>WoT</small></a>
 
-        <div class="fname">wormuZZ_ModPack_v2.1.4_Installer.exe</div>
-
-      </article>
-
-      <article>
-
-        <h2>Мир танков</h2>
-
-        <p>Клиент Лесты. Отдельный установщик и пути — только под Mir&nbsp;Tanks.</p>
-
-        <a class="btn btn-mt" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/download/v2.1.4/wormuZZ_ModPack_MirTanks_v2.1.4_Installer.exe"><span>Скачать</span><small>Mir</small></a>
-
-        <div class="fname">wormuZZ_ModPack_MirTanks_v2.1.4_Installer.exe</div>
+        <div class="fname">wormuZZ_ModPack_Installer_Latest.exe</div>
 
       </article>
 
     </div>
 
+    <section class="mods-section" aria-labelledby="mods-wormuzz">
+
+      <h2 id="mods-wormuzz">Моды wormuZZ — как работают</h2>
+
+      <p class="mods-lead">Подробно — только собственные моды автора. Сторонние (XVM-движок, ProTanki и т.д.) идут в комплекте, но не перечислены здесь.</p>
+
+      <ul class="mod-list">
+
+        <li class="mod-item">
+
+          <h3>F10 «Случайный танк»<span class="mod-tag">wormuZZ</span></h3>
+
+          <p>В ангаре — кнопка над каруселью и рулетка имён. Короткий клик по кнопке (или <strong>F10</strong>) крутит случайный танк из вашего ангара; зажатие и перетаскивание только двигает кнопку (позиция сохраняется).</p>
+
+          <p>Логика — мод <code>wormuzz.random_vehicle</code>; виджет и рулетка — XVM EXPROMT_MAX + py_macro.</p>
+
+        </li>
+
+        <li class="mod-item">
+
+          <h3>Советник по танку<span class="mod-tag">wormuZZ</span></h3>
+
+          <p>В ангаре: <strong>ПКМ по танку → «Советник по танку»</strong> или <strong>Ctrl+Shift+A</strong>. Read-only окно: роль, оборудование, снаряды, прогресс, советы с цифрами; после боя данные обновляются из результатов боя.</p>
+
+          <p>Только WG. Не меняет экипировку и не нажимает кнопки за вас.</p>
+
+        </li>
+
+        <li class="mod-item">
+
+          <h3>Фиксация баллистической дистанции<span class="mod-tag">wormuZZ</span></h3>
+
+          <p>Когда прицел «улетает» на дальний фон, снаряд перелетает цель. Мод запоминает дистанцию наводки: удерживайте <strong>E</strong> — расчёт держится на этих метрах; в снайпере есть авто-фиксация ~3&nbsp;с после потери цели.</p>
+
+          <p>С v0.12.8 фиксация включается только если дистанция <strong>больше 100&nbsp;м</strong> — вблизи прицел не «задирается». Своя реализация wormuZZ (не копия BalCalcMod).</p>
+
+        </li>
+
+        <li class="mod-item">
+
+          <h3>Фильтр «Курс обмена»<span class="mod-tag">wormuZZ</span></h3>
+
+          <p>В окне обмена опыта скрывает из списка технику, которую обычно не «сжигают»: остаются премиум, ивентовая и техника с allowlist-тегами (premium, event_battle, comp7 и др.).</p>
+
+          <p>Только UI-фильтр списка — не меняет цену обмена и не блокирует сервер.</p>
+
+        </li>
+
+        <li class="mod-item">
+
+          <h3>NIDIN — гид по полевой модернизации<span class="mod-tag">wormuZZ</span></h3>
+
+          <p>В окне полевой модернизации (ПМ) подсвечивает варианты по пресетам NIDIN под роль танка. <strong>Ctrl+Shift+N</strong> — выключить подсказку. Только подсказка, без автопрокачки.</p>
+
+        </li>
+
+        <li class="mod-item">
+
+          <h3>EXPROMT_MAX (конфиг XVM)<span class="mod-tag">wormuZZ</span></h3>
+
+          <p>Основной интерфейс модпака: маркеры HP с градацией, «уши» игроков, точка засвета у врагов, damage log, F10-виджет, карусель и прочие XVM-экраны. Ставится поверх движка XVM 13.</p>
+
+        </li>
+
+        <li class="mod-item">
+
+          <h3>Тащометр<span class="mod-tag">wormuZZ</span></h3>
+
+          <p>В бою — оценка вашей игры словами (от «слабо» до «великолепно») с плавным цветом. Можно перетащить мышью; координаты сохраняются в userprefs XVM.</p>
+
+        </li>
+
+        <li class="mod-item">
+
+          <h3>Проверка обновления модпака<span class="mod-tag">wormuZZ</span></h3>
+
+          <p>При первом заходе в ангар сравнивает вашу версию с GitHub Releases; если вышла новее — предложит открыть эту страницу. Также: «Пуск» → «Проверка обновления модпака».</p>
+
+        </li>
+
+      </ul>
+
+      <p class="mods-third"><strong>Также в сборке (не wormuZZ):</strong> XVM 13, Винтик (smartequipment), Опасный светофор, Отметки на ствол, цветные попадания — авторы ProTanki/Yusha и др.; см. THIRD_PARTY_NOTICES в установщике.</p>
+
+    </section>
+
+    <footer class="site-footer">
+
+      <p class="visitor-stats" id="visitor-stats" aria-live="polite">
+
+        <span>Уникальных посетителей: <strong id="visitor-unique">—</strong></span>
+
+        <span class="dot" aria-hidden="true">·</span>
+
+        <span>Просмотров: <strong id="visitor-views">—</strong></span>
+
+      </p>
+
+      <p class="sub" style="margin-top:0.85rem">Автор модпака и собственных модов: <strong>wormuZZ</strong></p>
+
+    </footer>
+
   </main>
+
+  <script>
+
+    (function () {
+
+      var u = document.getElementById('visitor-unique');
+
+      var v = document.getElementById('visitor-views');
+
+      if (!u || !v) return;
+
+      var SITE = 'wormuzz-modpack.org';
+
+      var API = 'https://page-views-api.ratneshc.com/api/v1';
+
+      function fmt(n) { return Number(n).toLocaleString('ru-RU'); }
+
+      function show(el, n) { if (n != null && !isNaN(n)) el.textContent = fmt(n); }
+
+      function load(path, el) {
+
+        fetch(API + '/views?site=' + encodeURIComponent(SITE) + '&path=' + encodeURIComponent(path))
+
+          .then(function (r) { return r.json(); })
+
+          .then(function (d) { show(el, d && d.views); })
+
+          .catch(function () {});
+
+      }
+
+      function track(path) {
+
+        return fetch(API + '/track?site=' + encodeURIComponent(SITE) + '&path=' + encodeURIComponent(path), { keepalive: true }).catch(function () {});
+
+      }
+
+      function refresh() { load('/uni', u); load('/', v); }
+
+      try {
+
+        if (!localStorage.getItem('wzv_uni')) {
+
+          track('/uni').finally(function () {
+
+            try { localStorage.setItem('wzv_uni', '1'); } catch (e) {}
+
+            refresh();
+
+          });
+
+        } else {
+
+          refresh();
+
+        }
+
+      } catch (e) {
+
+        track('/uni').finally(refresh);
+
+      }
+
+      setTimeout(refresh, 1500);
+
+    })();
+
+  </script>
 
 </body>
 
