@@ -14,5 +14,4 @@ not_found_handling = "404-page"
 
 [vars]
 GIT_REPO = "LotoTahazit/wormuzz-mod"
-GIT_BRANCH = "main"
-GIT_SHA = ""
+GIT_BRANCH = "docs/modpack-github-2_1_0"
