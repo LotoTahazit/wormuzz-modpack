@@ -11,11 +11,6 @@ on:
       - 'workers/wormuzz-modpack/**'
       - '.github/workflows/deploy-modpack-site.yml'
   workflow_dispatch:
-    inputs:
-      ref:
-        description: 'Optional git ref (branch/tag/sha); default = latest pushed commit'
-        required: false
-        type: string
 
 concurrency:
   group: modpack-site-${{ github.ref }}
@@ -28,15 +23,13 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.inputs.ref || github.sha }}
 
       - name: Deploy Worker (static assets + git-backed HTML)
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --var GIT_BRANCH:${{ github.ref_name }} --var GIT_SHA:${{ github.sha }}
+          command: deploy
           workingDirectory: workers/wormuzz-modpack
 
       - name: Purge Cloudflare cache (instant HTML after git push)

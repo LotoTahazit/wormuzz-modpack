@@ -1,3 +1,7 @@
+wormuZZ ModPack 2.1.18 (WG). Клиент **2.4.0.0**: XVM **13.1.0.0083**, Винтик **smartequipment 8.1.00**, Отметки **gunmarkscalc 8.1.00** (+ gundecals), цветные попадания. **Светофор в WG-сборке не ставится** (нет актуального ProTanki enemyannouncer). Fallback `WotClientVersion` → 2.4.0.0. Синхрон версий с installer_mirtanks.iss.
+
+wormuZZ ModPack 2.1.17 (WG + «Мир танков»). **Советник по танку** обновлён до **0.2.47** (post-battle refresh без no_vehicle, snapshot single-source). **Фиксация дистанции** **0.12.8**: lock/auto только при дистанции **>100 м** (меньше — без «задирания» прицела). Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
+
 wormuZZ ModPack 2.1.16 (WG + «Мир танков»). Новый компонент WG: **Советник по танку** (wormuzz.tank_advisor, автор wormuZZ) — ПКМ по танку → «Советник по танку» или Ctrl+Shift+A; советы по роли/оборудованию с цифрами; read-only. Lesta: bump номера без Советника. Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.
 
 wormuZZ ModPack 2.1.15 (WG + «Мир танков»). Обновление модов под WG **2.3.1.0**: XVM **13.1.0.0033**, ProTanki (Винтик / Светофор / Отметки) из staging 2.3.1.0 / Lesta; без Gameface из ProTanki. Новый компонент **Цветные попадания** (damagestickers, `rvf\hits`). Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.

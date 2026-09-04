@@ -1,0 +1,17 @@
+wormuZZ ModPack — версия 2.1.20 (WG)
+
+Автор: wormuZZ
+
+Состав и обновления
+-------------------
+• Клиент WG 2.4.0.x: XVM 13.1.0.0083, Винтик 8.1, Отметки 8.1, цветные попадания.
+• Опасный светофор: ProTanki Enemy Announcer 3.4.08 (logicHighlightMinimap).
+• wormuZZ: F10 случайный танк, советник по танку, фиксация дистанции, XP-filter, NIDIN.
+• XVM EXPROMT_MAX + тащометр.
+• «Личный тренер» / Smart Coach по-прежнему не входит в публичную поставку.
+• «Мир танков» (Lesta) на сайте временно не публикуется.
+
+Имена сборок
+---------------------------------------
+• World of Tanks: wormuZZ_ModPack_v2.1.20_Installer.exe
+• Latest: wormuZZ_ModPack_Installer_Latest.exe

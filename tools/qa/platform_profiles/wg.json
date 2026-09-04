@@ -9,6 +9,7 @@
   "expected_packages": [
     "wormuzz.smart_guide.wotmod",
     "wormuzz.ballistic_reticle.wotmod",
+    "wormuzz.clear_shot.wotmod",
     "wormuzz.random_vehicle.wotmod"
   ],
   "forbidden_hardcoded_paths": [
