@@ -35,8 +35,6 @@ $WorktreePath = Join-Path $WorktreeRoot "wormuzz-v$Version-release"
 
 $WgVersioned = "wormuZZ_ModPack_v${Version}_Installer.exe"
 $MtVersioned = "wormuZZ_ModPack_MirTanks_v${Version}_Installer.exe"
-$WgLatest = 'wormuZZ_ModPack_Installer_Latest.exe'
-$MtLatest = 'wormuZZ_ModPack_MirTanks_Installer_Latest.exe'
 
 $Report = @{
     Version = $Version
@@ -56,11 +54,9 @@ $Report = @{
     MtSha = ''
     UploadVersionedWg = 'no'
     UploadVersionedMt = 'no'
-    UploadLatestWg = 'no'
-    UploadLatestMt = 'no'
     SiteUpdated = 'no'
-    WgButtonUrl = "$GhReleaseBase/latest/download/$WgLatest"
-    MtButtonUrl = "$GhReleaseBase/latest/download/$MtLatest"
+    WgButtonUrl = "$GhReleaseBase/download/$TagName/$WgVersioned"
+    MtButtonUrl = "$GhReleaseBase/download/$TagName/$MtVersioned"
     LatestVersionFile = 'no'
     SiteDeploy = 'SKIP'
     UpdaterBranch = 'N/A (GitHub Releases API /releases/latest, not raw branch file)'
@@ -244,8 +240,6 @@ function Prepare-UploadStaged {
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
     Copy-Item -LiteralPath (Join-Path $OutDir $WgVersioned) -Destination (Join-Path $stage $WgVersioned)
     Copy-Item -LiteralPath (Join-Path $OutDir $MtVersioned) -Destination (Join-Path $stage $MtVersioned)
-    Copy-Item -LiteralPath (Join-Path $OutDir $WgVersioned) -Destination (Join-Path $stage $WgLatest)
-    Copy-Item -LiteralPath (Join-Path $OutDir $MtVersioned) -Destination (Join-Path $stage $MtLatest)
     return $stage
 }
 
@@ -257,9 +251,7 @@ function Publish-GithubRelease {
     $stage = Prepare-UploadStaged (Join-Path $WorktreePath 'installer\Output')
     $assets = @(
         (Join-Path $stage $WgVersioned),
-        (Join-Path $stage $MtVersioned),
-        (Join-Path $stage $WgLatest),
-        (Join-Path $stage $MtLatest)
+        (Join-Path $stage $MtVersioned)
     )
     $exists = $false
     try {
@@ -288,8 +280,6 @@ function Publish-GithubRelease {
     if ($LASTEXITCODE -ne 0) { Fail 'GitHub release upload failed' }
     $Report.UploadVersionedWg = 'yes'
     $Report.UploadVersionedMt = 'yes'
-    $Report.UploadLatestWg = 'yes'
-    $Report.UploadLatestMt = 'yes'
     Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 }
 
@@ -318,8 +308,8 @@ function Update-OfficialSite {
     if (-not (Test-Path -LiteralPath $htmlPath)) { Fail "Site file missing: $htmlPath" }
     $html = [IO.File]::ReadAllText($htmlPath, [Text.Encoding]::UTF8)
     $relId = ($Version -replace '\.', '')
-    $wgUrl = "$GhReleaseBase/latest/download/$WgLatest"
-    $mtUrl = "$GhReleaseBase/latest/download/$MtLatest"
+    $wgUrl = "$GhReleaseBase/download/$TagName/$WgVersioned"
+    $mtUrl = "$GhReleaseBase/download/$TagName/$MtVersioned"
     $changelogUrl = "$GhReleaseBase/tag/$TagName"
 
     $html = [regex]::Replace($html, '(<!-- Releases )v[\d.]+', "`${1}v$Version")
@@ -343,10 +333,10 @@ function Update-OfficialSite {
 
     $html = [regex]::Replace($html,
         '(<div class="fname">)wormuZZ_ModPack(?:_v[\d.]+|_Installer_Latest)\.exe(</div>)',
-        "`${1}$WgLatest`${2}", 1)
+        "`${1}$WgVersioned`${2}", 1)
     $html = [regex]::Replace($html,
         '(<div class="fname">)wormuZZ_ModPack_MirTanks(?:_v[\d.]+|_Installer_Latest)\.exe(</div>)',
-        "`${1}$MtLatest`${2}", 1)
+        "`${1}$MtVersioned`${2}", 1)
 
     if ($html -notmatch 'releases/tag/v') {
         $html = [regex]::Replace($html,
@@ -440,8 +430,6 @@ function Write-FinalReport {
     Write-Host "Upload:"
     Write-Host "  versioned WG: $($Report.UploadVersionedWg)"
     Write-Host "  versioned Lesta: $($Report.UploadVersionedMt)"
-    Write-Host "  latest WG alias: $($Report.UploadLatestWg)"
-    Write-Host "  latest Lesta alias: $($Report.UploadLatestMt)"
     Write-Host "Official site:"
     Write-Host "  site updated: $($Report.SiteUpdated)"
     Write-Host "  WG button: $($Report.WgButtonUrl)"

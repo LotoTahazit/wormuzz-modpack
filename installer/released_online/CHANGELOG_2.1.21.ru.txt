@@ -11,4 +11,3 @@ wormuZZ ModPack — релиз 2.1.21 (WG)
 Файлы сборки
 ---------------------------------------
 • World of Tanks: wormuZZ_ModPack_v2.1.21_Installer.exe
-• Latest: wormuZZ_ModPack_Installer_Latest.exe
