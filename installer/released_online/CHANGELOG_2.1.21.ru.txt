@@ -1,0 +1,14 @@
+wormuZZ ModPack — релиз 2.1.21 (WG)
+
+Автор: wormuZZ
+
+Что в обновлении
+-------------------
+• Советник по танку 0.2.47: кнопка «Подробнее» открывает страницы деталей
+  (WG SimpleDialog: DIALOG_BUTTON_ID.SUBMIT/CLOSE).
+• Остальной состав WG как в 2.1.20 (Светофор ProTanki, без clear_shot).
+
+Файлы сборки
+---------------------------------------
+• World of Tanks: wormuZZ_ModPack_v2.1.21_Installer.exe
+• Latest: wormuZZ_ModPack_Installer_Latest.exe

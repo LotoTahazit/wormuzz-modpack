@@ -1,3 +1,5 @@
+wormuZZ ModPack 2.1.21 (WG). **Советник по танку 0.2.47:** «Подробнее» снова открывает страницы (кнопки SimpleDialog через DIALOG_BUTTON_ID.SUBMIT/CLOSE). Состав: Светофор ProTanki, без clear_shot.
+
 wormuZZ ModPack 2.1.18 (WG). Клиент **2.4.0.0**: XVM **13.1.0.0083**, Винтик **smartequipment 8.1.00**, Отметки **gunmarkscalc 8.1.00** (+ gundecals), цветные попадания. **Светофор в WG-сборке не ставится** (нет актуального ProTanki enemyannouncer). Fallback `WotClientVersion` → 2.4.0.0. Синхрон версий с installer_mirtanks.iss.
 
 wormuZZ ModPack 2.1.17 (WG + «Мир танков»). **Советник по танку** обновлён до **0.2.47** (post-battle refresh без no_vehicle, snapshot single-source). **Фиксация дистанции** **0.12.8**: lock/auto только при дистанции **>100 м** (меньше — без «задирания» прицела). Синхрон: installer.iss, installer_mirtanks.iss, modpack_latest_version.txt, лендинг Сайт\index.html.

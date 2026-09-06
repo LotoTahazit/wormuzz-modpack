@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Сборка wormuzz.tank_advisor.wotmod (MVP 0.2.41; не для installer)."""
+"""Сборка wormuzz.tank_advisor.wotmod (MVP 0.2.47; не для installer)."""
 from __future__ import print_function
 
 import os

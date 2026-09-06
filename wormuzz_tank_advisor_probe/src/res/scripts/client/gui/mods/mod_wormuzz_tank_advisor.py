@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-wormuZZ Tank Advisor MVP 0.2.41 — hangar advisor (WG 2.3.x).
+wormuZZ Tank Advisor MVP 0.2.47 — hangar advisor (WG 2.3.x / 2.4.x).
 Read-only. Context menu + Ctrl+Shift+A. No XVM / OpenWG / Gameface. No mutations.
 Log: [wormuzz.tank_advisor]
 """
@@ -4361,39 +4361,42 @@ _ADVISOR_DIALOG_SIG = u'SimpleDialogMeta(title,message,buttons)'
 
 
 def _build_advisor_dialog_buttons(labels, mode):
+    _ = mode
     try:
         from gui.Scaleform.daapi.view.dialogs import ISimpleDialogButtonsMeta
     except Exception:
         class ISimpleDialogButtonsMeta(object):
             pass
+    try:
+        from gui.Scaleform.daapi.view.dialogs import DIALOG_BUTTON_ID
+        _submit_id = DIALOG_BUTTON_ID.SUBMIT
+        _close_id = DIALOG_BUTTON_ID.CLOSE
+    except Exception:
+        _submit_id = u'submit'
+        _close_id = u'close'
 
     class _AdvisorDialogButtons(ISimpleDialogButtonsMeta):
-        def __init__(self, left_label, right_label, left_id, right_id):
+        def __init__(self, left_label, right_label):
             self._left = left_label
             self._right = right_label
-            self._left_id = left_id
-            self._right_id = right_id
 
         def getLabels(self):
+            # WG SimpleDialog callback is bool(id==SUBMIT) — custom ids never work.
             if self._right is None:
                 return [{
-                    u'id': self._left_id,
+                    u'id': _close_id,
                     u'label': self._left,
                     u'focused': True,
                 }]
             return [
-                {u'id': self._right_id, u'label': self._right, u'focused': True},
-                {u'id': self._left_id, u'label': self._left, u'focused': False},
+                {u'id': _submit_id, u'label': self._right, u'focused': True},
+                {u'id': _close_id, u'label': self._left, u'focused': False},
             ]
 
     lb = list(labels or (u'Закрыть',))
-    if _mvp is not None:
-        left_id, right_id = _mvp.ui_button_ids(mode, 0)
-    else:
-        left_id, right_id = u'advisor_close', u'advisor_details'
     if len(lb) <= 1:
-        return _AdvisorDialogButtons(lb[0] if lb else u'Закрыть', None, left_id, None)
-    return _AdvisorDialogButtons(lb[0], lb[1], left_id, right_id)
+        return _AdvisorDialogButtons(lb[0] if lb else u'Закрыть', None)
+    return _AdvisorDialogButtons(lb[0], lb[1])
 
 
 def _cancel_advisor_dialog_reopen():
@@ -4450,6 +4453,11 @@ def _dialog_closed(result=None):
         _cancel_advisor_dialog_reopen()
         return
     state = _dialog_session.get(u'state') or {}
+    try:
+        _info(u'advisor_dialog_result raw=%s type=%s mode=%s page=%s' % (
+            result, type(result).__name__, state.get(u'mode'), state.get(u'page_index', 0)))
+    except Exception:
+        pass
     action = _mvp.ui_map_dialog_result(state, result)
     if action == _mvp.ADVISOR_BTN_CLOSE:
         _terminate_advisor_dialog_session()
@@ -5281,7 +5289,7 @@ def init():
             pass
     _session_cache = None
     _baseline_build_token = 0
-    _info(u'init enabled=%s mvp=0.2.40' % _enabled)
+    _info(u'init enabled=%s mvp=0.2.47' % _enabled)
     if not _enabled:
         _info(u'disabled by config — set res_mods/configs/wormuzz/tank_advisor.json enabled=true')
         return

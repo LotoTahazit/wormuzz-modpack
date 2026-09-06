@@ -12,16 +12,16 @@
 #define RandomUiMod "wormuzz.random_vehicle.ui.wotmod"
 #define XpConvertFilterMod "wormuzz.xp_convert_filter.wotmod"
 #define BalDistMod "wormuzz.ballistic_reticle.wotmod"
-#define ClearShotMod "wormuzz.clear_shot.wotmod"
 #define NidinMod "wormuzz.nidin_setup.wotmod"
 #define TankAdvisorMod "wormuzz.tank_advisor.wotmod"
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.1.20"
+#define ModPackVersion "2.1.21"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве.
 #define WotClientVersion "2.4.0.0"
-; Staging WG 2.4.0.0: XVM 0083, Винтик 8.1, Отметки 8.1, svetofor, попадания, clear_shot.
+; Staging WG 2.4.0.0: XVM 0083, Винтик 8.1, Отметки 8.1, svetofor (enemyannouncer), попадания.
+; clear_shot НЕ в составе: конфликтует со светофором на миникарте.
 ; В игру — mods\<version.xml>.
 
 ; ── Автопроверка сборки модпака (утилита modpack_tools\update_check\) ──
@@ -82,7 +82,6 @@ Name: "rvf\gunmarks"; Description: "  • Отметки на ствол (ProTan
 Name: "rvf\hits"; Description: "  • Цветные отметки попадания (ProTanki)"; Types: custom
 Name: "rvf\xpfilter"; Description: "  • Фильтр «Курс обмена» — allowlist прем/награда/ивент (wormuZZ)"; Types: custom
 Name: "rvf\baldist"; Description: "  • Фиксация баллистической дистанции (E) — без перелёта (wormuZZ)"; Types: custom
-Name: "rvf\clearshot"; Description: "  • Прострел на миникарте — маркер на враге в LOS (wormuZZ)"; Types: custom
 Name: "rvf\nidin"; Description: "  • NIDIN: подсказка ПМ (wormuZZ, WG)"; Types: custom
 Name: "rvf\advisor"; Description: "  • Советник по танку в ангаре (wormuZZ, WG)"; Types: custom
 Name: "xvm"; Description: "▶ Интерфейс (XVM, EXPROMT_MAX, адаптация wormuZZ)"; Types: custom
@@ -95,7 +94,6 @@ Name: "xvm\tachometer"; Description: "  • Тащометр (wormuZZ)"; Types: 
 Source: "{#WotModFile}"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: ignoreversion
 Source: "{#XpConvertFilterMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion
 Source: "{#BalDistMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion
-Source: "{#ClearShotMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\clearshot"; Flags: ignoreversion
 Source: "{#NidinMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#TankAdvisorMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\advisor"; Flags: ignoreversion
@@ -196,16 +194,15 @@ begin
       + 'ЧТО ДЕЛАЕТ: запоминает дистанцию до цели/прицела и удерживает её в расчёте наводки (correctAim): направление прицела то же, баллистика — на зафиксированных метрах. Не автоприцел; разброс и упреждение — на игроке.' + #13#10 + #13#10
       + 'КАК: наведи → зажми E (цифра «XXX м») → стреляй, пока E зажата; отпустил E — цифра и фиксация снимаются. В снайпере: авто ~3 с после потери засвета (без цифры).' + #13#10 + #13#10
       + 'Пока нет: меню в ангаре, кнопка мыши, колёсико для арты, настройка индикатора.';
-    8: Txt := 'Прострел на миникарте (wormuZZ): родные значки засвеченных врагов чуть ярче, если до них есть геометрический LOS. Без своих маркеров/прямоугольников. Не считает пробитие.';
-    9: Txt := 'NIDIN гид (wormuZZ, WG): подсветка ПМ по nidin.ru.' + #13#10
+    8: Txt := 'NIDIN гид (wormuZZ, WG): подсветка ПМ по nidin.ru.' + #13#10
       + 'Включён автоматически — откройте ПМ, варианты уже подсвечены.' + #13#10
       + 'Ctrl+Shift+N — выключить на этом танке.' + #13#10
       + 'Пресеты с nidin.ru; на WG дерево ПМ у части танков может отличаться.';
-    10: Txt := 'Советник по танку (wormuZZ, автор wormuZZ): в ангаре подсказывает роль, подходит ли танк, как играть и какое оборудование ставить — с цифрами выигрыша/потери.' + #13#10
+    9: Txt := 'Советник по танку (wormuZZ, автор wormuZZ): в ангаре подсказывает роль, подходит ли танк, как играть и какое оборудование ставить — с цифрами выигрыша/потери.' + #13#10
       + 'Ctrl+Shift+A или ПКМ по танку → «Советник».' + #13#10
       + 'Read-only: ничего не ставит и не покупает. Пока только World of Tanks (WG).';
-    11: Txt := 'XVM + EXPROMT_MAX: уши, миникарта, логи; сюда же входит кнопка «F10 / Случайный танк» над каруселью (py_macro + виджет). Тащометр — подпункт ниже.';
-    12: Txt := 'Тащометр: «шкаляр» боя (урон, фраги, захват, ассисты, танкование).';
+    10: Txt := 'XVM + EXPROMT_MAX: уши, миникарта, логи; сюда же входит кнопка «F10 / Случайный танк» над каруселью (py_macro + виджет). Тащометр — подпункт ниже.';
+    11: Txt := 'Тащометр: «шкаляр» боя (урон, фраги, захват, ассисты, танкование).';
   end;
   CompDescLabel.Caption := Txt;
 end;
@@ -1147,6 +1144,8 @@ var
 begin
   ModsRel := 'mods\' + GetResolvedModsVersion;
   DeleteMaskInRel(ModsRel, 'net.openwg.gameface_*.wotmod');
+  { clear_shot снят с пака — leftover с миникарты убираем всегда. }
+  DeleteMaskInRel(ModsRel, 'wormuzz.clear_shot*.wotmod');
   if not WizardIsComponentSelected('rvf\wintik') then
     DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.wotmod');
   if not WizardIsComponentSelected('rvf\traffic') then

@@ -1190,7 +1190,8 @@ def ui_button_labels(mode, page_index=0, page_count=UI_DETAIL_PAGE_COUNT):
     _ = page_count
     if mode == UI_MODE_OVERVIEW:
         return (u'Закрыть', u'Подробнее')
-    return (u'Назад', u'Далее')
+    # WG SimpleDialog: left=CLOSE (False), right=SUBMIT (True) — «Назад» неотличим от X/Esc.
+    return (u'Закрыть', u'Далее')
 
 
 def ui_button_ids(mode, page_index=0, page_count=UI_DETAIL_PAGE_COUNT):
@@ -1198,7 +1199,7 @@ def ui_button_ids(mode, page_index=0, page_count=UI_DETAIL_PAGE_COUNT):
     _ = page_count
     if mode == UI_MODE_OVERVIEW:
         return (ADVISOR_BTN_CLOSE, ADVISOR_BTN_DETAILS)
-    return (ADVISOR_BTN_BACK, ADVISOR_BTN_NEXT)
+    return (ADVISOR_BTN_CLOSE, ADVISOR_BTN_NEXT)
 
 
 def ui_handle_button(state, button_index, page_count=UI_DETAIL_PAGE_COUNT):
@@ -1275,10 +1276,11 @@ def ui_map_dialog_result(state_or_labels, result):
         return ADVISOR_BTN_CLOSE
     if rs in (u'submit', u'SUBMIT'):
         return right_id
+    # WG SimpleDialog._callHandler: only bool (submit→True, close/X/Esc→False).
     if result is True:
         return right_id
     if result is False:
-        return left_id
+        return ADVISOR_BTN_CLOSE
     try:
         idx = int(result)
     except Exception:
