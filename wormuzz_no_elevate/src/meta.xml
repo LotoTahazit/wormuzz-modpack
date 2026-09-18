@@ -1,0 +1,7 @@
+<root>
+	<id>wormuzz.no_elevate</id>
+	<version>0.1.0</version>
+	<name>Без задирания пушки (wormuZZ)</name>
+	<author>wormuZZ</author>
+	<description>Не даёт пушке задираться на близкие дома/стены: короткий луч в статику вверх заменяется направлением камеры на рабочую дистанцию. Враги вблизи не трогаются.</description>
+</root>
