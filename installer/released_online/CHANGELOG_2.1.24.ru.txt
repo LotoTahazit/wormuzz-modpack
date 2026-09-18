@@ -1,6 +1,7 @@
 wormuZZ ModPack 2.1.24 (Мир танков / Lesta)
 
-• Клиент Lesta 1.45.0.0: XVM 13.1.0.0088, OpenWG common 2.8.0.
+• Клиент Lesta 1.45.0.0: XVM 13.1.0.0084, OpenWG common 2.7.7.
+• Hotfix боя: 0086/0088 ломали уши и лог урона (PlayersPanelUI); один OpenWG без дублей.
 • Винтик smartequipment 8.1.01 (ProTanki).
 • Светофор 3.4.08, Отметки 8.1, цветные попадания — staging 1.45.0.0.
 • Свои: F10, XP-filter, баллистика, NIDIN, EXPROMT_MAX, тащометр.

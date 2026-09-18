@@ -67,7 +67,7 @@ Name: "xvm\tachometer"; Description: "  • Тащометр (макрос wormu
 ; ── F10 рандомайзер (wormuZZ, Lesta MT) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\Рандомный танк\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\Рандомный танк ui\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
-; ── XVM Lesta 13.1.0.0088: xvm\lesta\mods\payload\ → mods\<версия клиента> ──
+; ── XVM Lesta 13.1.0.0084 + OpenWG 2.7.7 (0086/0088 classic SWF: PlayersPanelUI) ──
 Source: "xvm\lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\net.openwg.gameface_*.mtmod"
 ; ── XVM res_mods: default, py_macro, shared_resources ──
 Source: "xvm\lesta\res_mods\*"; DestDir: "{app}\res_mods"; Excludes: "xvm.xc.sample;__pycache__;*.pyc;{#LestaClientVersion}"; Components: xvm; Flags: recursesubdirs ignoreversion
@@ -968,6 +968,9 @@ begin
   ModsRel := 'mods\' + GetResolvedModsVersion;
   DeleteGamefaceInModsRel(ModsRel);
   DeleteGamefaceAllModsVersions;
+  { Только OpenWG от XVM (2.7.7). Хвосты 2.1.2 / 2.8.0 ломают Scaleform-бой. }
+  DeleteMaskInRel(ModsRel + '\net.openwg', 'net.openwg.common_2.1.2.mtmod');
+  DeleteMaskInRel(ModsRel + '\net.openwg', 'net.openwg.common_2.8.0*.mtmod');
   if not WizardIsComponentSelected('rvf\wintik') then
     DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.mtmod');
   if not WizardIsComponentSelected('rvf\traffic') then
