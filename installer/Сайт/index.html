@@ -439,12 +439,36 @@
       text-underline-offset: 0.18em;
       text-decoration-thickness: 1px;
       text-decoration-color: rgba(212, 160, 23, 0.55);
+      cursor: pointer;
     }
 
     a.author-mail:hover,
     a.author-mail:focus-visible {
       color: #f0dc96;
       text-decoration-color: #d4a017;
+    }
+
+    .mail-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 1.4rem;
+      transform: translateX(-50%) translateY(0.4rem);
+      z-index: 50;
+      padding: 0.55rem 0.95rem;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 160, 23, 0.45);
+      background: rgba(18, 16, 12, 0.94);
+      color: #f0dc96;
+      font-size: 0.86rem;
+      letter-spacing: 0.02em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .mail-toast.is-on {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
 
@@ -1168,7 +1192,7 @@
 
       </div>
 
-      <p class="sub">World of Tanks / Steam · автор <a class="author-mail" href="mailto:wormus74@gmail.com"><strong>wormuZZ</strong></a></p>
+      <p class="sub">World of Tanks / Steam · автор <a class="author-mail" href="mailto:wormus74@gmail.com" title="Скопировать wormus74@gmail.com"><strong>wormuZZ</strong></a></p>
 
     </header>
 
@@ -1179,7 +1203,7 @@
         Скачайте установщик для <strong>World of Tanks (WG)</strong> и запустите .exe как обычный инсталлятор модпака.
         «Мир танков» (Lesta) на сайте временно отключён — ведём только WG-сборку.
 
-        Автор сборки и собственных модов: <a class="author-mail" href="mailto:wormus74@gmail.com"><strong>wormuZZ</strong></a>.
+        Автор сборки и собственных модов: <a class="author-mail" href="mailto:wormus74@gmail.com" title="Скопировать wormus74@gmail.com"><strong>wormuZZ</strong></a>.
 
       </p>
 
@@ -1317,11 +1341,13 @@
 
       </p>
 
-      <p class="sub" style="margin-top:0.85rem">Автор модпака и собственных модов: <a class="author-mail" href="mailto:wormus74@gmail.com"><strong>wormuZZ</strong></a></p>
+      <p class="sub" style="margin-top:0.85rem">Автор модпака и собственных модов: <a class="author-mail" href="mailto:wormus74@gmail.com" title="Скопировать wormus74@gmail.com"><strong>wormuZZ</strong></a></p>
 
     </footer>
 
   </main>
+
+  <div class="mail-toast" id="mail-toast" role="status" aria-live="polite"></div>
 
   <script>
 
@@ -1387,6 +1413,49 @@
 
       setTimeout(refresh, 1500);
 
+    })();
+
+    (function () {
+      var MAIL = 'wormus74@gmail.com';
+      var toast = document.getElementById('mail-toast');
+      var hideTimer = 0;
+      function flash(msg) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('is-on');
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(function () { toast.classList.remove('is-on'); }, 2200);
+      }
+      function copyMail() {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(MAIL);
+        }
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = MAIL;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            if (document.execCommand('copy')) resolve();
+            else reject();
+          } catch (e) { reject(e); }
+          document.body.removeChild(ta);
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a.author-mail') : null;
+        if (!a) return;
+        e.preventDefault();
+        copyMail().then(function () {
+          flash('Скопировано: ' + MAIL);
+        }).catch(function () {
+          flash(MAIL);
+          window.prompt('Скопируйте адрес:', MAIL);
+        });
+      });
     })();
 
   </script>
