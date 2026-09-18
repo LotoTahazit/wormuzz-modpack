@@ -170,7 +170,7 @@
       background: #06080b;
     }
 
-    /* assets/bg-tank-dark.png — cover, заметный но смягчённый слой battlefield */
+    /* assets/bg-tank-dark.png — battlefield, танки читаются */
     .bg-photo {
       position: absolute;
       inset: -3px;
@@ -180,7 +180,7 @@
       background-repeat: no-repeat;
       background-size: cover;
       opacity: 1;
-      filter: blur(0.45px) saturate(1) brightness(0.98);
+      filter: blur(0) saturate(1.05) brightness(1.08);
       transform: scale(1.02);
       transform-origin: center center;
     }
@@ -190,12 +190,12 @@
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(ellipse 90% 80% at 50% 45%, rgba(5, 7, 10, 0.18) 0%, rgba(5, 7, 10, 0.42) 75%, rgba(5, 7, 10, 0.62) 100%),
+        radial-gradient(ellipse 92% 78% at 50% 42%, rgba(5, 7, 10, 0.08) 0%, rgba(5, 7, 10, 0.28) 78%, rgba(5, 7, 10, 0.48) 100%),
         linear-gradient(
           180deg,
-          rgba(5, 7, 10, 0.52) 0%,
-          rgba(5, 7, 10, 0.36) 45%,
-          rgba(5, 7, 10, 0.62) 100%
+          rgba(5, 7, 10, 0.28) 0%,
+          rgba(5, 7, 10, 0.18) 48%,
+          rgba(5, 7, 10, 0.42) 100%
         );
       pointer-events: none;
     }
