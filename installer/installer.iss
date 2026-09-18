@@ -18,7 +18,7 @@
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.1.23"
+#define ModPackVersion "2.1.24"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве.
 #define WotClientVersion "2.4.0.1"
 ; Staging WG 2.4.0.1: XVM 0088, OpenWG 2.8.0, Винтик 8.1, Отметки 8.1, svetofor, no_elevate.

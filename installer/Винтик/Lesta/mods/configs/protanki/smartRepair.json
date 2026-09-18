@@ -5,10 +5,6 @@
     "enable": true,
     "items": [
         [
-            "fire",
-            null
-        ],
-        [
             "stun",
             null
         ],
@@ -21,12 +17,28 @@
             "destroyed"
         ],
         [
+            "gun",
+            "destroyed"
+        ],
+        [
+            "turretRotator",
+            "destroyed"
+        ],
+        [
             "ammoBay",
             "critical"
         ],
         [
+            "turretRotator",
+            "critical"
+        ],
+        [
             "gun",
-            "destroyed"
+            "critical"
+        ],
+        [
+            "engine",
+            "critical"
         ],
         [
             "commander",
