@@ -4,8 +4,10 @@ Static root: `installer/Сайт/` in git.
 
 ## Auto-deploy (after one-time setup)
 
-Push to `docs/modpack-github-2_1_0` or `main` when `installer/Сайт/**` changes
+Push to `main` when `installer/Сайт/**` or `workers/wormuzz-modpack/**` changes
 → GitHub Action `.github/workflows/deploy-modpack-site.yml` runs `wrangler deploy`.
+
+Live `index.html` is also fetched from GitHub raw on branch `main` (`wrangler.toml` `[vars].GIT_BRANCH`).
 
 ## One-time GitHub secrets (repo wormuzz-mod)
 

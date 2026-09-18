@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wormuzz-modpack.org/sitemap.xml
+
+Host: https://wormuzz-modpack.org

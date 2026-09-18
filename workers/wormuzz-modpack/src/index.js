@@ -70,5 +70,7 @@ function contentType(file) {
   if (file.endsWith('.png')) return 'image/png';
   if (file.endsWith('.css')) return 'text/css';
   if (file.endsWith('.js')) return 'text/javascript';
+  if (file.endsWith('.xml')) return 'application/xml; charset=utf-8';
+  if (file.endsWith('.txt')) return 'text/plain; charset=utf-8';
   return 'application/octet-stream';
 }
