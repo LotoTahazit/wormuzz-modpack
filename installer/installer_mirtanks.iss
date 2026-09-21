@@ -58,6 +58,7 @@ Name: "rvf\gunmarks"; Description: "  • Отметки на орудие (ProT
 Name: "rvf\hits"; Description: "  • Цветные отметки попадания (ProTanki)"; Types: custom
 Name: "rvf\xpfilter"; Description: "  • Фильтр «Курс обмена» — allowlist прем/награда/ивент (wormuZZ)"; Types: custom
 Name: "rvf\baldist"; Description: "  • Фиксация дистанции (wormuZZ; по мотивам BalCalcMod)"; Types: custom
+Name: "rvf\noelevate"; Description: "  • Без задирания пушки у домов/стен (wormuZZ)"; Types: custom
 Name: "rvf\nidin"; Description: "  • NIDIN: подсказка ПМ (wormuZZ, Lesta)"; Types: custom
 Name: "xvm"; Description: "▶ XVM 13 (под Мир танков)"; Types: custom
 Name: "xvm\expromt"; Description: "  • EXPROMT_MAX (основной XVM-конфиг wormuZZ)"; Types: custom
@@ -88,6 +89,7 @@ Source: "Светофор\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; 
 ; ── Фильтр «Курс обмена» (wormuZZ) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\xp_convert_filter\mods\payload\wormuzz.xp_convert_filter.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\ballistic_reticle\mods\payload\wormuzz.ballistic_reticle.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "mir_tanki_mods\no_elevate\mods\payload\wormuzz.no_elevate.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\noelevate"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\nidin_setup\mods\payload\wormuzz.nidin_setup.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 ; ── Отметки (ProTanki) Lesta 1.45.0.0: gunmarkscalc 8.1.00 ──
@@ -127,6 +129,7 @@ Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle.ui*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.xp_convert_filter.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.ballistic_reticle.mtmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.no_elevate.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.nidin_setup.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.smart_guide.mtmod"
 Type: files; Name: "{app}\mods\configs\protanki\smartRepair.json"
@@ -162,11 +165,13 @@ begin
       + 'ЧТО ДЕЛАЕТ: запоминает дистанцию до цели/прицела и удерживает её в расчёте наводки (correctAim): направление прицела то же, баллистика — на зафиксированных метрах. Не автоприцел; разброс и упреждение — на игроке.' + #13#10 + #13#10
       + 'КАК: наведи → зажми E (цифра «XXX м») → стреляй, пока E зажата; отпустил E — цифра и фиксация снимаются. В снайпере: авто ~3 с после потери засвета (без цифры).' + #13#10 + #13#10
       + 'Пока нет: меню в ангаре, кнопка мыши, колёсико для арты, настройка индикатора.';
-    8: Txt := 'NIDIN гид (wormuZZ, Lesta): подсветка полевой модернизации по nidin.ru.' + #13#10
+    8: Txt := 'Без задирания пушки (wormuZZ): ваниль целится в ближайшую стену/дом — ствол поднимается.' + #13#10
+      + 'Мод подменяет короткий луч вверх на рабочую дистанцию вдоль камеры. Враги вблизи не трогаются.';
+    9: Txt := 'NIDIN гид (wormuZZ, Lesta): подсветка полевой модернизации по nidin.ru.' + #13#10
       + 'Ctrl+Shift+N — выкл.';
-    9: Txt := 'XVM (Lesta): xvm\lesta\mods + res_mods; в игру → mods\<версия клиента>.';
-    10: Txt := 'EXPROMT_MAX: уши, миникарта, логи, тащометр и остальной конфиг wormuZZ.';
-    11: Txt := 'Тащометр: шкала боя (урон, фраги, захват, ассисты, танкование). Py_macro + battleLabels в EXPROMT_MAX.';
+    10: Txt := 'XVM (Lesta): xvm\lesta\mods + res_mods; в игру → mods\<версия клиента>.';
+    11: Txt := 'EXPROMT_MAX: уши, миникарта, логи, тащометр и остальной конфиг wormuZZ.';
+    12: Txt := 'Тащометр: шкала боя (урон, фраги, захват, ассисты, танкование). Py_macro + battleLabels в EXPROMT_MAX.';
   end;
   CompDescLabel.Caption := Txt;
 end;
@@ -176,7 +181,7 @@ var
   ReservedH, ContactH: Integer;
 begin
   WizardForm.Caption := 'v{#ModPackVersion} — ' + WizardForm.Caption;
-  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\gunmarks,rvf\hits,rvf\xpfilter,rvf\baldist,rvf\nidin,xvm,xvm\expromt,xvm\tachometer');
+  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\gunmarks,rvf\hits,rvf\xpfilter,rvf\baldist,rvf\noelevate,rvf\nidin,xvm,xvm\expromt,xvm\tachometer');
 
   ReservedH := ScaleY(116);
   ContactH := ScaleY(16);
@@ -1004,6 +1009,7 @@ begin
   DeleteMaskInRel(ModsRel, 'wormuzz.random_vehicle.ui*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.xp_convert_filter*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.ballistic_reticle*.mtmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.no_elevate*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.nidin_setup*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.mtmod');
   // Старые default-конфиги тренера (историю/аналитику игрока не трогаем).
