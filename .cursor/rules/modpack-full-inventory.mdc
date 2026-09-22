@@ -1,0 +1,58 @@
+---
+description: Полный инвентарь модов wormuZZ ModPack 2.1.24 — не выкидывать и не ломать без явного запроса
+alwaysApply: true
+---
+
+# Полный состав модпака **2.1.24** (все компоненты)
+
+Источник правды: `installer.iss` / `installer_mirtanks.iss`. При любом обновлении **сохранять весь список**; не снимать компонент «для упрощения». Исключения — только явно отмеченные ниже.
+
+Легенда: **WG** / **Lesta** / **оба**. Staging: OpenWG из ProTanki **не** копировать (только из XVM).
+
+## wormuZZ (свои)
+
+| Компонент Inno | Пакет / артефакт | Платформы | Эталон поведения |
+|----------------|------------------|-----------|------------------|
+| `rvf\core` | `wormuzz.random_vehicle` (+ `.ui`) | оба | F10 + кнопка; пул = **плейлист** + CarouselFilter; виджет — `f10-random-baseline.mdc` |
+| `rvf\xpfilter` | `wormuzz.xp_convert_filter` | оба | allowlist прем/награда/ивент («Курс обмена») |
+| `rvf\baldist` | `wormuzz.ballistic_reticle` | оба | фиксация дистанции **E**; `MIN_LOCK_M≥100`; не ломать ради no_elevate |
+| `rvf\noelevate` | `wormuzz.no_elevate` **≥0.1.1** | оба | `NEAR≈80`, `ELEV_Y≈0.25`, внешний патч поверх баллистики |
+| `rvf\nidin` | `wormuzz.nidin_setup` + `nidin_presets.json` | оба | подсказка ПМ |
+| `rvf\advisor` | `wormuzz.tank_advisor` + `tank_advisor.json` | **только WG** | Советник по танку (ангар) |
+| `xvm` / `xvm\expromt` | EXPROMT_MAX + boot `xvm.xc` | оба | уши, markers, damageLog; `removeSquadIcon: false`; точка засвета — `expromt-baseline.mdc` |
+| `xvm\tachometer` | `wormuzz_tach.py` + `battleLabels.xc` | оба | тащометр (слова + drag) |
+| (с XVM) | `wormuzz_pack_update.py` | оба | проверка обновления модпака в ангаре |
+| (с XVM) | `wormuzz_reticle_preset.py` + `Прицел*` tools | оба | пресет прицела |
+| (утилита) | `ModPackUpdateChecker\` → `modpack_tools\update_check` | оба | ярлык проверки обновлений |
+
+## XVM / OpenWG (движок)
+
+| | WG | Lesta |
+|--|----|-------|
+| XVM | **13.1.0.0088** (`xvm\wg\mods\2.4.0.1\`) | **13.1.0.0084** (`xvm\lesta\mods\payload\`) — **не** 0086/0088 |
+| XFW crashfix | 12.0.0 | 12.0.0 |
+| OpenWG common | **2.8.0** | **2.7.7** (один экземпляр) |
+| OpenWG battleResults* | cache 1.8.1 + replays 1.0.5 | то же |
+| res_mods XVM | `xvm\wg\res_mods\` | `xvm\lesta\res_mods\` + Lesta `wormuzz_random_hangar.py` |
+| Lesta carousel | — | `mir_tanki_mods\lesta_expromt\carousel.xc` (`enabled: false`) |
+
+## ProTanki / Yusha (+ API)
+
+| Компонент | Пакет | WG | Lesta | Конфиг (`onlyifdoesntexist`) |
+|-----------|-------|----|-------|------------------------------|
+| `rvf\wintik` | smartequipment | **8.1.00** | **8.1.01** | `smartRepair.json` (пробел 57, экономить ремонт) |
+| `rvf\traffic` | enemyannouncer | **3.4.08** | **3.4.08** | `enemyAnnouncer.json` |
+| `rvf\gunmarks` | gunmarkscalc **8.1.00** (+ gundecals WG) | да | да | `gunMarksCalculator.json` |
+| `rvf\hits` | damagestickers | да | да | — |
+| deps | ModsSettingsAPI 1.7.0, ModsListAPI | WG 1.7.8/1.7.9 | Lesta **1.6.01** | — |
+
+## Явно НЕ в составе (не возвращать без запроса)
+
+- **Светлячок** (`izeberg.spotted`) — снят с 2.1.x
+- **clear_shot** — конфликт со светофором на миникарте (удалять leftover при установке)
+- **smart_guide** / Smart Coach — не компонент installer; leftover удалять
+- OpenWG/gameface из папок ProTanki — **не ставить** (дубли)
+
+## Регресс-чеклист перед релизом
+
+После правок любого мода: QA → rebuild затронутых exe → hotfix клиенты при тесте → при публикации clobber `v2.1.24` + сайт. Поведение из таблиц выше должно остаться рабочим на **обоих** клиентах (advisor — только WG).
