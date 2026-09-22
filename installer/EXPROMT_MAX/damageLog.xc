@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Log of the received damage.
  * For additional settings see battleLabelsTemplates.xc
  * Лог полученного урона.
@@ -290,7 +290,7 @@
       // Damage log format.
       // Формат лога повреждений.
       // Колонки: иконка типа удара | стрелок | тип снаряда | урон | живой/мёртв.
-      // gold-shell (премиум / КС) → #FFCC66; обычный урон → #FF6666.
+      // Голда подсвечивается через {{c:costShell}} (gold-shell → #FFCC66) и в названии снаряда, и в цифре урона.
       "formatHistory": "<textformat leading='-2' tabstops='[45, 320, 380, 480, 580]'>{{dmg-kind}}<tab><font color='{{c:vtype}}'>{{vtype}}</font> <font face='Tahoma' size='16' color='#E8CCCC'>{{vehicle-short}}</font> <font size='13' color='#888888'>({{level}})</font> <font size='13' color='{{c:team-dmg}}'>{{name%.12s~..}}</font> <font size='12' color='#7A6A6A'>{{streak-label}}</font><tab><font face='Tahoma' size='13' color='{{c:costShell|#CCCCCC}}'>{{type-shell}}</font><tab>{{dmg=0?<font face='Tahoma' size='13' color='#9AAEC4'>{{hit-effects}}</font>|<font face='Tahoma' size='16' color='{{c:costShell|#FF6666}}'>-{{dmg}}</font>}}<tab><font face='Tahoma' size='14'>{{my-alive? <font color='#999999'>—</font>|<font color='#FFAAAA'>0 HP</font> <font face='xvm' size='16' color='#FFCCCC'>&#x77;</font>}}</font></textformat>"
     },
     // Background of the log of the received damage.

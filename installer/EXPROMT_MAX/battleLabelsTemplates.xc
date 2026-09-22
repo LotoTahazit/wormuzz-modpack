@@ -20,7 +20,7 @@
       "screenHAlign": "left",
       "screenVAlign": "top",
       "textFormat": { "color": "0xE8E4DC", "size": 13 },
-      "format": "{{py:xvm.totalDamage=0?<font face='Tahoma' size='13' color='#E8E4DC'>Проб:<font color='#FFFFFF'>0</font> x <font color='#FFFFFF'>0</font> Посл:<font color='#FFFFFF'>0</font></font>|<font face='Tahoma' size='13' color='#E8E4DC'>Проб:<font color='#FF5555'><b>#{{py:xvm.numberHitsDealt}}</b></font> x <font color='#FFFFFF'><b>{{py:xvm.totalDamage}}</b></font> Посл:<font color='{{py:xvm.dmgKindColor}}'><b>{{py:xvm.dmg}}</b></font></font>}}",
+      "format": "{{py:xvm.totalDamage=0?<font face='Tahoma' size='13' color='#E8E4DC'>Проб:<font color='#FFFFFF'>0</font> x <font color='#FFFFFF'>0</font> Посл:<font color='#FFFFFF'>0</font></font>|<font face='Tahoma' size='13' color='#E8E4DC'>Проб:<font color='#FF5555'><b>#{{py:xvm.numberHitsDealt}}</b></font> x <font color='{{py:xvm.totalDamageColor}}'><b>{{py:xvm.totalDamage}}</b></font> Посл:<font color='{{py:xvm.dmgKindColor}}'><b>{{py:xvm.dmg}}</b></font></font>}}",
       "shadow": { "distance": 1, "angle": 90, "color": "0x000000", "alpha": 92, "blur": 5, "strength": 2.2 }
     },
     // Нанесённый: только format={{py:xvm.hitLog.log}}; строки в hitLog.xc. Не отключать — иначе лог не рисуется.
@@ -62,7 +62,7 @@
       "height": 24,
       "textFormat": { "size": 15, "bold": true },
       "shadow": { "distance": 1, "angle": 90, "color": "0x000000", "alpha": 92, "blur": 5, "strength": 2.2 },
-      "format": "<textformat tabstops='[50,98,146,194,242]' leading='-3'><img src='xvm://res/icons/Efficiency/damage.png' vspace='-2'> <font color='#FFFFFF'><b>{{py:xvm.totalDamage}}</b></font><tab><img src='xvm://res/icons/Efficiency/assist.png' vspace='-2'> <font color='{{py:xvm.totalAssistColor}}'><b>{{py:xvm.totalAssist}}</b></font><tab><img src='xvm://res/icons/Efficiency/reflect.png' vspace='-2'> <font color='{{py:xvm.totalBlockedColor}}'><b>{{py:xvm.totalBlocked}}</b></font><tab><img src='xvm://res/icons/Efficiency/discover.png' vspace='-2'> <font color='{{py:xvm.detectionColor}}'><b>{{py:xvm.detection}}</b></font><tab><img src='xvm://res/icons/Efficiency/stun.png' vspace='-2'> <font color='{{py:xvm.totalStunColor}}'><b>{{py:xvm.totalStun}}</b></font><tab><font size='15' color='{{c:wn8}}'><b>{{wn8}}</b></font></textformat>"
+      "format": "<textformat tabstops='[50,98,146,194,242]' leading='-3'><img src='xvm://res/icons/Efficiency/damage.png' vspace='-2'> <font color='{{py:xvm.totalDamageColor}}'><b>{{py:xvm.totalDamage}}</b></font><tab><img src='xvm://res/icons/Efficiency/assist.png' vspace='-2'> <font color='{{py:xvm.totalAssistColor}}'><b>{{py:xvm.totalAssist}}</b></font><tab><img src='xvm://res/icons/Efficiency/reflect.png' vspace='-2'> <font color='{{py:xvm.totalBlockedColor}}'><b>{{py:xvm.totalBlocked}}</b></font><tab><img src='xvm://res/icons/Efficiency/discover.png' vspace='-2'> <font color='{{py:xvm.detectionColor}}'><b>{{py:xvm.detection}}</b></font><tab><img src='xvm://res/icons/Efficiency/stun.png' vspace='-2'> <font color='{{py:xvm.totalStunColor}}'><b>{{py:xvm.totalStun}}</b></font><tab><font size='15' color='{{c:wn8}}'><b>{{wn8}}</b></font></textformat>"
     },
     // Total hp indicator.
     // Индикатор общего HP команд.
