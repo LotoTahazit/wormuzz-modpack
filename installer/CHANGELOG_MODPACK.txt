@@ -1,4 +1,4 @@
-wormuZZ ModPack 2.1.24 (WG + «Мир танков»). Lesta **1.45.0.0**: XVM **13.1.0.0084** + OpenWG **2.7.7** (hotfix ушей/damageLog), Винтик **8.1.01**, **без задирания пушки** (wormuzz.no_elevate .mtmod), светофор/отметки/попадания на 1.45; purge дублей OpenWG. WG без смены стека (0088 / 2.8.0 + no_elevate .wotmod как 2.1.23).
+wormuZZ ModPack 2.1.24 (WG + «Мир танков»). Lesta **1.45.0.0**: XVM **13.1.0.0084** + OpenWG **2.7.7** (hotfix ушей/damageLog), Винтик **8.1.01**, **без задирания пушки** (wormuzz.no_elevate .mtmod), светофор/отметки/попадания на 1.45; purge дублей OpenWG. WG без смены стека (0088 / 2.8.0 + no_elevate .wotmod как 2.1.23). Hotfix: иконки взвода в ушах (`removeSquadIcon: false`); no_elevate 0.1.1 — жёстче пороги + внешний патч поверх баллистики (WG+Lesta).
 
 wormuZZ ModPack 2.1.23 (WG). Клиент **2.4.0.1**: XVM **13.1.0.0088**, OpenWG common **2.8.0**, Винтик 8.1 / Отметки 8.1 / светофор 3.4.08 без новых билдов ProTanki. Fallback `WotClientVersion` → 2.4.0.1. Lesta не трогали.
 

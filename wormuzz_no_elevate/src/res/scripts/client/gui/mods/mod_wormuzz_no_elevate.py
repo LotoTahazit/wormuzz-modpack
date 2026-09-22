@@ -6,19 +6,20 @@
 направления камеры на последней нормальной (дальней) дистанции.
 
 Вражескую технику вблизи не трогаем. Не фиксация E / не баллистика.
+Всегда внешний слой над баллистикой: при чужом wrapper — перепатч поверх.
 """
 from __future__ import print_function
 
 import logging
 import BigWorld
 
-_VERSION = '0.1.0'
+_VERSION = '0.1.1'
 _log = logging.getLogger('wormuzz.no_elevate')
 
 # Ближе этого — кандидат на «стена/дом», не цель на дистанции.
-NEAR_M = 55.0
+NEAR_M = 80.0
 # Минимальный подъём точки наводки над дулом, м (задирание).
-ELEVATE_Y = 0.6
+ELEVATE_Y = 0.25
 # Если ещё не было дальней точки — куда смотреть вдоль камеры.
 DEFAULT_AIM_M = 180.0
 PERIOD = 0.5
@@ -150,7 +151,6 @@ def _fix_shot_point(ref, sp):
         return sp
     aim_d = _last_far if _last_far >= NEAR_M else DEFAULT_AIM_M
     import Math
-    k = aim_d  # direction usually unit-ish; scale by aim_d / n if needed
     n = (direction.x ** 2 + direction.y ** 2 + direction.z ** 2) ** 0.5
     if n < 0.01:
         return sp
@@ -162,13 +162,23 @@ def _fix_shot_point(ref, sp):
     )
 
 
+def _is_our_wrapper(fn):
+    return fn is not None and getattr(fn, 'wormuzz_no_elevate', False)
+
+
 def _patch_class(cls):
+    """Внешний слой: если наш wrapper уже сверху — ок; иначе патч поверх текущего."""
     global _patched_cls, _orig_ssp
-    if cls is None or cls is _patched_cls:
-        return cls is not None
-    orig = getattr(cls, 'setShotPosition', None)
-    if orig is None:
+    if cls is None:
         return False
+    cur = getattr(cls, 'setShotPosition', None)
+    if cur is None:
+        return False
+    if _is_our_wrapper(cur):
+        _patched_cls = cls
+        return True
+
+    orig = cur
 
     def wrapper(self, *args, **kw):
         try:
@@ -191,6 +201,12 @@ def _patch_class(cls):
 
 
 def _try_patch():
+    try:
+        from VehicleGunRotator import VehicleGunRotator
+        if _patch_class(VehicleGunRotator):
+            return True
+    except Exception:
+        pass
     try:
         player = BigWorld.player()
     except Exception:
@@ -223,7 +239,7 @@ def init():
         return
     _initialized = True
     _running = True
-    _info('init v%s NEAR=%.0f' % (_VERSION, NEAR_M))
+    _info('init v%s NEAR=%.0f ELEV_Y=%.2f' % (_VERSION, NEAR_M, ELEVATE_Y))
     try:
         BigWorld.callback(1.0, _tick)
     except Exception:
@@ -231,11 +247,14 @@ def init():
 
 
 def fini():
-    global _running, _patched_cls, _orig_ssp
+    global _running, _patched_cls, _orig_ssp, _initialized
     _running = False
+    _initialized = False
     if _patched_cls is not None and _orig_ssp is not None:
         try:
-            _patched_cls.setShotPosition = _orig_ssp
+            cur = getattr(_patched_cls, 'setShotPosition', None)
+            if _is_our_wrapper(cur):
+                _patched_cls.setShotPosition = _orig_ssp
         except Exception:
             pass
     _patched_cls = None
