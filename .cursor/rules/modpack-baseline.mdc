@@ -1,62 +1,47 @@
 ---
-description: Текущая эталонная схема wormuZZ ModPack (2.0.x) — структура, staging, XVM, тащометр, сборка
+description: Эталон wormuZZ ModPack 2.1.24 — не регрессировать без явного запроса
 alwaysApply: true
 ---
 
-# ModPack — эталон (фиксируем как основу)
+# ModPack — эталон (LOCKED **2.1.24**)
 
-Актуальная линейка: **`#define ModPackVersion`** в `installer\installer.iss` / `installer_mirtanks.iss` (сейчас **2.1.7**). Имя инсталлятора: **`installer\Output\wormuZZ_ModPack_v<версия>_Installer.exe`** (World of Tanks / WG). Отдельно для клиента **«Мир танков» (Lesta)**: **`installer\installer_mirtanks.iss`**, сборка **`installer\build_installer_mirtanks.cmd`** → **`installer\Output\wormuZZ_ModPack_MirTanks_v<версия>_Installer.exe`** (свой **AppId**; автопуть только из реестра по `WorldOfTanks.exe` / `win64\…`, без угадывания имени папки на диске; без вопроса «похожа ли папка на клиент»).
+Любое обновление должно **вернуться к этому состоянию** (или явно расширить его по запросу пользователя). Не ломать работающее «заодно».
 
-## Staging (WG / Lesta — отдельные папки)
+| | WG | Lesta (Мир танков) |
+|--|----|-------------------|
+| Версия | **2.1.24** (`installer.iss`) | **2.1.24** (`installer_mirtanks.iss`) |
+| Клиент | **2.4.0.1** | **1.45.0.0** |
+| XVM | **13.1.0.0088** | **13.1.0.0084** (не 0086/0088 — ломают уши/damageLog) |
+| OpenWG | **2.8.0** | **2.7.7**, **один** (purge дублей из ProTanki) |
+| Винтик | 8.1 | **8.1.01** |
+| Релиз | `LotoTahazit/wormuzz-modpack` tag **v2.1.24** | те же ассеты |
+| Сайт | `installer/Сайт/` → push **main** → deploy | wormuzz-modpack.org |
 
-| Компонент | WG (`installer.iss`) | Lesta (`installer_mirtanks.iss`) |
-|-----------|----------------------|----------------------------------|
-| XVM | `xvm\wg\mods\2.3.0.0\`, `xvm\wg\res_mods\` | `xvm\lesta\mods\1.43.0.0\`, `xvm\lesta\res_mods\` |
-| Винтик | `Винтик\WG\mods\2.3.0.0\` + `mods\configs\protanki\` | `Винтик\Lesta\mods\1.43.0.0\` + configs |
-| Светофор | `Светофор\WG\mods\2.3.0.1\` + configs | `Светофор\Lesta\mods\1.43.0.0\` + configs |
-| Отметки | `Отметки на ствол\WG\mods\2.3.0.1\` + configs | `Отметки на ствол\Lesta\mods\1.43.0.0\` + configs |
-| Светлячок | `Светлячок\WG\` | `Светлячок\Lesta\` |
-| F10 / XP-filter | корень `installer\` (*.wotmod) | `mir_tanki_mods\…` (*.mtmod) |
+## Обязательно живое (не регрессировать)
 
-В игру установщик копирует в **`mods\<папка из version.xml>`** через **`{code:GetModsDir}`**.  
-`define WotClientVersion` в `.iss` — **только fallback**, если нет `version.xml`, не путь к файлам в дистрибутиве.
+1. **Уши + точка засвета** — `expromt-baseline.mdc`; **`removeSquadIcon: false`** (large+medium).
+2. **F10 случайный танк** — `f10-random-baseline.mdc`; пул уважает **активный плейлист** (`IVehiclePlaylistsController`) + CarouselFilter.
+3. **no_elevate ≥ 0.1.1** — `NEAR_M≈80`, `ELEVATE_Y≈0.25`, внешний патч поверх баллистики (не ломать E-lock).
+4. **Баллистика** (фиксация дистанции E) — отдельный мод; не отключать ради no_elevate.
+5. **Тащометр, EXPROMT sync, Винтик smartRepair** — как ниже / в смежных правилах.
+6. QA gate → rebuild только затронутых installer → при релизе clobber **v&lt;версии&gt;** + сайт.
 
-## Винтик — эталон `smartRepair.json` (ProTanki Smart Repair)
+## Staging (пути к файлам в дистрибутиве)
 
-- **Канон в репозитории:** `installer\Wintik\mods\configs\protanki\smartRepair.json` — приоритеты, пробел (**`actionKeySet: [57]`**), **`repeirOnRoundFinished: true`** («экономить на ремонте»).
-- **Копии для установщиков:** `installer\Винтик\WG\mods\configs\protanki\` и `installer\Винтик\Lesta\mods\configs\protanki\` — держать **синхронно** с каноном.
-- Установщики кладут файл с **`onlyifdoesntexist`** (переустановка не затирает правки игрока).
+| Компонент | WG | Lesta |
+|-----------|----|-------|
+| XVM | `xvm\wg\mods\2.4.0.1\` + `res_mods\` | `xvm\lesta\mods\payload\` (0084) + `1.45.0.0\` |
+| Винтик / светофор / отметки / попадания | `…\WG\mods\2.4.0.1\` | `…\Lesta\mods\1.45.0.0\` |
+| F10 / no_elevate / XP / ballistic | `installer\*.wotmod` | `mir_tanki_mods\…\*.mtmod` |
 
-## Компоненты установщика (rvf / xvm)
+Установка в игру: **`mods\<version.xml>`** через `{code:GetModsDir}`. `WotClientVersion` / `LestaClientVersion` — только fallback.
 
-- **`rvf\core`** — F10 рандомный танк (логика `.wotmod` / `.mtmod`)  
-- **`xvm`** — видимая кнопка F10 + рулетка: **`wormuzzRandomWidget.xc`**, **`wormuzz_random_hangar.py`**, компонент **`xvm`** / **`xvm\expromt`** (Lesta) — см. **`.cursor\rules\f10-random-baseline.mdc`**
-- **`rvf\wintik`** — Винтик (**ProTanki / Yusha**, smartequipment)  
-- **`rvf\traffic`** — Опасный светофор (**ProTanki / Yusha**, Enemy Announcer)  
-- **`rvf\gunmarks`** — Отметки на ствол (**ProTanki / Yusha**, gunmarkscalc)  
-- **`rvf\spotted`** — Светлячок (WGMods / izeberg.spotted)  
-- **`xvm`** — движок + **`installer\EXPROMT_MAX\`** (конфиг EXPROMT_MAX)  
-- **`xvm\tachometer`** — `installer\Тащометр\wormuzz_tach.py` → `py_macro`; **`installer\Тащометр\battleLabels.xc`** подменяет список лейблов (добавляет `def.battleScore`)
+## EXPROMT / тащометр / Винтик
 
-## EXPROMT_MAX — источник правды
+- Правки EXPROMT только в **`МОДЫ_ПО_КАТЕГОРИЯМ\…\EXPROMT_MAX\`** → `sync_expromt.cmd`.
+- Тащометр: `installer\Тащометр\wormuzz_tach.py` + `def.battleScore` в templates.
+- Винтик `smartRepair.json`: канон `installer\Wintik\…` ↔ копии WG/Lesta; `onlyifdoesntexist`.
 
-1. Редактировать **`МОДЫ_ПО_КАТЕГОРИЯМ\01_XVM_Конфиги\xvm\EXPROMT_MAX\`** (в т.ч. `battleLabelsTemplates.xc` — блок **`def.battleScore`** для тащометра).  
-2. Перед компиляцией Inno: **`installer\sync_expromt.cmd`** → копирование в **`installer\EXPROMT_MAX\`**.  
-3. Не править только `installer\EXPROMT_MAX\` без синхронизации с `МОДЫ_…` — иначе sync затрёт изменения.
+## Сборка / публикация
 
-**Мир танков (Lesta):** те же компоненты из **`Винтик\Lesta\`**, **`Светофор\Lesta\`**, **`Отметки на ствол\Lesta\`**, **`Светлячок\Lesta\`**, XVM из **`xvm\lesta\`**, плюс **`EXPROMT_MAX\`** после sync. OpenWG/gameface не дублируются из RVF-папок (только XVM).
-
-Уши и точка засвета — по-прежнему **`.cursor\rules\expromt-baseline.mdc`**.
-
-## Тащометр (работающая версия)
-
-- **`installer\Тащометр\wormuzz_tach.py`**: шкала **словами** (слабо → великолепно), плавный градиент цвета; **перетаскивание**: при наличии **`stageX`/`stageY`** — абсолютная привязка к сцене (без рывков); иначе fallback на дельты `x`/`y`. **`userprefs`**: ключ `wormuzz/tach`. Событие **`ON_TACH_MOVE`**.  
-- **`battleLabelsTemplates.xc`**, `def.battleScore`: `x`/`y` → **`{{py:wormuzz.tach_x}}`**, **`{{py:wormuzz.tach_y}}`**, `mouseEvents`, **`mouseEnabled`**, **`selectable: false`**, `updateEvent` включает **`PY(ON_TACH_MOVE)`**.
-
-## Сборка
-
-После изменений модпака / установщика см. **`.cursor\rules\rebuild-installer.mdc`**: собирать **только** тот exe, артефакты которого реально поменялись (WG, Мир танков или оба — если общий слой затронули обе сборки).
-
-## Состав и лицензии
-
-**`installer\THIRD_PARTY_NOTICES.txt`** — сторонние компоненты и ссылки.
+См. `rebuild-installer.mdc` + `qa-department-gate.mdc`. Сайт: изменения в `installer/Сайт/**` → **main** (workflow Deploy modpack site).

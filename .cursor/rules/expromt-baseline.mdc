@@ -12,7 +12,9 @@ alwaysApply: true
 ## playersPanel.xc
 
 - Корень файла: **`"def"`** и вложенный **`"playersPanel": { … }`** — обязательно (`@xvm.xc` подключает `${ "playersPanel.xc":"playersPanel" }`).
+- **Иконки взвода:** в **`large`** и **`medium`** — **`"removeSquadIcon": false`** (иначе свой и чужие взводы не видны). Не ставить `true` «для чистоты».
 - **Точка засвета только у врагов:** в **`large`** и **`medium`** последним элементом **`extraFieldsRight`** стоит **`${"def.earsEnemySpotDot}"`**. **`extraFieldsLeft`** без точки (союзники).
+- **`removeSpottedIndicator`** не трогать ради точки — точка уже через `earsEnemySpotDot`.
 - **Костяк `def.earsEnemySpotDot`:**
   - **`bindToIcon: true`** — без этого маркер в правых ушах часто «уезжает» с экрана (XVM считает координаты от края, если не привязать к иконке).
   - **`layer`: `"top"`**, глиф **•** (не ●), цвет **`{{c:spotted}}`** из `colors.xc`.

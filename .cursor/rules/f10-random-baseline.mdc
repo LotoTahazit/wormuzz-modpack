@@ -17,6 +17,15 @@ alwaysApply: true
 | py_macro Lesta | `installer\mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py` |
 | Логика F10 WG | `wormuzz.random_vehicle.wotmod` + `wormuzz.random_vehicle.ui.wotmod` |
 | Логика F10 Lesta | `mir_tanki_mods\Рандомный танк\` + `Рандомный танк ui\` (*.mtmod) |
+| Исходник логики | `mir_tanki_mods\Рандомный танк\src\…\mod_wormuzz_random_vehicle.py` → `_pack_f10.py` (оба клиента) |
+
+## Пул кандидатов (не ломать)
+
+1. Если выбран **плейлист** — только его танки (`IVehiclePlaylistsController.getSelectedID` + `getPlaylistDataByID` → `list` intCD).
+2. Иначе / дополнительно: **CarouselFilter** + снапшот карусели.
+3. Нельзя снова выбирать из всего гаража при активном плейлисте (типичная регрессия: CF не знает playlist).
+
+Версия логики эталона: **≥ 2.2.2**.
 
 ## Виджет — порядок слоёв (`formats`)
 
