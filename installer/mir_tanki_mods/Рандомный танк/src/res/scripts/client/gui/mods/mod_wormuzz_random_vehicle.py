@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-F10 Random Vehicle (wormuZZ) — Lesta MT edition. v2.2.1
+F10 Random Vehicle (wormuZZ) — Lesta MT edition. v2.2.2
 
 Пул для F10:
-  1) **CarouselFilter** клиента: у Lesta модуль лежит в Scaleform
-     `gui.Scaleform...vehicle_carousel.carousel_filter` (не `gui.filters.*`).
-  2) Пересечение с снапшотом data provider (CF∩DP), если DP есть.
-  3) Fallback: DP / инвентарь.
+  1) Активный **плейлист** (`IVehiclePlaylistsController`) — если выбран.
+  2) **CarouselFilter** клиента (Scaleform / gui.filters).
+  3) Пересечение с снапшотом data provider (CF∩DP), если DP есть.
+  4) Fallback: DP / инвентарь (всё равно режется плейлистом, если он активен).
 
 Исходник терпим к Py2/Py3; .pyc для МТ — только **CPython 2.7** (installer\\_pack_f10.py).
 """
+import json
 import random
 
 import BigWorld
@@ -151,8 +152,75 @@ def _carousel_filter_class():
     return None
 
 
+def _get_playlist_cds():
+    """intCD из активного плейлиста. None = плейлист не выбран / API недоступен."""
+    try:
+        from helpers import dependency
+        from skeletons.gui.game_control import IVehiclePlaylistsController
+        ctrl = dependency.instance(IVehiclePlaylistsController)
+        if ctrl is None:
+            return None
+        is_en = getattr(ctrl, 'isEnabled', True)
+        if callable(is_en):
+            is_en = is_en()
+        if not is_en:
+            return None
+        sel = ctrl.getSelectedID()
+        if not sel:
+            return None
+        raw = ctrl.getPlaylistDataByID(sel)
+        if not raw:
+            return None
+        if isinstance(raw, dict):
+            data = raw
+        else:
+            data = json.loads(raw)
+        lst = data.get('list') or []
+        if not lst:
+            return None
+        out = set()
+        for x in lst:
+            try:
+                out.add(int(x))
+            except (TypeError, ValueError):
+                out.add(x)
+        return out if out else None
+    except Exception as e:
+        _log('playlist err: %s' % e)
+        return None
+
+
+def _veh_int_cd(inv_id):
+    try:
+        from helpers import dependency
+        from skeletons.gui.shared import IItemsCache
+        v = dependency.instance(IItemsCache).items.getVehicle(inv_id)
+        if v is not None:
+            return getattr(v, 'intCD', None)
+    except Exception:
+        pass
+    return None
+
+
+def _filter_ids_by_playlist(ids, pl_cds):
+    if not ids or not pl_cds:
+        return list(ids) if ids else []
+    out = []
+    for iid in ids:
+        cd = _veh_int_cd(iid)
+        if cd is None:
+            continue
+        try:
+            if int(cd) in pl_cds or cd in pl_cds:
+                out.append(iid)
+        except (TypeError, ValueError):
+            if cd in pl_cds:
+                out.append(iid)
+    return out
+
+
 def _ids_via_game_carousel_filter():
-    """Совпадает с фильтрами карусели (AccountSettings + apply). None = модуль/кэш недоступны."""
+    """Совпадает с фильтрами карусели (+ плейлист). None = модуль/кэш недоступны."""
     try:
         CF = _carousel_filter_class()
         if CF is None:
@@ -173,6 +241,7 @@ def _ids_via_game_carousel_filter():
         except Exception:
             pass
         bag = cache.items.getVehicles(crit)
+        pl_cds = _get_playlist_cds()
         cf = CF()
         cf.load()
         for fn_name in ('update', 'sync', 'invalidate'):
@@ -185,12 +254,19 @@ def _ids_via_game_carousel_filter():
                 break
         ids = []
         try:
-            vals = bag.itervalues()
+            items = bag.iteritems()
         except AttributeError:
-            vals = bag.values()
-        for v in vals:
+            items = bag.items()
+        for cd, v in items:
             if not getattr(v, 'isInInventory', True):
                 continue
+            if pl_cds is not None:
+                try:
+                    if int(cd) not in pl_cds and cd not in pl_cds:
+                        continue
+                except (TypeError, ValueError):
+                    if cd not in pl_cds:
+                        continue
             try:
                 if not cf.apply(v):
                     continue
@@ -199,6 +275,8 @@ def _ids_via_game_carousel_filter():
             iv = getattr(v, 'invID', None)
             if iv is not None:
                 ids.append(int(iv))
+        if pl_cds is not None:
+            _log('playlist+CF pool=%s' % len(ids))
         return ids
     except Exception as e:
         _log('CarouselFilter err: %s' % e)
@@ -502,6 +580,7 @@ def _random_pool_and_pick():
     _refresh_carousel_ids_from_ui()
     cf_ids = _ids_via_game_carousel_filter()
     dp_ids = list(_carousel_ids) if _carousel_ids else []
+    pl_cds = _get_playlist_cds()
     ids = None
     if cf_ids is not None and dp_ids:
         inter = list(set(cf_ids) & set(dp_ids))
@@ -515,6 +594,15 @@ def _random_pool_and_pick():
         ids = dp_ids
     else:
         ids = _iter_inventory_ids()
+    # CF не знает плейлист — если CF-путь не сработал, режем DP/инвентарь сами.
+    if pl_cds is not None and ids:
+        clipped = _filter_ids_by_playlist(ids, pl_cds)
+        if clipped:
+            ids = clipped
+        else:
+            _log('playlist: empty after clip (pool was %s)' % len(ids))
+            return None, None
+        _log('playlist clip pool=%s' % len(ids))
     if not ids:
         _log('nothing to choose from')
         return None, None
