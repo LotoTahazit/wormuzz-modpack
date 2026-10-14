@@ -119,18 +119,18 @@ def check_shipped_settings():
         fail('shipped battle_overlay_safe_fallback is not false')
     else:
         ok('shipped battle_overlay_safe_fallback=false')
-    if data.get('battle_coachbox_y') != 0.56:
-        fail('shipped battle_coachbox_y is not 0.56')
+    if data.get('battle_coachbox_y') != 0.72 or data.get('battle_coachbox_text_color') != '#FFFFFF':
+        fail('shipped coachbox not below reticle (0.72) or text not light')
     else:
-        ok('shipped battle_coachbox_y=0.56')
+        ok('shipped battle_coachbox_y=0.72, text #FFFFFF')
     if data.get('battle_overlay_backend') != 'text_gui':
         fail('shipped battle_overlay_backend is not text_gui')
     else:
         ok('shipped battle_overlay_backend=text_gui')
-    if data.get('schema_version') != 1:
-        fail('shipped schema_version != 1')
+    if data.get('schema_version') != 3 or data.get('battle_minimap_only'):
+        fail('shipped schema_version != 3 or battle_minimap_only on')
     else:
-        ok('shipped schema_version=1')
+        ok('shipped schema_version=3, minimap_only off')
     if data.get('battle_advice_audit') is not False:
         fail('shipped battle_advice_audit is not false')
     else:
@@ -799,10 +799,17 @@ def check_ballistic_hint():
         return
     with open(br_path, 'rb') as f:
         txt = f.read()
-    if b"0.12.7" not in txt:
-        fail('ballistic reticle version is not 0.12.7')
+    if b"0.12.10" not in txt:
+        fail('ballistic reticle version is not 0.12.10')
     else:
-        ok('ballistic reticle v0.12.7')
+        ok('ballistic reticle v0.12.10')
+    import re
+    ascii_m = re.search(br"_HINT_TEXT_ASCII = u?'([^']*)'", txt)
+    if (re.search(br'_hint_bg\.visible\s*=\s*True', txt) or b'_hint_fg.text = _HINT_TEXT_ASCII' not in txt
+            or not ascii_m or re.search(br'[\x80-\xff]', ascii_m.group(1))):
+        fail('ballistic GUI.Text fallback must be ASCII without glyph bg')
+    else:
+        ok('ballistic GUI.Text fallback ASCII, no glyph bg')
     if b'hint scheduled delay=' not in txt:
         fail('ballistic missing hint scheduled log')
     else:
@@ -824,6 +831,35 @@ def check_ballistic_hint():
             fail('ballistic hint still gated on combat_active in show')
         else:
             ok('ballistic hint not combat-gated')
+
+
+def check_marker_cleanup():
+    import re
+    base = os.path.join(HERE, 'src', 'res', 'scripts', 'client', 'gui', 'mods', 'smart_guide')
+
+    def body(fname, func):
+        with open(os.path.join(base, fname), 'rb') as f:
+            m = re.search(br'\ndef ' + func + br'\(.*?(?=\ndef |\Z)', f.read(), re.S)
+        return m.group(0) if m else b''
+    checks = (
+        (b'minimap_tactics.destroy()' in body('battle_hints.py', b'_on_battle_end'), 'battle end destroys minimap overlay'),
+        (b'_local_marker_off()' in body('minimap_tactics.py', b'hide_tactical_marker'), 'hide_tactical_marker removes native marker'),
+        # жёлтый VEHICLE_MESSAGES (~2 с, центр) игрок не читает — только gold справа
+        (b'A.PLAYER_MESSAGES).as_showGoldMessageS' in body('common.py', b'_battle_player_message')
+         and b'VEHICLE_MESSAGES' not in body('common.py', b'_battle_player_message'), 'coach text via gold PLAYER_MESSAGES'),
+        # закрытие клиента: onStaticMarkerRemoved в рушащийся Flash → crash
+        (b'_LOCAL_ON[0] = False' in body('minimap_tactics.py', b'destroy').split(b'hide_tactical_marker')[0]
+         and b'onStaticMarkerRemoved' not in body('minimap_tactics.py', b'destroy'),
+         'destroy skips native marker removal'),
+        (b'ATTENTION_TO_MARKER_SUBTYPE' in body('minimap_tactics.py', b'_local_marker'), 'native marker is attentionTo'),
+        (re.search(br'(?m)^\s+if w is not None and _DRAW_OVERLAY:', body('minimap_tactics.py', b'destroy').split(b'GUI.delRoot')[0]),
+         'destroy delRoot only for added overlay roots'),
+        # ModsSettingsAPI.generateSettingsData: template['enabled'] → settings['enabled'] (KeyError = пустое окно)
+        (b"vals['enabled']" in body(os.path.join('smart_coach', 'settings_ui_modsapi.py'), b'_ui_values'),
+         'ModsSettingsAPI values include enabled'),
+    )
+    for good, label in checks:
+        (ok if good else fail)(label)
 
 
 def check_battle_diagnostics():
@@ -1071,6 +1107,7 @@ def main():
     check_settings_visual_migration()
     check_battle_diagnostics()
     check_ballistic_hint()
+    check_marker_cleanup()
     check_tactical_planner()
     check_tactical_recorder()
     check_audit_report_tool()

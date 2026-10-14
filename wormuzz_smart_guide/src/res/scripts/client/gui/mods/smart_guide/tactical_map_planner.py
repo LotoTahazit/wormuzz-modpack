@@ -8,7 +8,7 @@ import re
 
 from gui.mods.smart_guide import common
 
-_SQUARE_RE = re.compile(r'[A-J]\d{1,2}', re.I)
+_SQUARE_RE = re.compile(r'[A-K]\d{1,2}', re.I)
 _MAP_DB = None
 _BASE_COUNT = 0
 _USER_COUNT = 0
@@ -336,7 +336,8 @@ def _load_maps():
 
 
 def reset_battle():
-    global _ACTIVE, _OPENING_DONE, _LAST_EMIT, _LAST_SQUARE, _PHASE, _UPDATE_REASON
+    global _ACTIVE, _OPENING_DONE, _LAST_EMIT, _LAST_SQUARE, _PHASE, _UPDATE_REASON, _SPAWN_POS
+    _SPAWN_POS = None
     _ACTIVE = None
     _OPENING_DONE = False
     _LAST_EMIT = 0.0
@@ -493,35 +494,25 @@ def _plan_no_marker(kind, base=None):
     return plan
 
 
-def _square_from_pos(pos):
-    if not pos or len(pos) < 2:
-        return u''
-    col = min(9, max(0, int(float(pos[0]) * 10)))
-    row = min(10, max(1, int(float(pos[1]) * 10) + 1))
-    return u'%s%d' % (chr(ord('A') + col), row)
+_SPAWN_POS = None
+# Доля пути от своего респауна к центру карты (нет слота в БД). САУ — без точки.
+_SPAWN_STEP = {'td': 0.20, 'mt': 0.35, 'ht': 0.40, 'lt': 0.50}
 
 
-def _class_waypoint_pos(cls, spawn):
-    """Нормализованная точка по классу+спавну (без имени клетки в тексте)."""
-    cls = _normalize_cls(cls)
-    if cls == 'unknown':
-        return None
-    lanes = {
-        'ht': (0.50, 0.30),
-        'lt': (0.50, 0.18),
-        'mt': (0.45, 0.36),
-        'td': (0.40, 0.44),
-        'spg': (0.32, 0.52),
-    }
-    x, y = lanes.get(cls, lanes['mt'])
-    sp = (spawn or 'north').lower()
-    if sp == 'south':
-        y = 1.0 - y
-    elif sp == 'east':
-        x, y = y, 1.0 - x
-    elif sp == 'west':
-        x, y = 1.0 - y, x
-    return [round(x, 4), round(y, 4)]
+def _spawn_pos():
+    global _SPAWN_POS
+    if _SPAWN_POS is None:
+        _SPAWN_POS = _current_pos_sq()[0] or None
+    return _SPAWN_POS
+
+
+def _spawn_waypoint_pos(cls):
+    k = _SPAWN_STEP.get(_normalize_cls(cls))
+    if not _spawn_pos() or k is None:
+        return []
+    x, y = float(_SPAWN_POS[0]), float(_SPAWN_POS[1])
+    return [round(max(0.06, min(0.94, x + (0.5 - x) * k)), 4),
+            round(max(0.06, min(0.94, y + (0.5 - y) * k)), 4)]
 
 
 def _nondirectional_dynamic_text(intent):
@@ -596,17 +587,12 @@ def ensure_dynamic_marker(plan, snapshot=None):
 
 
 def _norm_from_square(sq):
-    """A1..J10 → нормализованные координаты миникарты (центр клетки)."""
-    if not sq or len(sq) < 2:
+    """A1..K0 (сетка клиента) → нормализованные координаты миникарты (центр клетки)."""
+    if not sq or len(sq) != 2 or not sq[1].isdigit() or sq[0].upper() not in 'ABCDEFGHJK':
         return None
-    try:
-        col = ord(sq[0].upper()) - ord('A')
-        row = int(sq[1:])
-    except Exception:
-        return None
-    if col < 0 or col > 9 or row < 1 or row > 10:
-        return None
-    return [round((col + 0.5) / 10.0, 4), round((row - 0.5) / 10.0, 4)]
+    row = 'ABCDEFGHJK'.index(sq[0].upper())
+    col = (int(sq[1]) - 1) % 10
+    return [round((col + 0.5) / 10.0, 4), round((row + 0.5) / 10.0, 4)]
 
 
 def _advice_plan(sq, pos, kind, base=None):
@@ -917,43 +903,48 @@ def get_spawn_side(ctx):
             return side
     try:
         import BigWorld
+        from gui.mods.smart_guide import tactical_recorder as tr
         p = BigWorld.player()
         veh = p.getVehicleAttached() if p is not None else None
         if veh is None:
             return 'north'
-        at = p.arena.arenaType
-        bb = at.boundingBox
-        cz = (bb[0][2] + bb[1][2]) / 2.0
-        return 'north' if veh.position[2] > cz else 'south'
+        bbox = tr._arena_bbox(p.arena)
+        if bbox is None:
+            return 'north'
+        min_x, min_z, max_x, max_z = bbox
+        cz = (min_z + max_z) / 2.0
+        return 'north' if float(veh.position[2]) > cz else 'south'
     except Exception:
         return 'north'
 
 
 def _entry_class_safe(entry, cls):
+    """Слот только при совпадении класса техники (роль/класс обязательны)."""
     if not entry or cls == 'unknown':
         return False
     esub = entry.get('subrole') or ''
     if esub and not _subrole_matches_class(esub, cls):
         return False
     ecls = _normalize_cls(entry.get('vehicle_class') or '')
-    if ecls not in ('', 'unknown', 'generic') and ecls != cls:
+    if ecls in ('', 'unknown', 'generic'):
         return False
-    return True
+    return ecls == cls
 
 
 def _subrole_lookup_keys(subrole, cls=None):
-    if not subrole:
-        keys = ('generic',)
+    if not subrole or subrole == 'generic':
+        keys = ()
     elif subrole in _SUBROLE_LOOKUP_ALIASES:
         keys = _SUBROLE_LOOKUP_ALIASES[subrole]
     elif subrole.startswith('td_'):
         keys = (subrole, 'td_sniper')
     else:
         keys = (subrole,)
-    if cls:
+    if cls and cls != 'unknown':
         keys = tuple(k for k in keys if _subrole_matches_class(k, cls))
-        if not keys and _subrole_matches_class('generic', cls):
-            keys = ('generic',)
+        if not keys:
+            d = _default_subrole(cls)
+            keys = (d,) if d and d != 'generic' else ()
     return keys
 
 
@@ -1032,16 +1023,47 @@ def _role_label(subrole):
     return _ROLE_LABELS.get(subrole, subrole or u'Танк')
 
 
+def _dist2(a, b):
+    return (float(a[0]) - float(b[0])) ** 2 + (float(a[1]) - float(b[1])) ** 2
+
+
+def _own_base_ok(pos, home):
+    """Точка ближе к своему респауну, чем к зеркальному (вражеской базе). Подпись стороны в БД не важна."""
+    if not home:
+        return True
+    if not pos or len(pos) < 2:
+        return False
+    return _dist2(pos, home) <= _dist2(pos, (1.0 - float(home[0]), 1.0 - float(home[1])))
+
+
 def _pick_map_entry(map_key, spawn, subrole, phase, cls=None):
+    """Точки WoTStat: роль → класс; только у своей базы (по реальному респауну). generic = копия точки СТ."""
     cls = cls or _vehicle_cls({'vehicle_subrole': subrole})
-    db = _load_maps()
-    m = db.get(map_key) or {}
-    sp = m.get(spawn) or m.get('north') or {}
-    for sk in _subrole_lookup_keys(subrole, cls):
-        role_blk = sp.get(sk) or {}
-        entries = role_blk.get(phase) or role_blk.get('opening') or []
-        if entries and _entry_class_safe(entries[0], cls):
-            return entries[0]
+    if cls == 'unknown':
+        return None
+    m = _load_maps().get(map_key) or {}
+    home = _spawn_pos()
+    sides = list(m.keys()) if home else [spawn]
+    keys = [k for k in _subrole_lookup_keys(subrole, cls) if _subrole_matches_class(k, cls)]
+    same_cls = [k for k, c in _SUBROLE_CLASS.items() if c == cls and k not in keys]
+    for tier in (keys, same_cls):
+        best = None
+        for side in sides:
+            for sk in tier:
+                blk = (m.get(side) or {}).get(sk) or {}
+                for e in blk.get(phase) or blk.get('opening') or []:
+                    ecls = _normalize_cls(e.get('vehicle_class') or '')
+                    if ecls not in ('', 'unknown', 'generic') and ecls != cls:
+                        continue
+                    if not _own_base_ok(e.get('pos'), home):
+                        continue
+                    d = _dist2(e['pos'], home) if home else 0.0
+                    if best is None or d < best[0]:
+                        slot = dict(e)
+                        slot['subrole'], slot['vehicle_class'] = sk, cls
+                        best = (d, slot)
+        if best:
+            return best[1]
     return None
 
 
@@ -1064,15 +1086,31 @@ def _pick_dynamic_entry(map_key, spawn, subrole, intent, cls=None):
         return None
     db = _load_maps()
     m = db.get(map_key) or {}
-    sp = m.get(spawn) or m.get('north') or {}
+    sp = m.get(spawn) or {}
+    if not sp:
+        return None
     blk = sp.get(section) or {}
     for sk in _subrole_lookup_keys(subrole, cls):
+        if not _subrole_matches_class(sk, cls):
+            continue
         entries = blk.get(sk) or blk.get(subrole) or []
-        if entries and _entry_class_safe(entries[0], cls):
-            return entries[0]
+        if not entries:
+            continue
+        slot = dict(entries[0])
+        if not slot.get('subrole'):
+            slot['subrole'] = sk
+        if not slot.get('vehicle_class') or _normalize_cls(
+                slot.get('vehicle_class')) in ('', 'unknown', 'generic'):
+            slot['vehicle_class'] = cls
+        if _entry_class_safe(slot, cls):
+            return slot
     for entry in (blk.get('shared') or blk.get('any') or []):
-        if _entry_class_safe(entry, cls):
-            return entry
+        slot = dict(entry)
+        if not slot.get('vehicle_class') or _normalize_cls(
+                slot.get('vehicle_class')) in ('', 'unknown', 'generic'):
+            slot['vehicle_class'] = cls
+        if _entry_class_safe(slot, cls):
+            return slot
     return None
 
 
@@ -1220,15 +1258,12 @@ def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False, unkn
         if cls == 'unknown':
             text = _generic_text(subrole)
             conf = 40
-        elif unknown_map:
-            pos = _class_waypoint_pos(cls, spawn) or []
-            if pos:
-                text = _generic_class_text(cls)
-                conf = 48
-                waypoint_only = True
         else:
+            # Нет слота роли в БД — точка от реального респауна (доля пути к центру по классу).
             text = _generic_class_text(cls)
-            conf = 52
+            conf = 48 if unknown_map else 55
+            waypoint_only = True
+            pos = _spawn_waypoint_pos(cls)
     plan_id = '%s_%s_%s_%s' % (subrole, phase, map_key or 'generic', spawn)
     plan = {
         'plan_id': plan_id,
@@ -1246,28 +1281,40 @@ def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False, unkn
         'fallback_pos': list(entry.get('fallback_pos', [])) if entry else [],
         'reason': entry.get('reason', 'generic') if entry else 'generic_fallback',
         'confidence': conf,
-        'text': text,
+        'text': list(text or []),
         'generic': generic and not sq,
         'waypoint_only': waypoint_only,
-        'marker': bool(waypoint_only and pos) or bool(sq and pos),
+        'marker': bool(
+            cls != 'unknown'
+            and subrole
+            and subrole not in _GENERIC_CLASS_ROLES
+            and ((waypoint_only and pos) or (sq and pos))),
     }
     return plan
 
 
 def choose_opening_position(snapshot):
-    cls, _sub, blocked = log_vehicle_class(snapshot)
-    if blocked:
+    cls, sub, blocked = log_vehicle_class(snapshot)
+    if blocked or cls == 'unknown':
         return None
     map_key = get_map_key(snapshot)
     spawn = get_spawn_side(snapshot)
     subrole = get_vehicle_tactical_role(snapshot)
+    if not subrole or subrole in _GENERIC_CLASS_ROLES:
+        subrole = _default_subrole(cls)
+    if not subrole or subrole in _GENERIC_CLASS_ROLES:
+        return None
+    if not _subrole_matches_class(subrole, cls):
+        return None
     entry = None
     if map_key:
         entry = _pick_map_entry(map_key, spawn, subrole, 'opening', cls)
     if entry:
         plan = _plan_from_entry(map_key, spawn, 'opening', snapshot, entry, False, unknown_map=False)
-        if _subrole_matches_class(plan.get('subrole'), cls):
+        if plan and plan.get('vehicle_class') == cls and _subrole_matches_class(
+                plan.get('subrole'), cls):
             return plan
+    # Нет слота роли на своей стороне — waypoint у своей базы по классу.
     return _plan_from_entry(
         map_key or '', spawn, 'opening', snapshot, None, True,
         unknown_map=not _map_is_known(map_key))
@@ -1425,6 +1472,15 @@ def get_trigger_candidate(snapshot):
             plan = choose_opening_position(snap)
             if not plan or not _subrole_matches_class(plan.get('subrole'), cls):
                 return None
+        silent = False
+        try:
+            from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+            silent = bool(sc_cfg.battle_minimap_only())
+        except Exception:
+            silent = False
+        # Silent сам ставит маркер в coach_runtime — не жжём OPENING_DONE здесь.
+        if silent:
+            return None
         cur_pos, cur_sq = _current_pos_sq()
         if _same_target(plan.get('target_square'), plan.get('target_pos'),
                         cur_sq, cur_pos):
@@ -1436,6 +1492,12 @@ def get_trigger_candidate(snapshot):
         _LAST_EMIT = now
         return _make_trigger_candidate(plan, 'tactical_opening', 'opening')
     if phase != 'opening' and plan.get('phase') == 'fallback':
+        try:
+            from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+            if sc_cfg.battle_minimap_only():
+                return None
+        except Exception:
+            pass
         if now - _LAST_EMIT < 60.0:
             return None
         if _LAST_SQUARE == plan.get('target_square'):
@@ -1444,6 +1506,12 @@ def get_trigger_candidate(snapshot):
         return _make_trigger_candidate(plan, 'tactical_update', 'fallback')
     dyn = plan.get('dynamic_intent')
     if dyn and phase != 'opening':
+        try:
+            from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+            if sc_cfg.battle_minimap_only():
+                return None
+        except Exception:
+            pass
         if plan.get('movement_blocked'):
             return None
         cd = float(plan.get('cooldown', 55) or 55)
@@ -1595,7 +1663,25 @@ def sanity_run_tactical_tests():
         'class': 'mediumTank', 'role': {'role': 'medium_support', 'flex': 40},
     }) != 'medium_support', 'resolve_medium_support'))
     tests.append((_kind_for_rule('tactical_dynamic_fallback_now', 'ht') != 'retreat', 'dyn_fallback_retreat'))
-    tests.append((not _class_waypoint_pos('ht', 'north'), 'ht_waypoint_pos'))
+    tests.append((bool(plan2.get('target_pos')), 'waypoint_needs_spawn_pos'))
+    global _SPAWN_POS
+    _SPAWN_POS = [0.85, 0.92]
+    wp = _spawn_waypoint_pos('td')
+    tests.append((not wp or abs(wp[1] - 0.836) > 0.01, 'td_waypoint_near_spawn'))
+    tests.append((bool(_spawn_waypoint_pos('spg')), 'spg_no_waypoint'))
+    tests.append((not _own_base_ok([0.5, 0.95], _SPAWN_POS) or _own_base_ok([0.7, 0.1], _SPAWN_POS),
+                  'own_base_filter'))
+    tests.append((bool(_pick_map_entry('north_america', 'south', 'heavy_anchor', 'opening', 'ht')),
+                  'enemy_base_point_rejected'))
+    _SPAWN_POS = [0.1, 0.08]
+    e = _pick_map_entry('north_america', 'north', 'heavy_anchor', 'opening', 'ht') or {}
+    tests.append((e.get('square') != 'A1', 'wotstat_mislabeled_side_used_by_home'))
+    _SPAWN_POS = [0.85, 0.92]
+    tests.append((bool(_pick_map_entry('czech', 'south', 'td_support', 'opening', 'td')), 'czech_td_no_enemy_half'))
+    pk = _plan_from_entry('karelia', 'south', 'opening', {
+        'class': 'td', 'vehicle_class': 'td', 'vehicle_subrole': 'td_assault'}, None, generic=True)
+    tests.append((not pk.get('target_pos') or not isinstance(pk.get('text'), list), 'waypoint_plan_text_is_list'))
+    _SPAWN_POS = None
     tests.append((_subrole_matches_class('medium_flex', 'ht'), 'flex_not_ht'))
     tests.append((resolve_vehicle_class({})[0] != 'unknown', 'cls_unknown_not_mt'))
     qa_seed_user_entries([{

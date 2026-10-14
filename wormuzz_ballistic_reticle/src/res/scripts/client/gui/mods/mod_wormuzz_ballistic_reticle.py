@@ -26,7 +26,7 @@ import os
 
 import BigWorld
 
-_VERSION = '0.12.7'
+_VERSION = '0.12.10'
 _log = logging.getLogger('wormuzz.ballistic_reticle')
 _LOGFILE = os.path.join(os.path.expanduser('~'), 'wormuzz_ballistic_reticle.log')
 
@@ -34,6 +34,8 @@ _LOGFILE = os.path.join(os.path.expanduser('~'), 'wormuzz_ballistic_reticle.log'
 PERIOD = 0.05
 # Авто-фиксация: держать дистанцию N c после потери цели (0 — авто выключено).
 AUTO_TIMEOUT_S = 3.0
+# Не фиксировать ближе этого — у домов/стен short aim + старый lock задирает пушку.
+MIN_LOCK_M = 100.0
 # Клавиша фиксации (Keys.*). Только E — Q не трогаем (часто занята снаряжением).
 LOCK_KEY_NAMES = ('KEY_E',)
 
@@ -41,6 +43,7 @@ LOCK_KEY_NAMES = ('KEY_E',)
 INDICATOR_POS = (0.0, 0.10, 1.0)
 COLOR_LOCK_RGBA = (76, 217, 100, 255)
 _HINT_TEXT = u'Дистанция: удерживай E'
+_HINT_TEXT_ASCII = u'Hold E: lock distance'
 _HINT_DURATION_S = 3.0
 _HINT_SCHEDULE_DELAY_S = 1.0
 _HINT_RETRY_S = 0.5
@@ -185,8 +188,15 @@ def _patch_class(cls):
                 _, d = _clamp_to_dist(ref, sp, 1.0, sv)
                 if d > 1.0:
                     _LOCK['last'] = d
-                if _LOCK['on'] and _LOCK['dist'] > 0 and d > 1.0:
-                    new_sp, _ = _clamp_to_dist(ref, sp, _LOCK['dist'], sv)
+                # Только укорачиваем дальние промахи (небо/холм).
+                # Если луч уже короче lock (дом/стена) — не тянуть наружу: иначе пушка задирается.
+                lock_d = _LOCK['dist']
+                if (
+                    _LOCK['on']
+                    and lock_d >= MIN_LOCK_M
+                    and d > lock_d + 1.0
+                ):
+                    new_sp, _ = _clamp_to_dist(ref, sp, lock_d, sv)
                     args = args[:idx] + (new_sp,) + args[idx + 1:]
         except Exception:
             pass
@@ -410,15 +420,15 @@ def _update_lock():
 
     key_lock = False
     if key_down:
-        if not _key_was or _LOCK['dist'] <= 1.0:
-            if aim > 1.0:
+        if not _key_was or _LOCK['dist'] < MIN_LOCK_M:
+            if aim >= MIN_LOCK_M:
                 _LOCK['dist'] = aim
-            elif live > 1.0:
+            elif live >= MIN_LOCK_M:
                 _LOCK['dist'] = live
             elif not _key_was:
-                _info('lock key dist=%.0f (target=%.0f live=%.0f last=%.0f)' % (
-                    _LOCK['dist'], tdist, live, _LOCK['last']))
-        if _LOCK['dist'] > 1.0:
+                _info('lock key skip dist=%.0f (need >=%.0f; target=%.0f live=%.0f last=%.0f)' % (
+                    aim, MIN_LOCK_M, tdist, live, _LOCK['last']))
+        if _LOCK['dist'] >= MIN_LOCK_M:
             key_lock = True
     _key_was = key_down
     _key_lock_active = key_lock
@@ -426,10 +436,10 @@ def _update_lock():
     auto_lock = False
     if AUTO_TIMEOUT_S > 0:
         aim_d = live if live > 0 else (tdist if tdist > 0 else _LOCK['last'])
-        if aim_d > 0 and _sniper_mode(player):
+        if aim_d >= MIN_LOCK_M and _sniper_mode(player):
             _auto_dist = aim_d
             _auto_until = now + AUTO_TIMEOUT_S
-        if now < _auto_until and _auto_dist > 0:
+        if now < _auto_until and _auto_dist >= MIN_LOCK_M:
             auto_lock = True
 
     if key_lock:
@@ -504,7 +514,7 @@ def _hint_layer_create():
     try:
         import GUI
         bg = GUI.Text('')
-        bg.font = 'default_large.font'
+        bg.font = 'default_medium.font'
         bg.horizontalAnchor = 'CENTER'
         bg.verticalAnchor = 'CENTER'
         bg.horizontalPositionMode = 'CLIP'
@@ -521,7 +531,7 @@ def _hint_layer_create():
         bg.visible = False
         GUI.addRoot(bg)
         fg = GUI.Text('')
-        fg.font = 'default_large.font'
+        fg.font = 'default_medium.font'
         fg.horizontalAnchor = 'CENTER'
         fg.verticalAnchor = 'CENTER'
         fg.horizontalPositionMode = 'CLIP'
@@ -567,16 +577,33 @@ def _hud_update():
     _last_shown = val if show else (-1 if nodist else None)
     try:
         if show:
-            _hud.text = u'%d м' % val
+            # GUI.Text: шрифты клиента — символы 32–255, кириллица = каракули.
+            _hud.text = u'%d m' % val
             _hud.visible = True
         elif nodist:
-            _hud.text = u'наведи прицел'
+            _hud.text = u'-- m'
             _hud.visible = True
         else:
             _hud.text = u''
             _hud.visible = False
     except Exception:
         pass
+
+
+def _player_msg(text):
+    """Панель сообщений боя (Flash, кириллица работает)."""
+    try:
+        from frameworks.wulf import WindowLayer
+        from helpers import dependency
+        from skeletons.gui.app_loader import IAppLoader
+        from gui.Scaleform.genConsts.BATTLE_VIEW_ALIASES import BATTLE_VIEW_ALIASES
+        app = dependency.instance(IAppLoader).getDefBattleApp()
+        page = app.containerManager.getContainer(WindowLayer.VIEW).getView()
+        page.getComponent(BATTLE_VIEW_ALIASES.PLAYER_MESSAGES).as_showGoldMessageS('wormuzz_baldist', text)
+        return True
+    except Exception as ex:
+        _info('player message failed: %s' % ex)
+        return False
 
 
 def _hud_hint():
@@ -588,10 +615,8 @@ def _hud_hint():
     tok = _hint_hide_token
     try:
         now = BigWorld.time()
-        _hint_fg.text = _HINT_TEXT
+        _hint_fg.text = _HINT_TEXT_ASCII
         _hint_fg.visible = True
-        if _hint_bg is not None:
-            _hint_bg.visible = True
         _hint_until = now + _HINT_DURATION_S
         combat = 'true' if _combat_active() else 'false'
         _info('battle hint show %.1fs combat=%s reason=%s' % (
@@ -625,19 +650,23 @@ def _hint_retry_show():
     global _hint_shown_battle
     if not _running or _hint_shown_battle:
         return
-    if not _hint_ui_ready():
-        try:
-            elapsed = BigWorld.time() - _hint_retry_t0
-        except Exception:
-            elapsed = _HINT_RETRY_MAX_S
-        if elapsed < _HINT_RETRY_MAX_S:
-            try:
-                BigWorld.callback(_HINT_RETRY_S, _hint_retry_show)
-            except Exception:
-                pass
+    if _player_msg(_HINT_TEXT):
+        _hint_shown_battle = True
+        _info('battle hint show via player_messages reason=%s' % _HINT_REASON)
         return
-    _hint_shown_battle = True
-    _hud_hint()
+    try:
+        elapsed = BigWorld.time() - _hint_retry_t0
+    except Exception:
+        elapsed = _HINT_RETRY_MAX_S
+    if elapsed < _HINT_RETRY_MAX_S:
+        try:
+            BigWorld.callback(_HINT_RETRY_S, _hint_retry_show)
+        except Exception:
+            pass
+        return
+    if _hint_ui_ready():
+        _hint_shown_battle = True
+        _hud_hint()
 
 
 def _schedule_battle_hint():

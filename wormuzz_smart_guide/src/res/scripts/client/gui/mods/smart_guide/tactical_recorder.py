@@ -22,7 +22,8 @@ _AUTO_DELAY = 6.0
 _AUTO_INTERVAL = 1.0
 _AUTO_MAX_ATTEMPTS = 30
 
-_COLS = 'ABCDEFGHIJ'
+# как minimap_utils.getCellName клиента: буква = строка сверху (без I), цифра = столбец, 10-й → 0
+_ROWS = 'ABCDEFGHJK'
 
 
 def _log(msg):
@@ -139,17 +140,9 @@ def get_current_minimap_pos():
 def _square_from_norm(pos):
     if not pos or len(pos) < 2:
         return u''
-    col = int(pos[0] * 10.0)
-    row = int(pos[1] * 10.0) + 1
-    if col < 0:
-        col = 0
-    if col > 9:
-        col = 9
-    if row < 1:
-        row = 1
-    if row > 10:
-        row = 10
-    return _COLS[col] + str(row)
+    col = min(9, max(0, int(pos[0] * 10.0)))
+    row = min(9, max(0, int(pos[1] * 10.0)))
+    return _ROWS[row] + str((col + 1) % 10)
 
 
 def get_current_square():

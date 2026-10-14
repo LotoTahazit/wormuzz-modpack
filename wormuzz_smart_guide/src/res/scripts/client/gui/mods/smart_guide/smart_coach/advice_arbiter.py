@@ -139,7 +139,7 @@ def _square_from_cand(cand):
     if sq:
         return unicode(sq).upper()
     import re
-    m = re.search(r'[A-J]\d{1,2}', cand.get('text') or '', re.I)
+    m = re.search(r'[A-K]\d{1,2}', cand.get('text') or '', re.I)
     return m.group(0).upper() if m else ''
 
 
@@ -266,7 +266,7 @@ def check_text_quality(cand):
     if intent == 'tactical_plan':
         import re
         ev = cand.get('evidence') or {}
-        if not ev.get('generic') and not re.search(r'[A-J]\d', text, re.I):
+        if not ev.get('generic') and not re.search(r'[A-K]\d', text, re.I):
             log_quality(False, 'tactical_no_square', cand)
             return False, 'tactical_no_square', action
         if not action:

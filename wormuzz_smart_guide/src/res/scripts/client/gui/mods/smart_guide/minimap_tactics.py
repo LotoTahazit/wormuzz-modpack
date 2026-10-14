@@ -16,14 +16,14 @@ _VISUAL_CREATED = False
 _PULSE_TOKEN = 0
 _LAST_WORLD = None
 
-_PULSE_CLICKS = 7
-_PULSE_ON = 0.26
-_PULSE_OFF = 0.18
-_HOLD_AFTER = 45.0
-_MIN_VISIBLE_SEC = 5.0
+_PULSE_CLICKS = 10
+_PULSE_ON = 0.32
+_PULSE_OFF = 0.16
+_HOLD_AFTER = 120.0
+_MIN_VISIBLE_SEC = 8.0
 _MARKER_COOLDOWN_SEC = 60.0
 _KEEPALIVE_SEC = 14.0
-_KEEPALIVE_MAX = 120.0
+_KEEPALIVE_MAX = 600.0
 _LAST_SQ_AT = {}
 _RESULT_PRIVATE = 'private_marker'
 _CLIP_CLAMP = 0.92
@@ -32,10 +32,33 @@ _Z_RING = 0.997
 _Z_MAIN = 0.998
 _Z_LABEL = 0.999
 _MARKER_FONT = 'default_medium.font'
+# ASCII only — unicode ●/⬤ в шрифтах боя часто пустые (маркер «есть» в логе, на экране нет).
+_GLYPH_HALO = u'O'
+_GLYPH_TARGET = u'X'
+_GLYPH_RING = u'+'
+_GLYPH_HOLD = u'*'
 _QA_FORCE_OVERLAY_ONLY = False
 _QA_FORCE_UNAVAILABLE = False
-# Smart Coach: личный overlay на миникарте, без командного ping «Внимание»
+# Командный Attention (виден союзникам) — только по флагу; по умолчанию метки локальные.
 _TEAM_PING_ENABLED = False
+
+
+def _want_attention_ping():
+    return bool(_TEAM_PING_ENABLED)
+
+
+def force_plan_attention(plan):
+    """Стартовая точка: только локальная метка «Еду туда» (команде не уходит)."""
+    if not plan:
+        return False
+    pos = plan.get('target_pos') or []
+    if len(pos) < 2:
+        return False
+    try:
+        # без нативной метки старт не засчитываем — coach_runtime повторит
+        return bool(show_preview_marker(plan)) and _LOCAL_ON[0]
+    except Exception:
+        return False
 
 
 def _screen_size():
@@ -101,7 +124,7 @@ def _norm_to_clip(nx, ny):
     ogx, ogy = gx, gy
     gx = max(-_CLIP_CLAMP, min(_CLIP_CLAMP, gx))
     gy = max(-_CLIP_CLAMP, min(_CLIP_CLAMP, gy))
-    if abs(ogx - gx) > 0.001 or abs(ogy - gy) > 0.001:
+    if _DRAW_OVERLAY and (abs(ogx - gx) > 0.001 or abs(ogy - gy) > 0.001):
         _log_private(
             'clip_clamp pos=%.2f,%.2f clip=%.2f,%.2f clamped=%.2f,%.2f' % (
                 nx, ny, ogx, ogy, gx, gy))
@@ -125,7 +148,14 @@ def _world_from_norm(pos):
             return None
         bbox = tr._arena_bbox(p.arena)
         if bbox is None:
-            return None
+            # fallback: смещение от своей позиции
+            try:
+                x = float(p.position.x) + (float(pos[0]) - 0.5) * 200.0
+                z = float(p.position.z) + (0.5 - float(pos[1])) * 200.0
+                _LAST_WORLD = (x, z)
+                return x, z
+            except Exception:
+                return None
         min_x, min_z, max_x, max_z = bbox
         w = max(max_x - min_x, 1.0)
         h = max(max_z - min_z, 1.0)
@@ -141,12 +171,12 @@ def _terrain_y(space_id, wx, wz, fallback=0.0):
     try:
         import BigWorld
         import Math
-        hit = BigWorld.wg_collideSegment(
-            space_id,
-            Math.Vector3(wx, 400.0, wz),
-            Math.Vector3(wx, -400.0, wz))
-        if hit:
-            return hit[0][0].y
+        a, b = Math.Vector3(wx, 400.0, wz), Math.Vector3(wx, -400.0, wz)
+        # WG: wg_collideSegment, Lesta: collideSegment — оба (…, 128) → .closestPoint
+        fn = getattr(BigWorld, 'wg_collideSegment', None) or BigWorld.collideSegment
+        hit = fn(space_id, a, b, 128)
+        if hit is not None:
+            return hit.closestPoint.y
     except Exception:
         pass
     return fallback
@@ -189,10 +219,31 @@ def _in_arty_sight():
 
 
 def _team_ping(pos):
-    """Командный ping — только если явно включён; иначе только личный overlay."""
-    if not _TEAM_PING_ENABLED:
+    """Командный ping — silent/local test или явный флаг; иначе только overlay."""
+    if not _want_attention_ping():
         return False
     return _native_ping(pos)
+
+
+def _resolve_chat_commands(p):
+    gsp = getattr(p, 'guiSessionProvider', None)
+    if gsp is None:
+        return None
+    for path in (
+        ('shared', 'chatCommands'),
+        ('dynamic', 'chatCommands'),
+        ('chatCommands',),
+    ):
+        cur = gsp
+        ok = True
+        for key in path:
+            cur = getattr(cur, key, None)
+            if cur is None:
+                ok = False
+                break
+        if ok and cur is not None:
+            return cur
+    return None
 
 
 def _native_ping(pos):
@@ -202,6 +253,7 @@ def _native_ping(pos):
         return False
     w = _world_from_norm(pos)
     if not w:
+        _log('ping skipped reason=no_world pos=%s' % (pos,))
         return False
     wx, wz = w
     try:
@@ -210,6 +262,7 @@ def _native_ping(pos):
         from Avatar import PlayerAvatar
         p = BigWorld.player()
         if not isinstance(p, PlayerAvatar):
+            _log('ping skipped reason=no_avatar')
             return False
         wy = _terrain_y(p.spaceID, wx, wz)
         try:
@@ -217,12 +270,14 @@ def _native_ping(pos):
         except Exception:
             pass
         position = Math.Vector3(wx, wy, wz)
-        gsp = getattr(p, 'guiSessionProvider', None)
-        chat = getattr(getattr(gsp, 'shared', None), 'chatCommands', None)
+        chat = _resolve_chat_commands(p)
         if chat is None:
+            _log('ping skipped reason=no_chat')
             return False
-        send = getattr(chat, 'sendAttentionToPosition3D', None)
-        if not callable(send):
+        send3 = getattr(chat, 'sendAttentionToPosition3D', None)
+        send2 = getattr(chat, 'sendAttentionToPosition', None)
+        if not callable(send3) and not callable(send2):
+            _log('ping skipped reason=no_send')
             return False
         cmd = None
         try:
@@ -233,16 +288,82 @@ def _native_ping(pos):
         from gui.battle_control import avatar_getter
         avatar_getter.setForcedGuiControlMode(True)
         try:
-            if cmd is not None:
-                send(position, cmd)
-            else:
-                send(position)
+            if callable(send3):
+                if cmd is not None:
+                    send3(position, cmd)
+                else:
+                    send3(position)
+            elif callable(send2):
+                if cmd is not None:
+                    send2(position, cmd)
+                else:
+                    send2(position)
         finally:
             avatar_getter.setForcedGuiControlMode(False)
+        _log('ping ok world=%.1f,%.1f,%.1f' % (wx, wy, wz))
         return True
     except Exception as ex:
         _log('ping fail=%s' % ex)
     return False
+
+
+_LOCAL_AREA_ID = 2000000001
+_LOCAL_ON = [False]
+_LOCAL_AT = [-999.0]
+_LOCAL_PENDING = [None]
+_LOCAL_MIN_GAP = 15.0
+# GUI.Text-оверлей (X, >E8) Flash-миникарта перекрывает, XVM меняет её размер → не рисуем.
+_DRAW_OVERLAY = False
+
+
+def _local_marker(pos):
+    """Штатная метка «Внимание на квадрат» (миникарта + 3D) только у себя: событие feedback, в чат ничего."""
+    w = _world_from_norm(pos)
+    if not w:
+        return False
+    try:
+        import BigWorld
+        import Math
+        from chat_commands_consts import LocationMarkerSubType
+        now = BigWorld.time()
+        if _LOCAL_ON[0] and now - _LOCAL_AT[0] < _LOCAL_MIN_GAP:
+            # свежая точка применится по окончании паузы
+            _LOCAL_PENDING[0] = pos
+            left = _LOCAL_MIN_GAP - (now - _LOCAL_AT[0])
+            BigWorld.callback(left + 0.1, _local_flush)
+            _log_private('native_marker deferred %.1fs' % left)
+            return True
+        _local_marker_off()
+        _LOCAL_AT[0] = now
+        p = BigWorld.player()
+        v = Math.Vector3(w[0], _terrain_y(p.spaceID, w[0], w[1], float(p.position.y)), w[1])
+        p.guiSessionProvider.shared.feedback.onStaticMarkerAdded(
+            _LOCAL_AREA_ID, p.playerVehicleID, v,
+            LocationMarkerSubType.ATTENTION_TO_MARKER_SUBTYPE, '', 0, False)
+        _LOCAL_ON[0] = True
+        _log_private('native_marker ok world=%.1f,%.1f' % w)
+        return True
+    except Exception as ex:
+        _log_private('native_marker fail=%s' % ex)
+        return False
+
+
+def _local_flush():
+    p, _LOCAL_PENDING[0] = _LOCAL_PENDING[0], None
+    if p and _LOCAL_ON[0]:
+        _local_marker(p)
+
+
+def _local_marker_off():
+    _LOCAL_PENDING[0] = None
+    if not _LOCAL_ON[0]:
+        return
+    _LOCAL_ON[0] = False
+    try:
+        import BigWorld
+        BigWorld.player().guiSessionProvider.shared.feedback.onStaticMarkerRemoved(_LOCAL_AREA_ID)
+    except Exception:
+        pass
 
 
 def _make_dot(text, color, z, font=None):
@@ -257,25 +378,37 @@ def _make_dot(text, color, z, font=None):
     t.visible = False
     t.position = (0.0, 0.0, z)
     try:
-        t.explicitWidth = 56
-        t.explicitHeight = 56
+        t.explicitWidth = 72
+        t.explicitHeight = 72
     except Exception:
         pass
-    GUI.addRoot(t)
+    try:
+        t.filterType = 'LINEAR'
+    except Exception:
+        pass
+    if _DRAW_OVERLAY:
+        GUI.addRoot(t)
     return t
 
 
 def _ensure_widgets():
     global _TARGET, _FALLBACK, _HOLD, _RING, _LABEL, _HALO
     if _TARGET is not None:
-        return True
+        try:
+            if unicode(_TARGET.text) == _GLYPH_TARGET:
+                return True
+        except Exception:
+            pass
+        # Старые unicode-виджеты — пересоздать.
+        destroy()
     try:
-        _HALO = _make_dot(u'\u2B24', (255, 80, 40, 180), _Z_HALO)
-        _TARGET = _make_dot(u'\u25CF', (255, 220, 40, 255), _Z_MAIN)
-        _FALLBACK = _make_dot(u'\u25CF', (255, 140, 40, 230), _Z_MAIN - 0.001)
-        _HOLD = _make_dot(u'\u25CF', (255, 255, 255, 255), _Z_MAIN)
-        _RING = _make_dot(u'\u25CE', (255, 255, 80, 255), _Z_RING)
-        _LABEL = _make_dot(u'\u2192', (255, 255, 120, 255), _Z_LABEL)
+        # Только ASCII: unicode-точки в default_*.font часто невидимы.
+        _HALO = _make_dot(_GLYPH_HALO, (255, 60, 20, 220), _Z_HALO)
+        _TARGET = _make_dot(_GLYPH_TARGET, (255, 230, 40, 255), _Z_MAIN)
+        _FALLBACK = _make_dot(_GLYPH_HOLD, (255, 160, 40, 240), _Z_MAIN - 0.001)
+        _HOLD = _make_dot(_GLYPH_HOLD, (255, 255, 255, 255), _Z_MAIN)
+        _RING = _make_dot(_GLYPH_RING, (255, 255, 80, 255), _Z_RING)
+        _LABEL = _make_dot(u'>', (255, 255, 120, 255), _Z_LABEL)
         return True
     except Exception as ex:
         _log('widgets created=false reason=%s' % ex)
@@ -311,13 +444,17 @@ def _place_label(square, pos):
     if clip is None:
         return
     gx, gy, px, py = clip
-    # подпись слева от точки на миникарте
     sw, sh = _screen_size()
-    lx = (max(px - 42.0, 0.0) / sw - 0.5) * 2.0
-    ly = gy + 0.06
-    _LABEL.text = u'\u2192 ' + unicode(square)
+    lx = (max(px - 48.0, 0.0) / sw - 0.5) * 2.0
+    ly = gy + 0.08
+    # Квадрат латиницей — всегда читаемо.
+    _LABEL.text = u'>' + unicode(square).upper()
     _LABEL.position = (lx, ly, _Z_LABEL)
     _LABEL.visible = True
+    try:
+        _LABEL.colour = (255, 255, 80, 255)
+    except Exception:
+        pass
 
 
 def _hide_all():
@@ -410,6 +547,9 @@ def show_tactical_marker(plan):
             'square=%s team_ping=false reason=cooldown local_only=true visible=%s' % (
                 sq or '?', 'true' if _VISIBLE else 'false'))
         if _VISIBLE and _ACTIVE_PLAN:
+            # cooldown квадрата не должен блокировать повтор упавшей нативной метки
+            if not _LOCAL_ON[0]:
+                _local_marker(plan.get('target_pos') or [])
             return True
         return False
     if not _ensure_widgets():
@@ -444,10 +584,13 @@ def show_tactical_marker(plan):
     _VISIBLE = True
     _VISUAL_CREATED = True
     _mark_shown(sq)
+    _local_marker(pos)
+    pinged = _team_ping(pos)
     _start_pulse(widgets, pos, sq)
     _, _, _, _, ms = _minimap_rect()
-    _log('show square=%s pos=%.2f,%.2f clip=%.2f,%.2f ms=%.0f kind=%s' % (
-        sq, pos[0], pos[1], clip[0], clip[1], ms, kind))
+    _log('show square=%s pos=%.2f,%.2f clip=%.2f,%.2f ms=%.0f kind=%s ping=%s' % (
+        sq, pos[0], pos[1], clip[0], clip[1], ms, kind,
+        'true' if pinged else 'false'))
     return True
 
 
@@ -462,6 +605,7 @@ def hide_tactical_marker(reason='manual'):
     global _VISIBLE, _ACTIVE_PLAN, _PULSE_TOKEN
     _PULSE_TOKEN += 1
     _hide_all()
+    _local_marker_off()
     if _VISIBLE:
         _log('hide reason=%s' % reason)
     _VISIBLE = False
@@ -483,6 +627,12 @@ def reping_plan(plan):
                 sq or '?', 'true' if _VISIBLE else 'false'))
         return bool(_VISIBLE and _VISUAL_CREATED)
     _ACTIVE_PLAN = plan
+    if _local_marker(pos):
+        try:
+            import BigWorld
+            BigWorld.callback(_HOLD_AFTER, lambda t=_PULSE_TOKEN: _hide_if_same(t))
+        except Exception:
+            pass
     _place(_TARGET, pos)
     if _TARGET is not None:
         _TARGET.visible = True
@@ -683,12 +833,15 @@ def run_marker_self_test(duration=5.0):
 
 def destroy():
     global _TARGET, _FALLBACK, _HOLD, _RING, _LABEL, _HALO, _VISUAL_CREATED
+    # выход из боя/закрытие клиента: Flash уже рушится, снятие метки → crash 0xC0000005
+    _LOCAL_ON[0] = False
     hide_tactical_marker('destroy')
     _VISUAL_CREATED = False
     try:
         import GUI
         for w in (_HALO, _TARGET, _FALLBACK, _HOLD, _RING, _LABEL):
-            if w is not None:
+            # delRoot для не добавленного через addRoot виджета → crash 0xC0000005
+            if w is not None and _DRAW_OVERLAY:
                 GUI.delRoot(w)
     except Exception:
         pass

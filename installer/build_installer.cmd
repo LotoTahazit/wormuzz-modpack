@@ -20,8 +20,6 @@ if exist "%PY27%" (
   copy /Y "%HERE%..\wormuzz_ballistic_reticle\output\wormuzz.ballistic_reticle.wotmod" "%HERE%wormuzz.ballistic_reticle.wotmod" >nul
   "%PY27%" "%HERE%..\wormuzz_no_elevate\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_no_elevate\output\wormuzz.no_elevate.wotmod" "%HERE%wormuzz.no_elevate.wotmod" >nul
-  "%PY27%" "%HERE%..\wormuzz_clear_shot\_pack.py" || exit /b 1
-  copy /Y "%HERE%..\wormuzz_clear_shot\output\wormuzz.clear_shot.wotmod" "%HERE%wormuzz.clear_shot.wotmod" >nul
   "%PY27%" "%HERE%_pack_nidin_mt.py" || exit /b 1
   "%PY27%" "%HERE%..\wormuzz_tank_advisor_probe\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_tank_advisor_probe\diag_output\wormuzz.tank_advisor.wotmod" "%HERE%wormuzz.tank_advisor.wotmod" >nul || exit /b 1

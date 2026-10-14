@@ -6,7 +6,7 @@ import re
 
 from gui.mods.smart_guide import common
 
-_SQUARE_RE = re.compile(r'[A-J]\d{1,2}', re.I)
+_SQUARE_RE = re.compile(r'[A-K]\d{1,2}', re.I)
 
 
 def _minimap_tactics():

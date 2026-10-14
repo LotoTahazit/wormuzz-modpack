@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Фрагмент replayPrefs: wormuZZ reticle preset (WG 2.2.1, EU/RU). Значения — как в preferences(new).xml -->
-<wormuzzReticlePreset version="1" clientVersion="2.2.1">
+<!-- Фрагмент replayPrefs: wormuZZ reticle preset (WG 2.4.0.2). Снято с клиента 2026-10-04: перекрестье (gunTagType 3, с индикатором пробития) -->
+<wormuzzReticlePreset version="2" clientVersion="2.4.0.2">
 	<replayPrefs>
-		<arcade>KGRwMQpTJ3JlbG9hZGVyVGltZXInCnAyCkwxMDBMCnNTJ2d1blRhZ1R5cGUnCnAzCkk2CnNTJ3pvb21JbmRpY2F0b3InCnA0CkkxMDAKc1MnZ3VuVGFnJwpwNQpJMTAwCnNTJ2NlbnRyYWxUYWdUeXBlJwpwNgpMMTBMCnNTJ2Nhc3NldHRlJwpwNwpJMTAwCnNTJ25ldFR5cGUnCnA4CkkwCnNTJ21peGluZycKcDkKSTEwMApzUydtaXhpbmdUeXBlJwpwMTAKTDNMCnNTJ3JlbG9hZGVyJwpwMTEKSTAKc1MnY2VudHJhbFRhZycKcDEyCkkxMDAKc1MnbmV0JwpwMTMKSTAKc1MnY29uZGl0aW9uJwpwMTQKSTAKcy4=</arcade>
-		<sniper>KGRwMQpTJ3JlbG9hZGVyVGltZXInCnAyCkwxMDBMCnNTJ2d1blRhZ1R5cGUnCnAzCkk2CnNTJ3pvb21JbmRpY2F0b3InCnA0CkkxMDAKc1MnZ3VuVGFnJwpwNQpJMTAwCnNTJ2NlbnRyYWxUYWdUeXBlJwpwNgpMMTBMCnNTJ2Nhc3NldHRlJwpwNwpJMTAwCnNTJ25ldFR5cGUnCnA4CkkwCnNTJ21peGluZycKcDkKSTEwMApzUydtaXhpbmdUeXBlJwpwMTAKTDNMCnNTJ3JlbG9hZGVyJwpwMTEKSTAKc1MnY2VudHJhbFRhZycKcDEyCkkxMDAKc1MnbmV0JwpwMTMKSTAKc1MnY29uZGl0aW9uJwpwMTQKSTAKcy4=</sniper>
+		<arcade>KGRwMQpTJ3JlbG9hZGVyVGltZXInCnAyCkwxMDBMCnNTJ2d1blRhZ1R5cGUnCnAzCkkzCnNTJ3pvb21JbmRpY2F0b3InCnA0CkkxMDAKc1MnZ3VuVGFnJwpwNQpJMTAwCnNTJ2NlbnRyYWxUYWdUeXBlJwpwNgpMMTBMCnNTJ2Nhc3NldHRlJwpwNwpJMTAwCnNTJ25ldFR5cGUnCnA4CkkwCnNTJ21peGluZycKcDkKSTEwMApzUydtaXhpbmdUeXBlJwpwMTAKTDNMCnNTJ3JlbG9hZGVyJwpwMTEKSTAKc1MnY2VudHJhbFRhZycKcDEyCkkxMDAKc1MnbmV0JwpwMTMKSTAKc1MnY29uZGl0aW9uJwpwMTQKSTAKcy4=</arcade>
+		<sniper>KGRwMQpTJ3JlbG9hZGVyVGltZXInCnAyCkwxMDBMCnNTJ2d1blRhZ1R5cGUnCnAzCkkzCnNTJ3pvb21JbmRpY2F0b3InCnA0CkkxMDAKc1MnZ3VuVGFnJwpwNQpJMTAwCnNTJ2NlbnRyYWxUYWdUeXBlJwpwNgpMMTBMCnNTJ2Nhc3NldHRlJwpwNwpJMTAwCnNTJ25ldFR5cGUnCnA4CkkwCnNTJ21peGluZycKcDkKSTEwMApzUydtaXhpbmdUeXBlJwpwMTAKTDNMCnNTJ3JlbG9hZGVyJwpwMTEKSTAKc1MnY2VudHJhbFRhZycKcDEyCkkxMDAKc1MnbmV0JwpwMTMKSTAKc1MnY29uZGl0aW9uJwpwMTQKSTAKcy4=</sniper>
 		<contour>STAKLg==</contour>
-		<contourPenetrableZone>STIKLg==</contourPenetrableZone>
-		<contourImpenetrableZone>STEKLg==</contourImpenetrableZone>
+		<contourPenetrableZone>STEKLg==</contourPenetrableZone>
+		<contourImpenetrableZone>STIKLg==</contourImpenetrableZone>
 		<armorFlashlightEnabled>STAxCi4=</armorFlashlightEnabled>
 		<armorFlashlightColorSchema>STAKLg==</armorFlashlightColorSchema>
 		<armorFlashlightOpacity>STEKLg==</armorFlashlightOpacity>

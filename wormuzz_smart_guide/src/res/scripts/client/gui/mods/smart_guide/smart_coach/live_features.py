@@ -12,25 +12,10 @@ _SECTOR_HALF_DEG = 45.0
 
 def _veh_class(veh):
     try:
-        tags = set(getattr(veh.type, 'tags', ()) or ())
-    except Exception:
-        tags = set()
-    if 'SPG' in tags:
-        return 'spg'
-    if 'lightTank' in tags or 'wheeledVehicle' in tags:
-        return 'lt'
-    if 'AT-SPG' in tags:
-        return 'td'
-    if 'heavyTank' in tags:
-        return 'ht'
-    if 'mediumTank' in tags:
-        return 'mt'
-    try:
-        from gui.mods.smart_guide.smart_coach.vehicle_identity import cls_from_tank_key
-        name = getattr(veh.type, 'name', '') or getattr(veh, 'userName', '') or ''
-        tk = cls_from_tank_key(name)
-        if tk:
-            return tk
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import _veh_tags_class
+        cls = _veh_tags_class(veh)
+        if cls:
+            return cls
     except Exception:
         pass
     return 'unknown'
@@ -316,11 +301,13 @@ def _damage_dealt(p, veh):
 
 def _spawn_side(p, veh):
     try:
-        at = p.arena.arenaType
-        bb = at.boundingBox
-        pos = veh.position
-        cz = (bb[0][2] + bb[1][2]) / 2.0
-        return 'north' if pos[2] > cz else 'south'
+        from gui.mods.smart_guide import tactical_recorder as tr
+        bbox = tr._arena_bbox(p.arena)
+        if bbox is None:
+            return 'north'
+        min_x, min_z, max_x, max_z = bbox
+        cz = (min_z + max_z) / 2.0
+        return 'north' if float(veh.position[2]) > cz else 'south'
     except Exception:
         return 'north'
 

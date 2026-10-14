@@ -6,7 +6,7 @@
 ; Остальное: mir_tanki_mods\ (F10, отметки, светлячок, xp-filter, тащометр).
 ; Сборка: build_installer_mirtanks.cmd
 
-#define ModPackVersion "2.1.24"
+#define ModPackVersion "2.1.25"
 #define LestaClientVersion "1.45.0.0"
 #define ModpackDownloadPage "https://wormuzz-modpack.org/"
 #define RemoteModpackSemverURL "https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest"
@@ -56,22 +56,25 @@ Name: "rvf\wintik"; Description: "  • Винтик / Wintik (ProTanki / Yusha)
 Name: "rvf\traffic"; Description: "  • Опасный светофор (ProTanki / Yusha)"; Types: custom
 Name: "rvf\gunmarks"; Description: "  • Отметки на орудие (ProTanki / Yusha)"; Types: custom
 Name: "rvf\hits"; Description: "  • Цветные отметки попадания (ProTanki)"; Types: custom
-Name: "rvf\xpfilter"; Description: "  • Фильтр «Курс обмена» — allowlist прем/награда/ивент (wormuZZ)"; Types: custom
-Name: "rvf\baldist"; Description: "  • Фиксация дистанции (wormuZZ; по мотивам BalCalcMod)"; Types: custom
+Name: "rvf\xpfilter"; Description: "  • Фильтр «Курс обмена» (wormuZZ)"; Types: custom
+Name: "rvf\baldist"; Description: "  • Фиксация дистанции на E (wormuZZ)"; Types: custom
 Name: "rvf\noelevate"; Description: "  • Без задирания пушки у домов/стен (wormuZZ)"; Types: custom
 Name: "rvf\nidin"; Description: "  • NIDIN: подсказка ПМ (wormuZZ, Lesta)"; Types: custom
+Name: "rvf\smartcoach"; Description: "  • Позиция на старте боя / Smart Coach (wormuZZ, опционально)"; Flags: dontinheritcheck
 Name: "xvm"; Description: "▶ XVM 13 (под Мир танков)"; Types: custom
 Name: "xvm\expromt"; Description: "  • EXPROMT_MAX (основной XVM-конфиг wormuZZ)"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (макрос wormuZZ, battleLabels)"; Types: custom
 
 [Files]
+; Превью компонентов (страница выбора): генератор branding\previews\_build_previews.py
+Source: "branding\previews\*.bmp"; Flags: dontcopy
 ; ── F10 рандомайзер (wormuZZ, Lesta MT) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\Рандомный танк\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\Рандомный танк ui\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
 ; ── XVM Lesta 13.1.0.0084 + OpenWG 2.7.7 (0086/0088 classic SWF: PlayersPanelUI) ──
 Source: "xvm\lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\net.openwg.gameface_*.mtmod"
 ; ── XVM res_mods: default, py_macro, shared_resources ──
-Source: "xvm\lesta\res_mods\*"; DestDir: "{app}\res_mods"; Excludes: "xvm.xc.sample;__pycache__;*.pyc;{#LestaClientVersion}"; Components: xvm; Flags: recursesubdirs ignoreversion
+Source: "xvm\lesta\res_mods\*"; DestDir: "{app}\res_mods"; Excludes: "xvm.xc.sample,__pycache__,*.pyc,{#LestaClientVersion}"; Components: xvm; Flags: recursesubdirs ignoreversion
 Source: "shared\py_macro\wormuzz_pack_update.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion skipifsourcedoesntexist
 Source: "shared\py_macro\wormuzz_reticle_preset.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\xvm\lesta\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: "xvm\expromt"; Flags: ignoreversion skipifsourcedoesntexist
@@ -82,19 +85,22 @@ Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir
 Source: "xvm\lesta\res_mods\configs\xvm\xvm.xc.sample"; DestDir: "{app}\res_mods\configs\xvm"; DestName: "xvm.xc"; Components: xvm; Flags: onlyifdoesntexist
 ; ── Винтик Lesta 1.45: smartequipment 8.1.01; OpenWG только из XVM ──
 Source: "Винтик\Lesta\mods\configs\protanki\smartRepair.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\wintik"; Flags: onlyifdoesntexist
-Source: "Винтик\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;net.openwg.gameface_*.mtmod;tv.protanki.enemyannouncer_*;tv.protanki.gunmarkscalc_*;tv.protanki.damagestickers*"
+Source: "Винтик\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.enemyannouncer_*,tv.protanki.gunmarkscalc_*,tv.protanki.damagestickers*"
 ; ── Опасный светофор Lesta: tv.protanki.enemyannouncer_3.4.08 ──
 Source: "Светофор\Lesta\mods\configs\protanki\enemyAnnouncer.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\traffic"; Flags: onlyifdoesntexist
-Source: "Светофор\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\traffic"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.gunmarkscalc_*;tv.protanki.damagestickers*"
+Source: "Светофор\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\traffic"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.smartequipment_*,tv.protanki.gunmarkscalc_*,tv.protanki.damagestickers*"
 ; ── Фильтр «Курс обмена» (wormuZZ) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\xp_convert_filter\mods\payload\wormuzz.xp_convert_filter.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\ballistic_reticle\mods\payload\wormuzz.ballistic_reticle.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\no_elevate\mods\payload\wormuzz.no_elevate.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\noelevate"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\nidin_setup\mods\payload\wormuzz.nidin_setup.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
+; Smart Coach: по умолчанию выключен; API (ModsSettings/ModsList) не дублируем — без них работает на JSON
+Source: "mir_tanki_mods\smart_guide\mods\payload\wormuzz.smart_guide.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartcoach"; Flags: ignoreversion
+Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\tactical_maps.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
 ; ── Отметки (ProTanki) Lesta 1.45.0.0: gunmarkscalc 8.1.00 ──
 Source: "Отметки на ствол\Lesta\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
-Source: "Отметки на ствол\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\*;tv.protanki.smartequipment_*;tv.protanki.enemyannouncer_*;tv.protanki.damagestickers*"
+Source: "Отметки на ствол\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.smartequipment_*,tv.protanki.enemyannouncer_*,tv.protanki.damagestickers*"
 ; ── Цветные отметки попадания ──
 Source: "Цветные попадания\Lesta\mods\1.45.0.0\tv.protanki.damagestickers.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\hits"; Flags: ignoreversion
 ; ── EXPROMT_MAX — тот же эталон, что и у WG (installer\EXPROMT_MAX после sync_expromt) ──
@@ -142,8 +148,30 @@ Type: filesandordirs; Name: "{app}\res_mods\mods\shared_resources\xvm"
 
 [Code]
 var
-  CompDescLabel: TNewStaticText;
+  CompDescLabel: TNewMemo;
   ContactLabel: TNewStaticText;
+  PreviewImg: TBitmapImage;
+
+{ Ключ превью (branding\previews\<key>.bmp) по строке списка компонентов. }
+procedure ShowComponentPreview(Idx: Integer);
+var
+  Keys: TStringList;
+  F: String;
+begin
+  Keys := TStringList.Create;
+  try
+    Keys.CommaText := 'mods,f10,wintik,traffic,gunmarks,hits_lesta,xpfilter,baldist,noelevate,nidin,smartcoach,xvm,expromt,tach';
+    PreviewImg.Visible := (Idx >= 0) and (Idx < Keys.Count);
+    if not PreviewImg.Visible then
+      Exit;
+    F := Keys[Idx] + '.bmp';
+    if not FileExists(ExpandConstant('{tmp}\' + F)) then
+      ExtractTemporaryFile(F);
+    PreviewImg.Bitmap.LoadFromFile(ExpandConstant('{tmp}\' + F));
+  finally
+    Keys.Free;
+  end;
+end;
 
 procedure UpdateComponentDescription(Sender: TObject);
 var
@@ -153,55 +181,69 @@ begin
   Idx := WizardForm.ComponentsList.ItemIndex;
   Txt := '';
   case Idx of
-    0: Txt := 'Группа клиентских модов (.mtmod) в mods\<актуальная_версия>\.';
+    0: Txt := 'Игровые моды (.mtmod) — ставятся в mods\<версия клиента>\. Можно включать по одному.';
     1: Txt := 'F10 + кнопка «Случайный танк» над каруселью (XVM, нужен xvm\expromt) + иконка в фильтрах карусели. Логика — wormuzz.random_vehicle (.mtmod).';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.01 (Lesta 1.45) + smartRepair.json — пробел (57), пресет модпака, «экономить на ремонте». OpenWG только из XVM.';
-    3: Txt := 'Светофор (ProTanki / Yusha): enemyannouncer 3.4.08 + enemyAnnouncer.json.';
+    3: Txt := 'Опасный светофор (ProTanki / Yusha): сигнал засвета и опасности — звук + подсветка на миникарте. enemyannouncer 3.4.08 + enemyAnnouncer.json.';
     4: Txt := 'Отметки на орудие (ProTanki / Yusha): gunmarkscalc 8.1.00 для Lesta 1.45 — прогресс к 1/2/3 отметкам в ангаре и в бою.';
-    5: Txt := 'Цветные отметки попадания (ProTanki): damagestickers — цветные следы попаданий на броне.';
-    6: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне обмена боевого опыта на свободный остаются машины по allowlist — isPremium / isSpecial / isCollectible или теги premium, premiumIGR, event_battle, events, clanWarsBattles, lockExceptProgression, battle_royale, bob, comp7. Остальные кандидаты скрываются из клиентского списка. Мод не увеличивает опыт, не меняет цену и не блокирует серверную операцию.';
+    5: Txt := 'Цветные отметки попадания (ProTanki): damagestickers — цветные следы попаданий на броне вместо стандартных серых.';
+    6: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне перевода боевого опыта в свободный остаются только премиумные, наградные и ивентовые танки — опыт с прокачиваемых веток случайно не уйдёт.' + #13#10 + #13#10
+      + 'Ctrl+Shift+X в ангаре — выключить / включить фильтр (запоминается). Выключен — в окне снова все танки, переводи опыт с любого.' + #13#10 + #13#10
+      + 'Мод не меняет курс, цену и сам обмен — только список в окне.';
     7: Txt := 'Фиксация баллистической дистанции (wormuZZ; по мотивам BalCalcMod — своя реализация, чужой код не копировался).' + #13#10 + #13#10
       + 'ЗАЧЕМ: если за врагом небо или дальний холм, клиент считает траекторию до «далёкой» точки (~600 м) — снаряд перелетает цель. Танк за гребнем холма (видна только башня) или пропал за укрытием — та же история.' + #13#10 + #13#10
       + 'ЧТО ДЕЛАЕТ: запоминает дистанцию до цели/прицела и удерживает её в расчёте наводки (correctAim): направление прицела то же, баллистика — на зафиксированных метрах. Не автоприцел; разброс и упреждение — на игроке.' + #13#10 + #13#10
       + 'КАК: наведи → зажми E (цифра «XXX м») → стреляй, пока E зажата; отпустил E — цифра и фиксация снимаются. В снайпере: авто ~3 с после потери засвета (без цифры).' + #13#10 + #13#10
       + 'Пока нет: меню в ангаре, кнопка мыши, колёсико для арты, настройка индикатора.';
-    8: Txt := 'Без задирания пушки (wormuZZ): ваниль целится в ближайшую стену/дом — ствол поднимается.' + #13#10
-      + 'Мод подменяет короткий луч вверх на рабочую дистанцию вдоль камеры. Враги вблизи не трогаются.';
+    8: Txt := 'Без задирания пушки (wormuZZ): без мода игра наводит орудие на ближайшую стену или дом перед тобой — и ствол резко задирается вверх.' + #13#10
+      + 'С модом: если прицел упирается в постройку вблизи, орудие наводится туда, куда смотрит камера, на рабочую дистанцию. Близкого врага не трогает.';
     9: Txt := 'NIDIN гид (wormuZZ, Lesta): подсветка полевой модернизации по nidin.ru.' + #13#10
       + 'Ctrl+Shift+N — выкл.';
-    10: Txt := 'XVM (Lesta): xvm\lesta\mods + res_mods; в игру → mods\<версия клиента>.';
-    11: Txt := 'EXPROMT_MAX: уши, миникарта, логи, тащометр и остальной конфиг wormuZZ.';
-    12: Txt := 'Тащометр: шкала боя (урон, фраги, захват, ассисты, танкование). Py_macro + battleLabels в EXPROMT_MAX.';
+    10: Txt := 'Позиция на старте боя / Smart Coach (wormuZZ). По умолчанию выключен.' + #13#10 + #13#10
+      + 'В начале боя ставит метку на миникарте (видна только тебе) и даёт 3 строки: куда ехать, какой прострел держать, куда откатиться. Учитывает карту, респаун и роль танка.' + #13#10 + #13#10
+      + 'Дальше — короткие советы по ситуации и разбор после боя. Есть план не на всех картах: где данных нет, метки не будет.';
+    11: Txt := 'XVM 13 (Lesta): движок интерфейса — статистика в ушах, маркеры, миникарта. Сам по себе ничего не меняет, настройки — в EXPROMT_MAX ниже.';
+    12: Txt := 'EXPROMT_MAX: уши со статистикой, точка засвета у врагов, миникарта, лог урона, кнопка «F10 / Случайный танк» и остальной конфиг wormuZZ.';
+    13: Txt := 'Тащометр: шкала «насколько ты тащишь» в бою (урон, фраги, захват, ассисты, танкование). Перетаскивается мышью.';
   end;
-  CompDescLabel.Caption := Txt;
+  CompDescLabel.Text := Txt;
+  ShowComponentPreview(Idx);
 end;
 
 procedure InitializeWizard;
 var
-  ReservedH, ContactH: Integer;
+  ContactH, ColW, Y: Integer;
+  L: TNewCheckListBox;
 begin
   WizardForm.Caption := 'v{#ModPackVersion} — ' + WizardForm.Caption;
-  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\gunmarks,rvf\hits,rvf\xpfilter,rvf\baldist,rvf\noelevate,rvf\nidin,xvm,xvm\expromt,xvm\tachometer');
+  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\traffic,rvf\gunmarks,rvf\hits,rvf\xpfilter,rvf\baldist,rvf\noelevate,rvf\nidin,xvm,xvm\expromt,xvm\tachometer,!rvf\smartcoach');
 
-  ReservedH := ScaleY(116);
+  { Слева список, справа превью 288x162 + описание с прокруткой. }
+  L := WizardForm.ComponentsList;
   ContactH := ScaleY(16);
-  WizardForm.ComponentsList.Height := WizardForm.ComponentsList.Height - ReservedH;
+  ColW := ScaleX(288);
+  L.Height := L.Height - ContactH - ScaleY(4);
+  L.Width := L.Width - ColW - ScaleX(8);
 
-  CompDescLabel := TNewStaticText.Create(WizardForm);
+  PreviewImg := TBitmapImage.Create(WizardForm);
+  PreviewImg.Parent := WizardForm.SelectComponentsPage;
+  PreviewImg.SetBounds(L.Left + L.Width + ScaleX(8), L.Top, ColW, ScaleY(162));
+  PreviewImg.Stretch := True;
+  PreviewImg.Visible := False;
+
+  Y := PreviewImg.Top + PreviewImg.Height + ScaleY(6);
+  CompDescLabel := TNewMemo.Create(WizardForm);
   CompDescLabel.Parent := WizardForm.SelectComponentsPage;
-  CompDescLabel.Left := WizardForm.ComponentsList.Left;
-  CompDescLabel.Top := WizardForm.ComponentsList.Top + WizardForm.ComponentsList.Height + ScaleY(6);
-  CompDescLabel.Width := WizardForm.ComponentsList.Width;
-  CompDescLabel.Height := ReservedH - ContactH - ScaleY(10);
-  CompDescLabel.AutoSize := False;
+  CompDescLabel.SetBounds(PreviewImg.Left, Y, ColW, L.Top + L.Height + ContactH + ScaleY(4) - Y);
+  CompDescLabel.ReadOnly := True;
   CompDescLabel.WordWrap := True;
-  CompDescLabel.ShowAccelChar := False;
-  CompDescLabel.Caption := 'Кликни компонент в списке выше, чтобы увидеть описание.';
+  CompDescLabel.ScrollBars := ssVertical;
+  CompDescLabel.Text := 'Кликни компонент в списке слева — здесь появятся картинка и описание.';
 
   ContactLabel := TNewStaticText.Create(WizardForm);
   ContactLabel.Parent := WizardForm.SelectComponentsPage;
-  ContactLabel.Left := WizardForm.ComponentsList.Left;
-  ContactLabel.Top := CompDescLabel.Top + CompDescLabel.Height + ScaleY(2);
+  ContactLabel.Left := L.Left;
+  ContactLabel.Top := L.Top + L.Height + ScaleY(4);
   ContactLabel.Width := WizardForm.ComponentsList.Width;
   ContactLabel.Height := ContactH;
   ContactLabel.AutoSize := False;
@@ -211,6 +253,8 @@ begin
 
   WizardForm.ComponentsList.OnClick := @UpdateComponentDescription;
   WizardForm.ComponentsList.OnClickCheck := @UpdateComponentDescription;
+  L.ItemIndex := 0;
+  UpdateComponentDescription(nil);
 end;
 
 function NormalizeFsPath(const P: String): String;
@@ -1014,7 +1058,6 @@ begin
   DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.mtmod');
   // Старые default-конфиги тренера (историю/аналитику игрока не трогаем).
   DeleteRel('res_mods\configs\wormuzz\smart_guide.json');
-  DeleteRel('res_mods\configs\wormuzz\smart_coach_settings.json');
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

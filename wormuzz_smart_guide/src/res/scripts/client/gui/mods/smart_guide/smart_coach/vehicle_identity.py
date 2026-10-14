@@ -83,12 +83,8 @@ def subrole_matches_class(subrole, cls):
     return want is None or want == cls
 
 
-def _veh_tags_class(vehicle):
-    if vehicle is None:
-        return None
-    try:
-        tags = set(getattr(vehicle.type, 'tags', ()) or ())
-    except Exception:
+def _class_from_tags(tags):
+    if not tags:
         return None
     if 'SPG' in tags:
         return 'spg'
@@ -101,6 +97,38 @@ def _veh_tags_class(vehicle):
     if 'mediumTank' in tags:
         return 'mt'
     return None
+
+
+def _veh_tags_class(vehicle):
+    """Класс с танка: typeDescriptor → type.tags → compactDescr (WG 2.4)."""
+    if vehicle is None:
+        return None
+    tags = set()
+    try:
+        td = getattr(vehicle, 'typeDescriptor', None)
+        if td is not None:
+            tags.update(getattr(getattr(td, 'type', None), 'tags', None) or ())
+            tags.update(getattr(td, 'tags', None) or ())
+    except Exception:
+        pass
+    if not tags:
+        try:
+            tags.update(getattr(getattr(vehicle, 'type', None), 'tags', None) or ())
+        except Exception:
+            pass
+    cls = _class_from_tags(tags)
+    if cls:
+        return cls
+    try:
+        from gui.mods.smart_guide import common
+        from items import vehicles
+        comp = common.veh_comp_from_vehicle(vehicle)
+        if not comp:
+            return None
+        return _class_from_tags(
+            getattr(vehicles.getVehicleType(comp), 'tags', None) or ())
+    except Exception:
+        return None
 
 
 def _pick_candidate(candidates):
@@ -169,7 +197,9 @@ def resolve_vehicle_identity(snapshot=None, vehicle=None, arena_info=None):
 
     snap_raw = snap.get('vehicle_class') or snap.get('class') or ''
     if snap_raw:
-        candidates.append((normalize_cls(snap_raw), 'snapshot', 35))
+        nc = normalize_cls(snap_raw)
+        if nc != 'unknown':
+            candidates.append((nc, 'snapshot', 35))
 
     cls, source, confidence = _pick_candidate(candidates)
 

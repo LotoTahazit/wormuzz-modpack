@@ -1419,6 +1419,11 @@ def _on_battle_end(*_a, **_k):
     capture_end_snapshot()
     _reset_battle_state()
     common.clear_battle_hud()
+    try:
+        from gui.mods.smart_guide import minimap_tactics
+        minimap_tactics.destroy()
+    except Exception:
+        pass
 
 
 def _hook_events():

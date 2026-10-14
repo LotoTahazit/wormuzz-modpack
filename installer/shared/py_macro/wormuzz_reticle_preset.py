@@ -88,11 +88,13 @@ def _isfile(path):
 
 
 def _et():
-    return __import__('xml.etree.ElementTree', globals(), locals(), ['ElementTree'], -1)
+    import xml.etree.ElementTree as ET
+    return ET
 
 
 def _ctypes():
-    return __import__('ctypes')
+    import ctypes
+    return ctypes
 
 
 def _appdata():

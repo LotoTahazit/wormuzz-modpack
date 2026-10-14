@@ -42,6 +42,20 @@ def main(argv=None):
 
     sections = []
     sections.append(run_static_qa())
+    import subprocess
+    from qa_utils import QAResult
+    san = QAResult('sanity')
+    # sanity_check.py сам зовёт этот раннер (--dry-run) → без флага бесконечная рекурсия
+    if os.environ.get('WORMUZZ_QA_IN_SANITY'):
+        san.skip('nested run from sanity_check')
+    else:
+        env = dict(os.environ, WORMUZZ_QA_IN_SANITY='1')
+        rc = subprocess.call(
+            [sys.executable, os.path.join(QA_DIR, '..', '..', 'wormuzz_smart_guide', 'sanity_check.py')],
+            stdout=open(os.devnull, 'w'), stderr=subprocess.STDOUT, env=env)
+        if rc:
+            san.fail('sanity_check.py rc=%d' % rc)
+    sections.append(san)
     sections.append(run_scenarios_qa())
     sections.append(run_advice_qa())
     sections.append(run_tactical_qa())

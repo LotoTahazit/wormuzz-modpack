@@ -20,6 +20,7 @@ _pending = None
 _DEBOUNCE = 0.45
 _session_cache = None
 _MAX_BASELINE_VEHICLES = 1500
+_BASELINE_FRAME_BUDGET = 0.012
 _baseline_build_token = 0
 _config = {}
 _last_report = None
@@ -1907,7 +1908,7 @@ def _extract_raw(veh, preloaded_vehicle_stats=None):
     # Style profile reads the same session cache — no second inventory scan.
     try:
         cache = _get_session_cache()
-        if cache is not None and isinstance(getattr(cache, 'entries', None), dict):
+        if cache is not None and cache.is_ready():
             raw[u'owned_vehicle_snaps'] = list(cache.entries.values())
             try:
                 from gui.mods.wormuzz_tank_advisor import player_style_profile as psp
@@ -3744,12 +3745,66 @@ def build_session_vehicle_cache(cache):
     Stage 0H.1 — one inventory + local dossier scan per session.
     Guard: ready/building handled by cache.ensure_built; do not call when ready.
     """
+    out = {}
+    for _ in _iter_session_vehicle_cache(cache, out):
+        pass
+    return out.get(u'ok', False)
+
+
+def _ensure_built_sliced(cache, s0h):
+    """Hangar-safe build: ~12 ms of scan per frame instead of one multi-second freeze.
+    Returns cache.ready now; on completion re-emits so dialog/hint get the full cohort."""
+    if cache.state != s0h.CACHE_UNINITIALIZED and not (
+            cache.state == s0h.CACHE_FAILED and not cache._retry_used):
+        return cache.ensure_built(build_session_vehicle_cache)
+    try:
+        import BigWorld
+    except Exception:
+        return cache.ensure_built(build_session_vehicle_cache)
+    import time
+    if cache.state == s0h.CACHE_FAILED:
+        cache._retry_used = True
+    cache.state = s0h.CACHE_BUILDING
+    cache.phase = u'building'
+    cache.inventory_scans = 1
+    out = {}
+    steps = _iter_session_vehicle_cache(cache, out)
+
+    def _step():
+        if _session_cache is not cache:
+            return
+        t_end = time.time() + _BASELINE_FRAME_BUDGET
+        try:
+            while True:
+                next(steps)
+                if time.time() >= t_end:
+                    BigWorld.callback(0.0, _step)
+                    return
+        except StopIteration:
+            pass
+        except Exception as ex:
+            _info(u'baseline_scan_fail:%s' % ex)
+        ok = out.get(u'ok', False) and len(cache.entries) > 0
+        cache.state = s0h.CACHE_READY if ok else s0h.CACHE_FAILED
+        cache.phase = u'initial_scan' if ok else u'failed'
+        if ok:
+            _schedule_emit()
+
+    BigWorld.callback(0.0, _step)
+    return False
+
+
+def _iter_session_vehicle_cache(cache, out):
+    """Generator behind build_session_vehicle_cache: one yield per vehicle, result in out['ok']."""
+    out[u'ok'] = False
     if cache is None:
-        return False
+        return
     if cache.is_ready():
-        return True
+        out[u'ok'] = True
+        return
     import time
     t0 = time.time()
+    work = 0.0
     vehicles_seen = 0
     dossiers_available = 0
     eligible = 0
@@ -3769,10 +3824,10 @@ def build_session_vehicle_cache(cache):
                 REQ_CRITERIA = None
         if REQ_CRITERIA is None:
             _info(u'baseline_scan_fail:no_REQ_CRITERIA')
-            return False
+            return
         vehs = items.getVehicles(REQ_CRITERIA.INVENTORY)
         if vehs is None:
-            return False
+            return
         try:
             seq = list(vehs.itervalues()) if hasattr(vehs, 'itervalues') else list(vehs.values())
         except Exception:
@@ -3781,27 +3836,29 @@ def build_session_vehicle_cache(cache):
             seq = seq[:_MAX_BASELINE_VEHICLES]
         s0h = _stage0h_mod()
         for veh in seq:
+            t1 = time.time()
             vehicles_seen += 1
             snap = _build_peer_snap(items, veh, cache)
-            if snap is None:
-                continue
-            if snap.get(u'dossier_ok'):
-                dossiers_available += 1
-            if s0h is not None and s0h.peer_snapshot_ok(snap):
-                eligible += 1
+            if snap is not None:
+                if snap.get(u'dossier_ok'):
+                    dossiers_available += 1
+                if s0h is not None and s0h.peer_snapshot_ok(snap):
+                    eligible += 1
+            work += time.time() - t1
+            yield
     except Exception as ex:
         _info(u'baseline_scan_fail:%s' % ex)
-        return False
+        return
     cache.vehicles_seen = vehicles_seen
     cache.dossiers_available = dossiers_available
     cache.eligible = eligible
-    cache.elapsed_ms = int((time.time() - t0) * 1000.0)
+    cache.elapsed_ms = int(work * 1000.0)
     _info(
-        u'baseline_scan_done vehicles_seen=%s dossiers_available=%s eligible=%s elapsed_ms=%s' % (
-            vehicles_seen, dossiers_available, eligible, cache.elapsed_ms,
+        u'baseline_scan_done vehicles_seen=%s dossiers_available=%s eligible=%s elapsed_ms=%s wall_ms=%s' % (
+            vehicles_seen, dossiers_available, eligible, cache.elapsed_ms, int((time.time() - t0) * 1000.0),
         )
     )
-    return vehicles_seen > 0 and len(cache.entries) > 0
+    out[u'ok'] = vehicles_seen > 0 and len(cache.entries) > 0
 
 
 def _extract_player_baseline(veh, selected_stats):
@@ -3830,7 +3887,7 @@ def _extract_player_baseline(veh, selected_stats):
     # Token: stale nested callback must not start a second scan
     global _baseline_build_token
     my_token = _baseline_build_token
-    built = cache.ensure_built(build_session_vehicle_cache)
+    built = _ensure_built_sliced(cache, s0h)
     if my_token != _baseline_build_token:
         # newer vehicle change superseded this build — still return best-effort
         pass
@@ -3860,7 +3917,7 @@ def _extract_player_baseline(veh, selected_stats):
         selected[u'mode'] = selected_stats.get(u'mode') or u'random'
         selected[u'dossier_ok'] = selected_stats.get(u'status') in (u'ok', u'partial')
     # Cohort from session cache only (no getVehicles / no peer dossiers)
-    model = s0h.build_selected_vehicle_baseline(selected, cache)
+    model = s0h.build_selected_vehicle_baseline(selected, cache if cache.is_ready() else {})
     perf = cache.perf_dict()
     if cache.state == s0h.CACHE_READY and cache.phase == u'cache_reuse':
         # reuse path: session totals from first scan; query elapsed only

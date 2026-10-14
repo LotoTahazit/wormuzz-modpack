@@ -15,6 +15,8 @@ _greeted = [False]
 _clutch_fired = [False]
 _last_marker_t = 0.0
 _last_marker_rid = None
+_silent_opening_shown = False
+_silent_cls_lock = None
 _GREET_AFTER = 8.0
 _TACTIC_PRE_DELAY = 10.0
 _tactic_ctx = {}
@@ -27,6 +29,23 @@ def _enrich_snap(snap):
     if snap.get('lit'):
         _ever_lit[0] = True
     snap['ever_lit'] = _ever_lit[0]
+    return snap
+
+
+def _apply_tactic_role(snap):
+    """player_role в ctx — dict; в snap нужны строки role/subrole."""
+    pr = _tactic_ctx.get('player_role')
+    if not pr:
+        return snap
+    if isinstance(pr, dict):
+        role = pr.get('role') or ''
+    else:
+        role = pr if isinstance(pr, basestring) else ''
+    if role and role != 'unknown':
+        snap['role'] = role
+        if not snap.get('vehicle_subrole') or snap.get('vehicle_subrole') in (
+                '', 'generic', 'unknown'):
+            snap['vehicle_subrole'] = role
     return snap
 
 
@@ -50,7 +69,14 @@ def _tactic_active():
 
 
 def _show_tactic_hint(text, hint_id):
+    try:
+        from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+        if sc_cfg.battle_minimap_only():
+            return True, 'silent'
+    except Exception:
+        pass
     ok, err = common.show_battle_hint(text, hint_id=hint_id)
+    return ok, err
     if not ok and err not in common.DELIVERY_SKIP_REASONS:
         common.log_info('[SmartCoach][battle] delivery_failed id=%s reason=%s' % (
             hint_id, err or '?'))
@@ -163,7 +189,21 @@ def _show(result):
     rid = result.rule_id or result.problem
     msg = result.message
     plan = getattr(result, 'tactical_plan', None)
-    if not plan:
+    silent = False
+    try:
+        from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+        silent = bool(sc_cfg.battle_minimap_only())
+    except Exception:
+        silent = False
+    # Silent: маркер только от opening (класс+роль+своя база), не от dmg/situ.
+    opening_ok = False
+    if plan:
+        opening_ok = (
+            plan.get('phase') == 'opening'
+            and plan.get('vehicle_class') not in (None, '', 'unknown')
+            and plan.get('subrole') not in (None, '', 'generic')
+            and bool(plan.get('marker')))
+    if not plan and not silent:
         try:
             from gui.mods.smart_guide import tactical_map_planner as tmp
             from gui.mods.smart_guide.smart_coach import live_features
@@ -172,20 +212,26 @@ def _show(result):
                 msg = tmp.inject_square_into_advice(msg, plan)
         except Exception as ex:
             common.log_info('hint %s plan_err=%s' % (rid, unicode(ex)))
+    if silent and not opening_ok:
+        plan = None
     try:
         from gui.mods.smart_guide.smart_coach import minimap_contract as mmc
-        state, msg = mmc.apply_minimap_action(msg, plan, dry_run=False, preview=True)
-        mmc.attach_contract_fields(result, state)
-        if state.get('blocked') or not msg:
-            intent = plan.get('dynamic_intent') if plan else ''
-            common.log_info(
-                '[SmartCoach][blocked] id=%s intent=%s reason=%s' % (
-                    rid, intent or '-', state.get('reason') or 'minimap_unavailable'))
-            return
-        if state.get('minimap_action_result') == 'private_marker':
-            global _last_marker_t, _last_marker_rid
-            _last_marker_t = _now()
-            _last_marker_rid = rid
+        if plan and plan.get('marker'):
+            state, msg = mmc.apply_minimap_action(msg, plan, dry_run=False, preview=True)
+            mmc.attach_contract_fields(result, state)
+            if state.get('blocked') or (not msg and not silent):
+                intent = plan.get('dynamic_intent') if plan else ''
+                common.log_info(
+                    '[SmartCoach][blocked] id=%s intent=%s reason=%s' % (
+                        rid, intent or '-', state.get('reason') or 'minimap_unavailable'))
+                if not silent:
+                    return
+            if state.get('minimap_action_result') == 'private_marker':
+                global _last_marker_t, _last_marker_rid
+                _last_marker_t = _now()
+                _last_marker_rid = rid
+        else:
+            state = {}
     except Exception as ex:
         common.log_info('hint %s minimap_contract_err=%s' % (rid, unicode(ex)))
     common.log_info('hint %s square=%s kind=%s marker=%s' % (
@@ -193,6 +239,19 @@ def _show(result):
         (plan or {}).get('target_square') or '-',
         (plan or {}).get('advice_kind') or '-',
         'yes' if plan and plan.get('marker') else 'no'))
+    if silent:
+        common.log_info('[SmartCoach][silent] id=%s minimap_only' % rid)
+        try:
+            from gui.mods.smart_guide.smart_coach import battle_diagnostics as bd
+            bd.record_shown(rid, _now())
+        except Exception:
+            pass
+        try:
+            from gui.mods.smart_guide import hint_coord as _hc
+            _hc.mark_coach_shown(result.problem or rid)
+        except Exception:
+            pass
+        return
     ok, err = common.show_battle_hint(msg, hint_id=rid, force_visible=True)
     if ok:
         try:
@@ -227,7 +286,7 @@ def _schedule_goal_reminder():
         if not goal or not goal.get('text'):
             return
         from gui.mods.smart_guide.smart_coach import voice, settings as sc_cfg
-        if sc_cfg.battle_voice() < 1:
+        if sc_cfg.battle_voice() < 1 or sc_cfg.battle_minimap_only():
             return
         text = voice.goal_reminder(goal) or goal['text']
         import BigWorld
@@ -253,7 +312,7 @@ def _fire_clutch(enemies):
     """Поддержка в клатче (остался один против N)."""
     try:
         from gui.mods.smart_guide.smart_coach import voice, settings as sc_cfg
-        if sc_cfg.battle_voice() < 1:
+        if sc_cfg.battle_voice() < 1 or sc_cfg.battle_minimap_only():
             return
         line = voice.clutch(enemies)
         if line:
@@ -272,7 +331,8 @@ def _maybe_greet(tries=5):
         return
     try:
         from gui.mods.smart_guide.smart_coach import settings as sc_cfg
-        if not sc_cfg.enabled() or not sc_cfg.battle_hints() or sc_cfg.battle_voice() < 1:
+        if (not sc_cfg.enabled() or not sc_cfg.battle_hints()
+                or sc_cfg.battle_voice() < 1 or sc_cfg.battle_minimap_only()):
             _greeted[0] = True
             return
     except Exception:
@@ -347,9 +407,11 @@ def on_battle_start():
     _tactic_pre_done[0] = False
     _tactic_early_done[0] = False
     _ever_lit[0] = False
-    global _last_marker_t, _last_marker_rid
+    global _last_marker_t, _last_marker_rid, _silent_opening_shown, _silent_cls_lock
     _last_marker_t = 0.0
     _last_marker_rid = None
+    _silent_opening_shown = False
+    _silent_cls_lock = None
     try:
         from gui.mods.smart_guide.smart_coach import coachbox
         coachbox.reset_battle()
@@ -365,12 +427,22 @@ def on_battle_start():
             _schedule_tactics()
     except Exception:
         pass
+    try:
+        _schedule_silent_opening_pings()
+    except Exception as ex:
+        common.log_info('[SmartCoach][silent] schedule_err=%s' % ex)
 
 
 def _maybe_refresh_marker(snap):
     global _last_marker_t, _last_marker_rid
     if not snap:
         return
+    try:
+        from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+        if sc_cfg.battle_minimap_only():
+            return
+    except Exception:
+        pass
     stale_sec = int(snap.get('stale_sec', 0) or 0)
     urgent = snap.get('alone') or snap.get('low_hp') or (snap.get('stale') and stale_sec >= 60)
     if not urgent:
@@ -394,6 +466,109 @@ def _maybe_refresh_marker(snap):
         pass
 
 
+def _ensure_silent_opening_marker(snap):
+    """Стартовая метка по классу+роли+базе (любой режим). Прямой клик, без arbiter; в полном режиме + текст."""
+    global _silent_opening_shown, _last_marker_t, _last_marker_rid, _silent_cls_lock
+    if _silent_opening_shown:
+        return True
+    try:
+        from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+        from gui.mods.smart_guide import tactical_map_planner as tmp
+        from gui.mods.smart_guide import minimap_tactics as mmt
+        snap = dict(snap or {})
+        veh = None
+        # Класс с танка в бою (tags/comp) — не ждать identity; lock на бой.
+        try:
+            import BigWorld
+            from gui.mods.smart_guide.smart_coach.live_features import _veh_class
+            p = BigWorld.player()
+            veh = p.getVehicleAttached() if p is not None else None
+            vcls = _veh_class(veh) if veh is not None else 'unknown'
+            if (not vcls or vcls == 'unknown') and _silent_cls_lock:
+                vcls = _silent_cls_lock
+            if vcls and vcls != 'unknown':
+                _silent_cls_lock = vcls
+                snap['class'] = vcls
+                snap['vehicle_class'] = vcls
+        except Exception:
+            veh = None
+        _apply_tactic_role(snap)
+        cls, sub, blocked = tmp.log_vehicle_class(snap, veh)
+        if (blocked or cls == 'unknown') and snap.get('class') not in (
+                None, '', 'unknown'):
+            cls = snap.get('class')
+            blocked = False
+            sub = snap.get('vehicle_subrole') or tmp._default_subrole(cls)
+        if blocked or cls == 'unknown':
+            return False
+        snap['class'] = cls
+        snap['vehicle_class'] = cls
+        _silent_cls_lock = cls
+        if not sub or sub in ('', 'generic'):
+            sub = tmp._default_subrole(cls)
+        snap['vehicle_subrole'] = sub
+        snap['spawn_side'] = snap.get('spawn_side') or tmp.get_spawn_side(snap)
+        plan = tmp.choose_opening_position(snap)
+        if not plan or not (plan.get('target_pos') or []):
+            common.log_info('[SmartCoach][silent] opening no_map_data map=%s spawn=%s cls=%s subrole=%s' % (
+                tmp.get_map_key(snap) or '-', snap.get('spawn_side') or '-', cls, sub))
+            return False
+        ok = mmt.force_plan_attention(plan)
+        common.log_info(
+            '[SmartCoach][silent] opening map=%s spawn=%s cls=%s subrole=%s sq=%s ping=%s' % (
+                plan.get('map'), plan.get('spawn'), cls, sub,
+                plan.get('target_square') or '-', '1' if ok else '0'))
+        if not ok:
+            return False
+        _silent_opening_shown = True
+        tmp._OPENING_DONE = True
+        tmp._ACTIVE = plan
+        if plan.get('target_square'):
+            tmp._LAST_SQUARE = plan.get('target_square')
+        _last_marker_t = _now()
+        _last_marker_rid = 'tactical_opening'
+        txt = plan.get('text')
+        if txt and not sc_cfg.battle_minimap_only():
+            common.show_battle_hint(u' '.join(txt) if isinstance(txt, list) else txt,
+                                    hint_id='battle_tactic_opening', force_visible=True)
+        return True
+    except Exception as ex:
+        common.log_info('[SmartCoach][silent] opening_err=%s' % ex)
+        return False
+
+
+def _schedule_silent_opening_pings():
+    """Попытки клика каждые 2с до успеха (макс ~20с)."""
+    try:
+        import BigWorld
+    except Exception:
+        return
+    common.log_info('[SmartCoach][silent] schedule attention pings')
+
+    def _attempt(n):
+        if _silent_opening_shown:
+            return
+        try:
+            import BigWorld as BW
+            from gui.mods.smart_guide.smart_coach import live_features
+            p = BW.player()
+            veh = p.getVehicleAttached() if p is not None else None
+            if veh is None:
+                if n < 10:
+                    BW.callback(2.0, lambda nn=n: _attempt(nn + 1))
+                return
+            snap = _enrich_snap(live_features.build(p, veh, _still_since, _battle_start))
+            _apply_tactic_role(snap)
+            if _ensure_silent_opening_marker(snap):
+                return
+        except Exception as ex:
+            common.log_info('[SmartCoach][silent] attempt_err n=%s %s' % (n, ex))
+        if n < 10:
+            BigWorld.callback(2.0, lambda nn=n: _attempt(nn + 1))
+
+    BigWorld.callback(2.0, lambda: _attempt(0))
+
+
 def on_tick(p, veh, still_since=None):
     from gui.mods.smart_guide.smart_coach import settings as sc_cfg
     if not sc_cfg.enabled() or not sc_cfg.battle_hints():
@@ -415,8 +590,12 @@ def on_tick(p, veh, still_since=None):
     if _battle_start <= 0:
         _battle_start = _now()
     snap = _enrich_snap(live_features.build(p, veh, _still_since, _battle_start))
-    if _tactic_ctx.get('player_role'):
-        snap['role'] = _tactic_ctx['player_role']
+    _apply_tactic_role(snap)
+    _ensure_silent_opening_marker(snap)
+    # Silent local test: только Attention-клик, никаких советов/движка.
+    if sc_cfg.battle_minimap_only():
+        live_features.set_prev(snap)
+        return
     if not _clutch_fired[0] and snap.get('allies_alive', -1) == 0 \
             and snap.get('enemies_alive', 0) >= 1 and not sc_cfg.hard_stabilize():
         _clutch_fired[0] = True
@@ -467,14 +646,15 @@ def note_damage(p, veh, still_since=None):
     from gui.mods.smart_guide.smart_coach import settings as sc_cfg
     if not sc_cfg.enabled() or not sc_cfg.battle_hints():
         return
+    if sc_cfg.battle_minimap_only():
+        return
     if not common.hints_combat_active():
         return
     global _still_since
     if still_since is not None:
         _still_since = still_since
     snap = _enrich_snap(live_features.build(p, veh, _still_since, _battle_start))
-    if _tactic_ctx.get('player_role'):
-        snap['role'] = _tactic_ctx['player_role']
+    _apply_tactic_role(snap)
     snap['damage_pulse'] = True
     ctx = RuleContext(
         phase=PHASE_BATTLE, live=snap,

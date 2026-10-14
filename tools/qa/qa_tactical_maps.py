@@ -14,13 +14,21 @@ _REQUIRED_MAPS = ('prokhorovka', 'malinovka', 'lakeville', 'mines', 'murovanka')
 _SUBROLES = (
     'td_sniper', 'td_assault', 'td_support', 'td_ambush', 'td_brawler',
     'spg', 'lt', 'mt', 'ht', 'generic',
+    'arty_support', 'light_scout', 'heavy_anchor', 'heavy_push',
 )
 _DYNAMIC_SECTIONS = frozenset((
     'fallback_by_subrole', 'reset_positions', 'rotate_targets',
     'defend_positions', 'no_shot_reposition', 'endgame_safe_positions',
     'opening_by_subrole',
 ))
-_SQUARE_RE = re.compile(r'^[A-K](?:[1-9]|10)$')
+_SQUARE_RE = re.compile(r'^[A-HJK]\d$')
+
+
+def _client_cell(pos):
+    """Подпись клетки как minimap_utils.getCellName: буква = строка сверху (без I), цифра = (столбец+1)%10."""
+    row = min(9, max(0, int(pos[1] * 10)))
+    col = min(9, max(0, int(pos[0] * 10)))
+    return 'ABCDEFGHJK'[row] + str((col + 1) % 10)
 
 
 def run_tactical_qa():
@@ -60,6 +68,7 @@ def run_tactical_qa():
                     _check_entry(res, map_key, spawn, subrole, entry)
     res.note('checked %d opening entries' % checked)
     _run_runtime_tests(res)
+    _check_recorder_naming(res)
     return res
 
 
@@ -74,6 +83,9 @@ def _check_entry(res, map_key, spawn, subrole, entry):
         for v in pos:
             if v < 0 or v > 1:
                 res.fail('%s/%s/%s pos out of range' % (map_key, spawn, subrole))
+        if sq and sq != _client_cell(pos):
+            res.fail('%s/%s/%s square %s != client minimap cell %s' % (
+                map_key, spawn, subrole, sq, _client_cell(pos)))
     fb = entry.get('fallback') or ''
     if fb and fb == sq:
         res.fail('%s/%s/%s fallback equals target' % (map_key, spawn, subrole))
@@ -82,6 +94,23 @@ def _check_entry(res, map_key, spawn, subrole, entry):
         for v in fbp:
             if v < 0 or v > 1:
                 res.fail('%s/%s/%s fallback_pos out of range' % (map_key, spawn, subrole))
+        if fb and len(fbp) == 2 and fb != _client_cell(fbp):
+            res.fail('%s/%s/%s fallback %s != client minimap cell %s' % (
+                map_key, spawn, subrole, fb, _client_cell(fbp)))
+
+
+def _check_recorder_naming(res):
+    """Рантайм-именование мода совпадает с клиентом (углы + клетка с I/J/K и столбцом 10)."""
+    try:
+        setup_import_stubs()
+        tr = imp.load_source('gui.mods.smart_guide.tactical_recorder', os.path.join(
+            SG_SRC, 'gui', 'mods', 'smart_guide', 'tactical_recorder.py'))
+        for pos in ([0.05, 0.05], [0.95, 0.05], [0.05, 0.95], [0.95, 0.85], [0.36, 0.43], [0.18, 0.85]):
+            if tr._square_from_norm(pos) != _client_cell(pos):
+                res.fail('tactical_recorder square %s != client %s for %s' % (
+                    tr._square_from_norm(pos), _client_cell(pos), pos))
+    except Exception as ex:
+        res.fail('tactical_recorder naming check: %s' % ex)
 
 
 def _check_dynamic_section(res, map_key, spawn, section, data):

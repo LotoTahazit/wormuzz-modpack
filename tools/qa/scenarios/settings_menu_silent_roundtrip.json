@@ -1,0 +1,8 @@
+{
+  "name": "settings_menu_silent_roundtrip",
+  "type": "settings_menu",
+  "config": {"schema_version": 3, "battle_minimap_only": true},
+  "expected": {
+    "keep_true": ["enabled", "postbattle_analysis", "postbattle_popup", "tank_advice", "auto_tank_advice"]
+  }
+}

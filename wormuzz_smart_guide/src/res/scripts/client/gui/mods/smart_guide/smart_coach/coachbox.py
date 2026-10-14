@@ -31,7 +31,7 @@ _MIN_FONT = 24
 _TITLE_FONT = 26
 _ACTION_FONT = 26
 _GOLD_RGB = (255, 210, 74, 255)
-_ACTION_TEXT = '#101010'
+_ACTION_TEXT = '#FFFFFF'
 _OUTLINE_OFFSETS = ((-2, 0), (2, 0), (0, -2), (0, 2))
 _LINE_COLORS = ('#FFD24A', '#FFF4B0', _ACTION_TEXT)
 _DEFAULT_TEXT = _ACTION_TEXT
@@ -114,9 +114,9 @@ def _has_markup(text):
 
 def _screen_y(sc):
     try:
-        y = float(_cfg(sc, 'battle_coachbox_y', 0.56))
+        y = float(_cfg(sc, 'battle_coachbox_y', 0.72))
     except Exception:
-        y = 0.56
+        y = 0.72
     if y < 0.05:
         return 0.05
     if y > 0.95:
@@ -197,8 +197,7 @@ def _line_y_offset(idx):
 
 
 def _pick_font(fs):
-    if fs >= 24:
-        return 'default_large.font'
+    # default_large.font в клиенте 2.4 нет (misc.pkg) — подмена шрифта даёт каракули.
     if fs <= 14:
         return 'default_small.font'
     return 'default_medium.font'
@@ -328,10 +327,8 @@ def _create_line_outlines(sc, gy, line_idx, inner_w, line_h, font):
 
 
 def _bg_fill_text(width, height, font_size):
-    cols = max(64, width // 8)
-    rows = max(8, height // max(14, font_size))
-    row = u'\u2588' * cols
-    return u'\n'.join([row] * rows)
+    # Глиф █ в шрифтах клиента не рисуется плашкой — даёт мусор под текстом. Читаемость = белый текст + обводка.
+    return u''
 
 
 def _log_bg(sc, created, reason=None):

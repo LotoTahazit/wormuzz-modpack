@@ -61,6 +61,7 @@ def build_report(platform_mode, sections, release_mode, dry_run):
 
     lines.append('Common QA:')
     name_map = {
+        'sanity': 'Sanity check',
         'static': 'Static QA',
         'scenarios': 'Scenario QA',
         'advice': 'Advice Consistency QA',

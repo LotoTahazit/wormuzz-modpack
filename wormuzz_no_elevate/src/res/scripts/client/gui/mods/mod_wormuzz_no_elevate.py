@@ -2,8 +2,11 @@
 """Не задирать пушку на близкие дома/стены (WG / Lesta, py2.7) — wormuZZ.
 
 Ваниль: луч прицела бьёт в стену в 10–40 м → пушка поднимается «в дом».
-Мод: короткий удар в статику с подъёмом выше дула заменяем точкой вдоль
-направления камеры на последней нормальной (дальней) дистанции.
+Мод: короткий удар в статику с подъёмом выше дула заменяем точкой
+вдоль ГОРИЗОНТАЛИ камеры на рабочей дистанции, Y = высота дула.
+
+Важно: нельзя уводить точку вдоль direction.y камеры — смотришь в стену
+вверх → «фикс» улетает в небо → дуло задирается бесконечно.
 
 Вражескую технику вблизи не трогаем. Не фиксация E / не баллистика.
 Всегда внешний слой над баллистикой: при чужом wrapper — перепатч поверх.
@@ -13,22 +16,24 @@ from __future__ import print_function
 import logging
 import BigWorld
 
-_VERSION = '0.1.1'
+_VERSION = '0.1.2'
 _log = logging.getLogger('wormuzz.no_elevate')
 
 # Ближе этого — кандидат на «стена/дом», не цель на дистанции.
 NEAR_M = 80.0
 # Минимальный подъём точки наводки над дулом, м (задирание).
 ELEVATE_Y = 0.25
-# Если ещё не было дальней точки — куда смотреть вдоль камеры.
+# Если ещё не было дальней точки — куда смотреть по горизонту.
 DEFAULT_AIM_M = 180.0
 PERIOD = 0.5
+_LOG_SUPPRESS_EVERY = 2.0
 
 _initialized = False
 _running = False
 _patched_cls = None
 _orig_ssp = None
 _last_far = 0.0
+_last_suppress_log = 0.0
 
 
 def _info(msg):
@@ -126,8 +131,20 @@ def _cam_dir():
     return None, 0.0
 
 
+def _log_suppress(d, elev, aim_d):
+    global _last_suppress_log
+    try:
+        now = BigWorld.time()
+    except Exception:
+        now = 0.0
+    if now and (now - _last_suppress_log) < _LOG_SUPPRESS_EVERY:
+        return
+    _last_suppress_log = now
+    _info('suppress d=%.1f elev=%.2f -> flat aim_d=%.0f' % (d, elev, aim_d))
+
+
 def _fix_shot_point(ref, sp):
-    """Если короткий подъём в статику — точка вдоль камеры на рабочей дистанции."""
+    """Короткий подъём в статику → горизонтальная точка на высоте дула."""
     global _last_far
     if ref is None or not _is_vec3(sp):
         return sp
@@ -135,10 +152,11 @@ def _fix_shot_point(ref, sp):
     if d >= NEAR_M:
         _last_far = d
         return sp
-    if d < 1.0:
+    if d < 0.5:
         return sp
-    # Не задирает — оставляем (земля под дулом и т.п.).
-    if (sp.y - ref.y) < ELEVATE_Y:
+    elev = sp.y - ref.y
+    # Не задирает — земля / низкая точка.
+    if elev < ELEVATE_Y:
         return sp
     try:
         player = BigWorld.player()
@@ -149,17 +167,18 @@ def _fix_shot_point(ref, sp):
     direction, _n = _cam_dir()
     if direction is None:
         return sp
-    aim_d = _last_far if _last_far >= NEAR_M else DEFAULT_AIM_M
-    import Math
-    n = (direction.x ** 2 + direction.y ** 2 + direction.z ** 2) ** 0.5
-    if n < 0.01:
+    # Только XZ: Y камеры в небо = бесконечное задирание.
+    hx = float(direction.x)
+    hz = float(direction.z)
+    hn = (hx * hx + hz * hz) ** 0.5
+    if hn < 0.01:
         return sp
-    s = aim_d / n
-    return Math.Vector3(
-        ref.x + direction.x * s,
-        ref.y + direction.y * s,
-        ref.z + direction.z * s,
-    )
+    aim_d = _last_far if _last_far >= NEAR_M else DEFAULT_AIM_M
+    s = aim_d / hn
+    import Math
+    out = Math.Vector3(ref.x + hx * s, ref.y, ref.z + hz * s)
+    _log_suppress(d, elev, aim_d)
+    return out
 
 
 def _is_our_wrapper(fn):
@@ -239,7 +258,8 @@ def init():
         return
     _initialized = True
     _running = True
-    _info('init v%s NEAR=%.0f ELEV_Y=%.2f' % (_VERSION, NEAR_M, ELEVATE_Y))
+    _info('init v%s NEAR=%.0f ELEV_Y=%.2f flat_horiz=1' % (
+        _VERSION, NEAR_M, ELEVATE_Y))
     try:
         BigWorld.callback(1.0, _tick)
     except Exception:
@@ -247,9 +267,10 @@ def init():
 
 
 def fini():
-    global _running, _patched_cls, _orig_ssp, _initialized
+    global _running, _patched_cls, _orig_ssp, _initialized, _last_far
     _running = False
     _initialized = False
+    _last_far = 0.0
     if _patched_cls is not None and _orig_ssp is not None:
         try:
             cur = getattr(_patched_cls, 'setShotPosition', None)

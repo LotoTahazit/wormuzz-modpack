@@ -19,7 +19,7 @@ INTENT_SUPPORT_FIRE = 'support_fire'
 INTENT_FLANK_WARNING = 'flank_warning'
 INTENT_TACTICAL_PLAN = 'tactical_plan'
 
-_SQUARE_RE = re.compile(r'[A-J]\d{1,2}', re.I)
+_SQUARE_RE = re.compile(r'[A-K]\d{1,2}', re.I)
 
 _DOWNGRADE_CHAIN = {
     INTENT_CONFIRMED_DANGER: INTENT_POSITIONAL_RISK,

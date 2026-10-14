@@ -1,0 +1,14 @@
+{
+  "name": "td_no_map_slot_no_center_marker",
+  "vehicle_class": "td",
+  "subrole": "td_support",
+  "map": "czech",
+  "spawn": "south",
+  "battle_elapsed": 5,
+  "expected": {
+    "forbid_fake_square": true,
+    "forbid_target_pos": true,
+    "forbid_marker": true,
+    "forbid_square": "E6"
+  }
+}

@@ -135,6 +135,7 @@ _NOTIFY_LABELS = {
     'tank_advice': (u'Совет по танку', lambda v: u'включён' if v else u'выключен'),
     'auto_tank_advice': (u'Авто-совет', lambda v: u'включён' if v else u'выключен'),
     'postbattle_popup': (u'Окно разбора после боя', lambda v: u'включено' if v else u'выключено'),
+    'battle_minimap_only': (u'Тихий режим', lambda v: u'только метка на миникарте' if v else u'выключен'),
     'battle_advice_style': (u'Стиль подсказок', lambda v: {
         'quiet': u'спокойно', 'normal': u'обычно', 'active': u'активно'}.get(v, v)),
 }
@@ -153,11 +154,16 @@ def apply_ui_settings(ui, notify_user=True):
     """Словарь varName из ModsSettingsAPI → smart_coach_settings.json."""
     if not ui or not isinstance(ui, dict):
         return False
+    # 'enabled' в ModsSettingsAPI = тумблер мода в шапке, не наша галочка.
+    ui = dict(ui)
+    ui.pop('enabled', None)
+    if 'coach_enabled' in ui:
+        ui['enabled'] = ui.pop('coach_enabled')
     cfg = settings._get()
     changed = []
     bool_keys = (
         'enabled', 'battle_hints', 'postbattle_analysis', 'tank_advice',
-        'auto_tank_advice', 'postbattle_popup',
+        'auto_tank_advice', 'postbattle_popup', 'battle_minimap_only',
     )
     for key in bool_keys:
         if key not in ui:

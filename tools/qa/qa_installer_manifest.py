@@ -48,10 +48,17 @@ def _check_shared_py_macro(res):
         path = os.path.join(INSTALLER_DIR, rel.replace('/', os.sep))
         if not os.path.isfile(path):
             res.fail('shared py_macro missing: %s' % rel)
+        elif re.search(r'\b(__import__|eval|execfile)\s*\(|^\s*(import|from)\s+(os|sys)\b',
+                       read_text(path), re.M):
+            res.fail('XVM PyMacro forbids __import__/eval/execfile/os/sys: %s' % rel)
     for iss in ('installer.iss', 'installer_mirtanks.iss'):
         path = os.path.join(INSTALLER_DIR, iss)
         if not os.path.isfile(path):
             continue
+        for line in _iss_active_source(read_text(path)):
+            m = re.search(r'Excludes:\s*"([^"]*)"', line)
+            if m and ';' in m.group(1):
+                res.fail('%s Excludes must use "," not ";": %s' % (iss, m.group(1)[:80]))
         active = '\n'.join(_iss_active_source(read_text(path)))
         for rel in _SHARED_MACROS:
             win = rel.replace('/', '\\')
@@ -59,10 +66,34 @@ def _check_shared_py_macro(res):
                 res.fail('%s missing shared macro: %s' % (iss, os.path.basename(rel)))
     wg = os.path.join(INSTALLER_DIR, 'installer.iss')
     if os.path.isfile(wg):
+        gf = [l for l in _iss_active_source(read_text(wg)) if 'net.openwg.gameface_' in l]
+        if len(gf) != 1:
+            res.fail('WG installer must ship exactly one net.openwg.gameface (ModsListAPI 1.7.x), found %d' % len(gf))
+        ver = re.search(r'#define\s+WotClientVersion\s+"([^"]+)"', read_text(wg))
+        # gameface 1.2.x ведёт res_map нативно (без файла и перезапуска) — seed нужен только для 1.1.x
+        if ver and gf and 'gameface_1.1.' in gf[0] and not os.path.isfile(os.path.join(INSTALLER_DIR, 'Gameface', 'res_map_%s.json' % ver.group(1))):
+            res.fail('Gameface res_map_%s.json missing: client restarts on first launch' % ver.group(1))
         for line in _iss_active_source(read_text(wg)):
             low = line.lower()
             if 'mir_tanki_mods' in low and 'lesta' in low:
                 res.fail('WG installer references Lesta staging: %s' % line[:100])
+
+
+def _check_hit_colors_bc7(res):
+    """WG decal atlas rejects non-BC7 ('wrong format ... should be BC7')."""
+    for path in glob.glob(os.path.join(INSTALLER_DIR, '*', 'WG', 'mods', '*', 'wormuzz.hit_colors.wotmod')):
+        with zipfile.ZipFile(path, 'r') as zf:
+            for name in zf.namelist():
+                if name.endswith('.dds'):
+                    head = zf.read(name)[:132]
+                    if head[84:88] != b'DX10' or head[128:132] != b'\x62\x00\x00\x00':
+                        res.fail('hit_colors texture not BC7 (atlas rejects): %s' % name)
+            prefabs = [n for n in zf.namelist() if n.endswith('.prefab')]
+            if len(prefabs) != 4:
+                res.fail('hit_colors must ship 4 ungated decal prefabs, found %d' % len(prefabs))
+            for name in prefabs:
+                if b'"variable/variableName": "system/particleQuality"' in zf.read(name):
+                    res.fail('hit_colors prefab still gated by effects quality: %s' % name)
 
 
 def _find_wotmod(platform):
@@ -116,6 +147,7 @@ def run_installer_qa(platform, dry_run, release_mode):
         res.fail('profile missing: %s' % prof_path)
 
     _check_shared_py_macro(res)
+    _check_hit_colors_bc7(res)
 
     wotmod = _find_wotmod(platform if platform != 'all' else 'wg')
     if wotmod:

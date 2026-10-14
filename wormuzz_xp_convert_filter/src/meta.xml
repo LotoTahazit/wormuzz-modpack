@@ -1,6 +1,6 @@
 <root>
 	<id>wormuzz.xp_convert_filter</id>
-	<version>1.9.3</version>
+	<version>1.10.0</version>
 	<name>Фильтр «Курс обмена» (wormuZZ)</name>
 	<author>wormuZZ</author>
 	<description>Только премиум и наградная техника в окне обмена боевого опыта.</description>

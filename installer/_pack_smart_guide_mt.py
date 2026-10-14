@@ -104,10 +104,14 @@ def main():
         if os.path.isfile(OUT_MTMOD):
             os.remove(OUT_MTMOD)
         with zipfile.ZipFile(OUT_MTMOD, 'w', compression=zipfile.ZIP_STORED) as z:
-            for r, _, files in os.walk(staging):
-                for fn in files:
+            for r, ds, files in os.walk(staging):
+                ds.sort()
+                for fn in sorted(files):
                     full = os.path.join(r, fn)
-                    z.write(full, arcname=os.path.relpath(full, staging).replace('\\', '/'))
+                    # фиксированная дата → одинаковый MD5 при одинаковом содержимом
+                    zi = zipfile.ZipInfo(os.path.relpath(full, staging).replace('\\', '/'), (2026, 1, 1, 0, 0, 0))
+                    with open(full, 'rb') as f:
+                        z.writestr(zi, f.read())
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     for dep in _LESTA_DEPS:

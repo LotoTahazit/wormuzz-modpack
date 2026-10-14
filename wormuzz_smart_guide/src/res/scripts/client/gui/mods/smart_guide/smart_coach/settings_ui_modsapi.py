@@ -13,7 +13,7 @@ _MOD_LIST_ID = 'wormuzz.smart_guide'
 _MOD_ICON = 'gui/maps/icons/wormuzz/smart_coach_modlist.png'
 _DISPLAY_NAME = u'wormuZZ · Личный тренер'
 _LIST_NAME = u'Личный тренер (wormuZZ)'
-_SETTINGS_VERSION = 8
+_SETTINGS_VERSION = 10
 _GOLD = '#FFD966'
 _STYLE_KEYS = ('quiet', 'normal', 'active')
 _registered = False
@@ -39,16 +39,17 @@ def _style_index():
 
 
 def _ui_values():
-    settings.load()
-    return {
-        'enabled': settings.enabled(),
-        'battle_hints': settings.battle_hints(),
-        'postbattle_analysis': settings.postbattle_analysis(),
-        'tank_advice': settings.tank_advice(),
-        'auto_tank_advice': settings.auto_tank_advice(),
-        'postbattle_popup': settings.postbattle_popup(),
-        'battle_advice_style': _style_index(),
-    }
+    # Сырые значения JSON: геттеры глушатся тихим режимом, а updateModSettings
+    # вызывает onSettingsChanged — иначе False записался бы в файл навсегда.
+    cfg = settings.load()
+    vals = dict((k, bool(cfg.get(k, settings._DEFAULT[k]))) for k in (
+        'battle_hints', 'postbattle_analysis', 'tank_advice', 'auto_tank_advice',
+        'postbattle_popup', 'battle_minimap_only'))
+    vals['coach_enabled'] = bool(cfg.get('enabled', True))
+    # template['enabled'] есть → ModsSettingsAPI читает settings['enabled'], без ключа KeyError ломает всё окно
+    vals['enabled'] = True
+    vals['battle_advice_style'] = _style_index()
+    return vals
 
 
 def _build_template(templates):
@@ -56,7 +57,7 @@ def _build_template(templates):
     vals = _ui_values()
     body = [
         templates.createCheckbox(
-            u'Личный тренер включён', 'enabled', vals['enabled']),
+            u'Личный тренер включён', 'coach_enabled', vals['coach_enabled']),
         templates.createCheckbox(
             u'Подсказки в бою', 'battle_hints', vals['battle_hints']),
         templates.createCheckbox(
@@ -67,6 +68,9 @@ def _build_template(templates):
             u'Авто-совет при смене танка', 'auto_tank_advice', vals['auto_tank_advice']),
         templates.createCheckbox(
             u'Окно разбора после боя', 'postbattle_popup', vals['postbattle_popup']),
+        templates.createCheckbox(
+            u'Тихий режим: только метка на миникарте (глушит всё выше)',
+            'battle_minimap_only', vals['battle_minimap_only']),
         templates.createDropdown(
             u'Стиль подсказок', 'battle_advice_style',
             [u'Спокойно', u'Обычно', u'Активно'], vals['battle_advice_style']),
@@ -78,7 +82,7 @@ def _build_template(templates):
     return {
         'modDisplayName': _DISPLAY_NAME,
         'settingsVersion': _SETTINGS_VERSION,
-        'enabled': vals['enabled'],
+        'enabled': True,
         'column1': col1,
         'column2': [],
     }

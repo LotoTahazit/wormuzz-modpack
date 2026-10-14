@@ -96,6 +96,8 @@ def _load_modules():
     sg = sys.modules.get('gui.mods.smart_guide')
     if sg is not None and 'mmt' in mods:
         setattr(sg, 'minimap_tactics', mods['mmt'])
+    if sg is not None:
+        setattr(sg, 'tactical_map_planner', mods['tmp'])
     return mods
 
 
@@ -180,6 +182,8 @@ def _run_tactical(mods, sc, exp, res):
             res.note('%s: marker optional (at-square skip)' % sc['name'])
     if exp.get('forbid_fake_square') and plan and plan.get('target_square'):
         res.fail('%s: fake square on unknown map' % sc['name'])
+    if exp.get('forbid_target_pos') and plan and plan.get('target_pos'):
+        res.fail('%s: synthetic target_pos without map data %s' % (sc['name'], plan.get('target_pos')))
     if exp.get('require_no_plan') and plan:
         res.fail('%s: plan should be blocked' % sc['name'])
     if exp.get('require_waypoint_only') and not plan.get('waypoint_only'):
@@ -458,6 +462,7 @@ def _run_pipeline(mods, sc, exp, res):
     ss = mods['ss']
     tr = mods['tr']
     ss.reset_battle()
+    mods['tmp'].reset_battle()
     live = _build_live(sc)
     snap = ss.snapshot_for_tests(live, now=live.get('battle_elapsed', 100.0))
     cands = tr.collect_candidates(snap)
@@ -613,6 +618,110 @@ def _run_recorder(mods, sc, exp, res):
             sc['name'], exp['require_source'], rsrc))
 
 
+def _run_opening_marker(mods, sc, exp, res):
+    """Стартовая метка в обоих режимах: ping один раз, текст только в полном, повторы 2с (<=10)."""
+    pkg = 'gui.mods.smart_guide.smart_coach.'
+    saved = dict((k, sys.modules.get(pkg + k)) for k in ('api', 'engine', 'live_features', 'rule_context'))
+    sc_pkg = sys.modules[pkg[:-1]]
+    for k in saved:
+        sys.modules[pkg + k] = imp.new_module(pkg + k)
+        setattr(sc_pkg, k, sys.modules[pkg + k])
+    rc = sys.modules[pkg + 'rule_context']
+    rc.RuleContext, rc.PHASE_BATTLE, rc.PHASE_POST = object, 'battle', 'post'
+    lf = sys.modules[pkg + 'live_features']
+    live = _build_live(sc)
+    lf._veh_class = lambda v: sc.get('vehicle_class')
+    lf.build = lambda *a: dict(live)
+    import BigWorld
+    cfg = sys.modules[pkg + 'settings']
+    common = sys.modules['gui.mods.smart_guide.common']
+    old = (BigWorld.player, getattr(BigWorld, 'callback', None), cfg.battle_minimap_only,
+           mods['mmt'].force_plan_attention, common.show_battle_hint)
+    pings, hints, cbs = [], [], []
+    try:
+        cr = imp.load_source(pkg + 'coach_runtime_qa', os.path.join(
+            SG_SRC, 'gui', 'mods', 'smart_guide', 'smart_coach', 'coach_runtime.py'))
+
+        class _P(object):
+            def getVehicleAttached(self):
+                return object()
+        BigWorld.player = lambda: _P()
+        BigWorld.callback = lambda t, fn: cbs.append((t, fn))
+        mods['mmt'].force_plan_attention = lambda plan: pings.append(plan) or True
+        common.show_battle_hint = lambda text, **kw: hints.append((text, kw)) or (True, '')
+        for silent in (True, False):
+            del pings[:], hints[:]
+            cfg.battle_minimap_only = lambda s=silent: s
+            mods['tmp'].reset_battle()
+            mods['tmp']._SPAWN_POS = sc.get('spawn_pos')
+            cr._silent_opening_shown, cr._silent_cls_lock = False, None
+            cr._ensure_silent_opening_marker(dict(live))
+            cr._ensure_silent_opening_marker(dict(live))
+            mode = 'silent' if silent else 'full'
+            if len(pings) != 1:
+                res.fail('%s: %s pings=%d expected 1' % (sc['name'], mode, len(pings)))
+            if silent and hints:
+                res.fail('%s: silent mode showed text' % sc['name'])
+            if not silent and not [h for h in hints if h[1].get('hint_id') == 'battle_tactic_opening'
+                                   and h[1].get('force_visible')]:
+                res.fail('%s: full mode missing opening CoachBox text' % sc['name'])
+        mods['mmt'].force_plan_attention = lambda plan: False
+        del cbs[:]
+        cr._silent_opening_shown = False
+        cr._schedule_silent_opening_pings()
+        n = 0
+        while cbs and n < 50:
+            t, fn = cbs.pop(0)
+            if t != 2.0:
+                res.fail('%s: retry delay %s != 2.0' % (sc['name'], t))
+            fn()
+            n += 1
+        if n > exp.get('max_attempts', 11):
+            res.fail('%s: attempts=%d > %d' % (sc['name'], n, exp.get('max_attempts', 11)))
+    finally:
+        (BigWorld.player, BigWorld.callback, cfg.battle_minimap_only,
+         mods['mmt'].force_plan_attention, common.show_battle_hint) = old
+        if old[1] is None:
+            del BigWorld.callback
+        mods['tmp'].reset_battle()
+        mods['tmp']._SPAWN_POS = None
+        for k, v in saved.items():
+            if v is None:
+                sys.modules.pop(pkg + k, None)
+                delattr(sc_pkg, k)
+            else:
+                sys.modules[pkg + k] = v
+                setattr(sc_pkg, k, v)
+
+
+def _run_settings_menu(mods, sc, exp, res):
+    """Старт клиента: updateModSettings(_ui_values()) → onSettingsChanged не должен глушить флаги."""
+    pkg = 'gui.mods.smart_guide.smart_coach.'
+    st = sys.modules[pkg + 'settings']
+    base = os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide', 'smart_coach')
+    sb = imp.load_source(pkg + 'settings_bridge', os.path.join(base, 'settings_bridge.py'))
+    sys.modules[pkg[:-1]].settings_bridge = sb
+    ui = imp.load_source(pkg + 'settings_ui_modsapi_qa', os.path.join(base, 'settings_ui_modsapi.py'))
+    old_cfg, old_load = st._cfg, st.load
+    saved = []
+    sb.save = lambda: saved.append(1) or True
+    try:
+        st._cfg = st._validate(sc.get('config') or {})
+        st.load = lambda: st._cfg
+        vals = ui._ui_values()
+        sb.apply_ui_settings(vals, notify_user=False)
+        for k in exp.get('keep_true') or []:
+            if not st._cfg.get(k):
+                res.fail('%s: startup round-trip disabled %s' % (sc['name'], k))
+        if saved:
+            res.fail('%s: startup round-trip rewrote settings file' % sc['name'])
+        sb.apply_ui_settings(dict(vals, enabled=False), notify_user=False)
+        if not st._cfg.get('enabled'):
+            res.fail('%s: header enabled=False disabled coach' % sc['name'])
+    finally:
+        st._cfg, st.load = old_cfg, old_load
+
+
 def run_scenarios_qa():
     res = QAResult('scenarios')
     paths = sorted(glob.glob(os.path.join(SCENARIOS_DIR, '*.json')))
@@ -640,6 +749,10 @@ def run_scenarios_qa():
                 _run_diagnostics(mods, sc, exp, res)
             elif stype == 'recorder':
                 _run_recorder(mods, sc, exp, res)
+            elif stype == 'opening_marker':
+                _run_opening_marker(mods, sc, exp, res)
+            elif stype == 'settings_menu':
+                _run_settings_menu(mods, sc, exp, res)
             elif sc.get('map') or exp.get('require_target_square') or exp.get('forbid_fake_square'):
                 _run_tactical(mods, sc, exp, res)
                 if not stype:

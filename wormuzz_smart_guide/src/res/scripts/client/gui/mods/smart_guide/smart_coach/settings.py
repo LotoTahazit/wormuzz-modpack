@@ -8,13 +8,15 @@ import os
 from gui.mods.smart_guide import common
 from gui.mods.smart_guide.smart_coach.rule_result import CATEGORIES
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 3
 
 _DEFAULT = {
     'schema_version': _SCHEMA_VERSION,
     'enabled': True,
     'min_confidence': 60,
     'battle_hints': True,
+    # True: маркер на миникарте без CoachBox/текста/разбора (silent «куда ехать»). Галочка в меню.
+    'battle_minimap_only': False,
     'postbattle_analysis': True,
     'dry_run': False,
     'debug_rules': False,
@@ -33,15 +35,15 @@ _DEFAULT = {
     'battle_overlay_safe_fallback': False,
     'battle_overlay_backend': 'text_gui',
     # battle_coachbox_y: 0=верх, 0.5=центр, 1=низ экрана (screen_y -> gui_y инверсия)
-    'battle_coachbox_y': 0.56,
+    'battle_coachbox_y': 0.72,
     'battle_coachbox_y_guide': (
-        u'0.56=нормальная высота (проверено); 0.64=чуть ниже; '
-        u'0.68=ниже; 0.72=низко; 0.82=очень низко'),
+        u'0.56=на прицеле (не ставить); 0.64=чуть ниже прицела; '
+        u'0.72=под прицелом (по умолчанию); 0.82=очень низко'),
     'battle_coachbox_width': 700,
     'battle_coachbox_duration': 5.0,
     'battle_coachbox_font_size': 24,
     'battle_coachbox_bg_alpha': 0.85,
-    'battle_coachbox_text_color': '#101010',
+    'battle_coachbox_text_color': '#FFFFFF',
     'battle_coachbox_title_color': '#FFD24A',
     'battle_coachbox_reason_color': '#FFF4B0',
     'battle_coachbox_shadow': True,
@@ -83,7 +85,7 @@ _DEFAULT = {
 }
 
 _BOOL_KEYS = (
-    'enabled', 'battle_hints', 'postbattle_analysis', 'dry_run',
+    'enabled', 'battle_hints', 'battle_minimap_only', 'postbattle_analysis', 'dry_run',
     'debug_rules', 'legacy_random_hints', 'show_startup_message', 'postbattle_popup',
     'advanced_menu', 'battle_hint_local', 'battle_hint_flash', 'battle_hint_panel',
     'battle_hint_center', 'battle_hint_hud', 'battle_hint_test_mode',
@@ -345,6 +347,13 @@ def _validate(raw):
         out['battle_advice_max_per_battle'] = max(0, min(99, mpb))
     except Exception:
         out['battle_advice_max_per_battle'] = _DEFAULT['battle_advice_max_per_battle']
+    if out['schema_version'] < 3:
+        # Фон из глифов █ в клиенте не рисуется: тёмный текст нечитаем, а y=0.56 лежит на прицеле.
+        out['battle_minimap_only'] = False
+        out['battle_coachbox_y'] = max(out['battle_coachbox_y'], _DEFAULT['battle_coachbox_y'])
+        out['battle_coachbox_text_color'] = _DEFAULT['battle_coachbox_text_color']
+        out['schema_version'] = 3
+        mig_parts.append('schema->3')
     _visual_mig_pending = bool(mig_parts)
     if mig_parts:
         common.log_info('[SmartCoach][settings] visual migrated %s' % ' '.join(mig_parts))
@@ -415,7 +424,13 @@ def battle_hints():
     return bool(_get().get('battle_hints', True))
 
 
+def battle_minimap_only():
+    return bool(_get().get('battle_minimap_only', False))
+
+
 def postbattle_analysis():
+    if battle_minimap_only():
+        return False
     return bool(_get().get('postbattle_analysis', True))
 
 
@@ -432,10 +447,14 @@ def legacy_random_hints():
 
 
 def postbattle_popup():
+    if battle_minimap_only():
+        return False
     return bool(_get().get('postbattle_popup', True))
 
 
 def show_startup_message():
+    if battle_minimap_only():
+        return False
     return bool(_get().get('show_startup_message', False))
 
 
@@ -484,10 +503,14 @@ def tactical_advisor():
 
 
 def tactical_prebattle():
+    if battle_minimap_only():
+        return False
     return bool(_get().get('tactical_prebattle', True))
 
 
 def tactical_early_check():
+    if battle_minimap_only():
+        return False
     return bool(_get().get('tactical_early_check', True))
 
 
@@ -553,10 +576,14 @@ def battle_voice():
 
 
 def tank_advice():
+    if battle_minimap_only():
+        return False
     return bool(_get().get('tank_advice', True))
 
 
 def auto_tank_advice():
+    if battle_minimap_only():
+        return False
     return bool(_get().get('auto_tank_advice', True))
 
 

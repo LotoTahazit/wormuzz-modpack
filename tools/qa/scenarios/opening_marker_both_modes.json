@@ -1,0 +1,13 @@
+{
+  "name": "opening_marker_both_modes",
+  "type": "opening_marker",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "malinovka",
+  "spawn": "south",
+  "spawn_pos": [0.8, 0.85],
+  "battle_elapsed": 3,
+  "expected": {
+    "max_attempts": 11
+  }
+}

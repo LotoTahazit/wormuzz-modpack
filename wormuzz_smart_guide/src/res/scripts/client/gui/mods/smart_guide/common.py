@@ -486,6 +486,27 @@ def _battle_system_notice(line):
         return False, unicode(ex)
 
 
+_MSG_SEQ = [0]
+
+
+def _battle_player_message(line):
+    """Flash-панель боя справа (gold, ~12 с, кириллица); htmlText → крупнее штатного."""
+    try:
+        from frameworks.wulf import WindowLayer
+        from helpers import dependency
+        from skeletons.gui.app_loader import IAppLoader
+        from gui.Scaleform.genConsts.BATTLE_VIEW_ALIASES import BATTLE_VIEW_ALIASES as A
+        app = dependency.instance(IAppLoader).getDefBattleApp()
+        page = app.containerManager.getContainer(WindowLayer.VIEW).getView()
+        _MSG_SEQ[0] += 1
+        html = u"<font size='18'>%s</font>" % line.replace(u'&', u'&amp;').replace(u'<', u'&lt;')
+        page.getComponent(A.PLAYER_MESSAGES).as_showGoldMessageS('wormuzz_coach_%d' % _MSG_SEQ[0], html)
+        return True, None
+    except Exception as ex:
+        log_info('[SmartCoach][player_msg] failed reason=%s' % unicode(ex))
+        return False, unicode(ex)
+
+
 def _battle_panel_notice(line):
     """Локальная панель боя (не team chat, не центр уведомлений)."""
     try:
@@ -502,7 +523,7 @@ def _battle_panel_notice(line):
 def safe_ui_text(text):
     if not text:
         return u''
-    s = text
+    s = text.replace(u'\u2212', u'-')  # нет глифа в $FieldFont
     for ch in (u'\u26a1', u'\U0001f4ca', u'\U0001f9ec', u'\u2022', u'\u2713', u'\u2714'):
         s = s.replace(ch, u'')
     out = []
@@ -529,6 +550,13 @@ def show_battle_hint(text, hint_id=None, duration=5.0, allow_prebattle=False,
     sc = _hint_settings()
     if sc is not None and not sc.battle_hints():
         return False, 'disabled'
+    # Silent local test: маркер на миникарте есть, весь текст (CoachBox/center) — нет.
+    try:
+        if sc is not None and sc.battle_minimap_only():
+            log_info('[SmartCoach][silent] id=%s minimap_only' % hid)
+            return True, 'silent'
+    except Exception:
+        pass
     now = _battle_time()
     urgent = hid.startswith(('cheer_', 'coach_', 'battle_tactic')) or hid.endswith('_dead')
     if force_visible:
@@ -556,11 +584,8 @@ def show_battle_hint(text, hint_id=None, duration=5.0, allow_prebattle=False,
     delivery_dur = max(float(duration or 5.0), 5.0)
     if use_primary:
         if backend == 'text_gui':
-            try:
-                from gui.mods.smart_guide.smart_coach import coachbox
-                coachbox_ok = coachbox.show(line, hid, sc)
-            except Exception as ex:
-                log_info('[SmartCoach][coachbox] show failed id=%s reason=%s' % (hid, unicode(ex)))
+            # GUI.Text (CoachBox): растровые шрифты клиента — символы 32–255, кириллица = каракули.
+            coachbox_ok = _battle_player_message(line)[0] or _battle_panel_notice(line)[0]
         elif backend == 'guiflash':
             overlay_call, overlay_ready, overlay_visible = _coach_overlay_attempt(line, sc, hid)
             coachbox_ok = overlay_visible

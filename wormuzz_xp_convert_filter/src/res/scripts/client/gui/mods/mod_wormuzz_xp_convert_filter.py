@@ -1,16 +1,21 @@
 # -*- coding: utf-8 -*-
-"""wormuZZ — фильтр «Курс обмена»: только premium/reward, без элиты из ветки."""
+"""wormuZZ — фильтр «Курс обмена»: только premium/reward, без элиты из ветки.
+Ctrl+Shift+X в ангаре — вкл/выкл (состояние в preferences.xml)."""
 from __future__ import print_function
 
 import logging
 
 MOD_LOGGER = 'XPConvertFilter'
-_VERSION = '1.9.3'
+_VERSION = '1.10.0'
+_PREF_OFF = 'wormuzz_xp_filter_off'
 
 _log = logging.getLogger(MOD_LOGGER)
 _initialized = False
 _ready = False
 _patched = set()
+_enabled = True
+_hint_shown = False
+_poll_prev = False
 
 _WG_MOD = 'gui.impl.lobby.exchange.exchange_free_xp_window'
 _WG_CLS = 'ExchangeFreeXPView'
@@ -35,6 +40,60 @@ def _info(msg):
         _log.info(msg)
     except Exception:
         pass
+
+
+def _notify(text):
+    try:
+        from gui import SystemMessages
+        SystemMessages.pushMessage(text, type=SystemMessages.SM_TYPE.Information)
+    except Exception:
+        pass
+
+
+def _load_enabled():
+    global _enabled
+    try:
+        import Settings
+        _enabled = not Settings.g_instance.userPrefs.readBool(_PREF_OFF, False)
+    except Exception:
+        pass
+
+
+def toggle():
+    global _enabled
+    _enabled = not _enabled
+    try:
+        import Settings
+        Settings.g_instance.userPrefs.writeBool(_PREF_OFF, not _enabled)
+        Settings.g_instance.save()
+    except Exception:
+        pass
+    _info('v%s filter %s' % (_VERSION, 'ON' if _enabled else 'OFF'))
+    _notify('Фильтр «Курс обмена»: %s. Переоткрой окно обмена опыта.' % (
+        'ВКЛЮЧЁН — только прем / награда / ивент' if _enabled else 'ВЫКЛЮЧЕН — все танки, включая ветки'))
+
+
+def _hint(hidden):
+    global _hint_shown
+    if hidden and not _hint_shown:
+        _hint_shown = True
+        _notify('Фильтр «Курс обмена»: скрыто танков из веток — %d. Ctrl+Shift+X — показать все.' % hidden)
+
+
+def _poll():
+    global _poll_prev
+    import BigWorld
+    try:
+        import Keys
+        k = BigWorld.isKeyDown
+        down = (k(Keys.KEY_X) and (k(Keys.KEY_LCONTROL) or k(Keys.KEY_RCONTROL))
+                and (k(Keys.KEY_LSHIFT) or k(Keys.KEY_RSHIFT)))
+        if down and not _poll_prev and 'Account' in type(BigWorld.player()).__name__:
+            toggle()
+        _poll_prev = down
+    except Exception:
+        pass
+    BigWorld.callback(0.1, _poll)
 
 
 def _veh_type(cd):
@@ -127,6 +186,8 @@ def _filter_scaleform_data(data):
 
 
 def _with_elite_filter(fn, self, *args, **kwargs):
+    if not _enabled:
+        return fn(self, *args, **kwargs)
     stats, elite = _global_stats_elite()
     if stats is not None:
         filtered, hidden = _filter_elite_dict(elite)
@@ -135,6 +196,7 @@ def _with_elite_filter(fn, self, *args, **kwargs):
         if hidden:
             _info('v%s Lesta: elite %d -> %d kept (%d tree hidden)' % (
                 _VERSION, len(elite), len(filtered), hidden))
+            _hint(hidden)
     try:
         return fn(self, *args, **kwargs)
     finally:
@@ -202,9 +264,10 @@ def _purge_model(model):
 def _wrap_wg(orig):
     def _wrapped(self, model, *args, **kwargs):
         res = orig(self, model, *args, **kwargs)
-        hidden = _purge_model(model)
+        hidden = _purge_model(model) if _enabled else 0
         if hidden:
             _info('v%s WG: removed %d tree-elite' % (_VERSION, hidden))
+            _hint(hidden)
         return res
     _wrapped._xp_filter = True
     return _wrapped
@@ -220,7 +283,7 @@ def _wrap_lesta_prepare(orig):
 def _wrap_lesta_as(orig):
     def _wrapped(self, *args, **kwargs):
         args = list(args)
-        if args and isinstance(args[0], dict):
+        if _enabled and args and isinstance(args[0], dict):
             hidden = _filter_scaleform_data(args[0])
             if hidden:
                 _info('v%s Lesta: UI list hidden %d tree-elite' % (_VERSION, hidden))
@@ -276,11 +339,14 @@ def init():
         return
     _initialized = True
     try:
-        _info('v%s loaded by wormuZZ (premium/reward only)' % _VERSION)
+        _load_enabled()
+        _info('v%s loaded by wormuZZ (premium/reward only), filter %s' % (_VERSION, 'ON' if _enabled else 'OFF'))
         _install()
         import BigWorld
         for t in (0.5, 2.0, 5.0, 15.0):
             BigWorld.callback(t, _install)
+        BigWorld.callback(0.5, _load_enabled)
+        BigWorld.callback(1.0, _poll)
     except Exception as ex:
         _info('v%s init skipped: %s' % (_VERSION, ex))
 
