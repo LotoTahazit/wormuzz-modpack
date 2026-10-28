@@ -1,0 +1,19 @@
+{
+  "name": "ht_outnumbered_base_threat_defend_not_break_away",
+  "vehicle_class": "ht",
+  "subrole": "heavy_anchor",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 500,
+  "allies_alive_total": 2,
+  "enemy_alive_total": 6,
+  "hp_percent": 70,
+  "enemy_base_capturing": true,
+  "base_capture_active": true,
+  "support_available": true,
+  "allies_near_radius": 1,
+  "expected": {
+    "forbid_dynamic_intent": "break_away",
+    "require_dynamic_intent": "defend_base"
+  }
+}

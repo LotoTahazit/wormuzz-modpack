@@ -247,7 +247,6 @@ def _stage(root, mods_ver):
     mt(r'mir_tanki_mods\nidin_setup\mods\payload\*')
     _copy_glob(os.path.join(HERE, r'xvm\lesta\mods\payload\*'), mods)
     _copy_glob(os.path.join(HERE, r'Винтик\Lesta\mods\payload\*'), mods)
-    _copy_glob(os.path.join(HERE, r'Светофор\Lesta\mods\payload\*'), mods)
     _copy_glob(os.path.join(HERE, r'Отметки на ствол\Lesta\mods\payload\*'), mods)
 
     for gf in ex_gf:
@@ -284,7 +283,6 @@ def _stage(root, mods_ver):
     os.makedirs(cfg_prot)
     for rel in (
         r'Wintik\mods\configs\protanki\smartRepair.json',
-        r'Светофор\Lesta\mods\configs\protanki\enemyAnnouncer.json',
         r'Отметки на ствол\Lesta\mods\configs\protanki\gunMarksCalculator.json',
     ):
         src = os.path.join(HERE, rel)

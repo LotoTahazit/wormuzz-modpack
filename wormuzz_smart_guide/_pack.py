@@ -67,6 +67,7 @@ def main():
             'smart_coach_settings.json',
             'smart_coach_rules.json',
             'tactical_maps.json',
+            'cover_map.json',
         )
         for name in cfg_names:
             cfg_src = os.path.join(SRC, 'res', 'configs', 'wormuzz', name)

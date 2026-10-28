@@ -29,7 +29,7 @@ _DEFAULT = {
     'battle_overlay_y': 0.64,
     'battle_overlay_width': 620,
     'battle_overlay_duration': 3.5,
-    'battle_overlay_font_size': 18,
+    'battle_overlay_font_size': 14,
     'battle_overlay_fallback_panel': False,
     'battle_overlay_duplicate_to_panel': False,
     'battle_overlay_safe_fallback': False,
@@ -425,12 +425,12 @@ def battle_hints():
 
 
 def battle_minimap_only():
+    """Тихий режим: в бою без текста/голоса, метки на миникарте работают.
+    НЕ глушит разбор/запись боя, советы в ангаре и тактику (было: «всё пропало»)."""
     return bool(_get().get('battle_minimap_only', False))
 
 
 def postbattle_analysis():
-    if battle_minimap_only():
-        return False
     return bool(_get().get('postbattle_analysis', True))
 
 
@@ -447,8 +447,6 @@ def legacy_random_hints():
 
 
 def postbattle_popup():
-    if battle_minimap_only():
-        return False
     return bool(_get().get('postbattle_popup', True))
 
 
@@ -503,14 +501,10 @@ def tactical_advisor():
 
 
 def tactical_prebattle():
-    if battle_minimap_only():
-        return False
     return bool(_get().get('tactical_prebattle', True))
 
 
 def tactical_early_check():
-    if battle_minimap_only():
-        return False
     return bool(_get().get('tactical_early_check', True))
 
 
@@ -576,14 +570,10 @@ def battle_voice():
 
 
 def tank_advice():
-    if battle_minimap_only():
-        return False
     return bool(_get().get('tank_advice', True))
 
 
 def auto_tank_advice():
-    if battle_minimap_only():
-        return False
     return bool(_get().get('auto_tank_advice', True))
 
 
@@ -614,9 +604,9 @@ def battle_overlay_duration():
 
 def battle_overlay_font_size():
     try:
-        return int(_get().get('battle_overlay_font_size', 18))
+        return int(_get().get('battle_overlay_font_size', 14))
     except Exception:
-        return 18
+        return 14
 
 
 def battle_overlay_fallback_panel():

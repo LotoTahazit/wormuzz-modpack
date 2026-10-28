@@ -1,0 +1,9 @@
+{
+  "name": "clutch_1v1_hp_lead_timer",
+  "type": "clutch",
+  "snap": {"enemies_alive": 1, "vehicle_class": "ht", "hp_percent": 60, "my_hp": 1200, "last_enemy_hp": 480, "time_left": 90},
+  "expected": {
+    "required_text": ["Один на один", "HP у тебя больше", "ТТ:", "До конца 90 с"],
+    "forbidden_text": ["уходи", "Уходи"]
+  }
+}

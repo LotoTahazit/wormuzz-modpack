@@ -1,0 +1,7 @@
+<root>
+	<id>wormuzz.clear_shot</id>
+	<version>1.3.7</version>
+	<name>Прострел на миникарте (wormuZZ)</name>
+	<author>wormuZZ</author>
+	<description>Подсветка врагов с реальной линией огня от ТВОЕГО дула: ATTENTION на миникарте. LOS = мировая точка дула (getShotParams/getCurShotPosition) → hull/center/turret/gun; static segment block + first dynamic hit must be enemy (turret peek OK; over-rock air miss not clear). После смерти не рисует. Debug в game.log.</description>
+</root>

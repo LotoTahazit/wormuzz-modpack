@@ -317,7 +317,8 @@ _DRAW_OVERLAY = False
 
 
 def _local_marker(pos):
-    """Штатная метка «Внимание на квадрат» (миникарта + 3D) только у себя: событие feedback, в чат ничего."""
+    """Метка-флаг (миникарта + 3D) только у себя: событие feedback, в чат ничего.
+    FLAG_POINT нет в радиальном меню → союзники в рандоме такую не ставят; голубой — wormuzz.coach_marker."""
     w = _world_from_norm(pos)
     if not w:
         return False
@@ -339,7 +340,8 @@ def _local_marker(pos):
         v = Math.Vector3(w[0], _terrain_y(p.spaceID, w[0], w[1], float(p.position.y)), w[1])
         p.guiSessionProvider.shared.feedback.onStaticMarkerAdded(
             _LOCAL_AREA_ID, p.playerVehicleID, v,
-            LocationMarkerSubType.ATTENTION_TO_MARKER_SUBTYPE, '', 0, False)
+            getattr(LocationMarkerSubType, 'FLAG_POINT_SUBTYPE', LocationMarkerSubType.ATTENTION_TO_MARKER_SUBTYPE),
+            '', 0, False)
         _LOCAL_ON[0] = True
         _log_private('native_marker ok world=%.1f,%.1f' % w)
         return True

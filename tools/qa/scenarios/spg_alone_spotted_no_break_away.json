@@ -1,0 +1,16 @@
+{
+  "name": "spg_alone_spotted_no_break_away",
+  "vehicle_class": "spg",
+  "subrole": "spg",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 240,
+  "support_available": false,
+  "enemies_near": 0,
+  "team_spot": 4,
+  "nearest_ally_m": 520,
+  "allies_near_radius": 0,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}

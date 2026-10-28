@@ -1,0 +1,15 @@
+{
+  "name": "lt_alone_driving_no_break_away",
+  "vehicle_class": "lt",
+  "subrole": "light_scout",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 110,
+  "support_available": false,
+  "enemies_near": 0,
+  "nearest_ally_m": 600,
+  "allies_near_radius": 0,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}

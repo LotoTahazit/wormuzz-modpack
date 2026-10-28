@@ -15,6 +15,7 @@ from qa_scenarios import run_scenarios_qa
 from qa_advice_consistency import run_advice_qa
 from qa_tactical_maps import run_tactical_qa
 from qa_coachbox import run_coachbox_qa
+from qa_reticle_mods import run_reticle_qa
 from qa_platforms import run_platform_qa
 from qa_installer_manifest import run_installer_qa
 from qa_report import build_report, write_reports
@@ -49,7 +50,7 @@ def main(argv=None):
     if os.environ.get('WORMUZZ_QA_IN_SANITY'):
         san.skip('nested run from sanity_check')
     else:
-        env = dict(os.environ, WORMUZZ_QA_IN_SANITY='1')
+        env = dict(os.environ, WORMUZZ_QA_IN_SANITY='1', PYTHONIOENCODING='cp1251')
         rc = subprocess.call(
             [sys.executable, os.path.join(QA_DIR, '..', '..', 'wormuzz_smart_guide', 'sanity_check.py')],
             stdout=open(os.devnull, 'w'), stderr=subprocess.STDOUT, env=env)
@@ -60,6 +61,7 @@ def main(argv=None):
     sections.append(run_advice_qa())
     sections.append(run_tactical_qa())
     sections.append(run_coachbox_qa())
+    sections.append(run_reticle_qa())
 
     if _should_run_platform(platform_mode, 'wg'):
         sections.append(run_platform_qa('wg', dry_run, release_mode))

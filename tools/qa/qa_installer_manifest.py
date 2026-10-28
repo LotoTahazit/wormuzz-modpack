@@ -14,6 +14,7 @@ from qa_utils import (
 
 _RUNTIME_FILES = (
     'tactical_map_planner.py',
+    'cover_map.py',
     'minimap_tactics.py',
     'vehicle_subrole.py',
     'smart_coach/action_permissions.py',
@@ -26,6 +27,18 @@ _RUNTIME_FILES = (
     'common.py',
 )
 _CONFIG_FILES = ('tactical_maps.json',)
+
+
+def _check_coach_marker(res, rel, ver):
+    """Голубой флаг: SWF снят с клиента той же версии, что в .iss (иначе installer его пропустит)."""
+    path = os.path.join(INSTALLER_DIR, *rel.split('/'))
+    if not ver or not os.path.isfile(path):
+        res.fail('coach marker missing: %s' % rel)
+        return
+    z = zipfile.ZipFile(path)
+    meta = z.read('meta.xml').decode('utf-8')
+    if '(client %s)' % ver.group(1) not in meta or 'res/gui/flash/minimapEntriesLibrary.swf' not in z.namelist():
+        res.fail('coach marker %s not built for client %s: run installer/_build_coach_marker.py' % (rel, ver.group(1)))
 _SHARED_MACROS = (
     'shared/py_macro/wormuzz_pack_update.py',
     'shared/py_macro/wormuzz_reticle_preset.py',
@@ -73,10 +86,15 @@ def _check_shared_py_macro(res):
         # gameface 1.2.x ведёт res_map нативно (без файла и перезапуска) — seed нужен только для 1.1.x
         if ver and gf and 'gameface_1.1.' in gf[0] and not os.path.isfile(os.path.join(INSTALLER_DIR, 'Gameface', 'res_map_%s.json' % ver.group(1))):
             res.fail('Gameface res_map_%s.json missing: client restarts on first launch' % ver.group(1))
+        _check_coach_marker(res, 'wormuzz.coach_marker.wotmod', ver)
         for line in _iss_active_source(read_text(wg)):
             low = line.lower()
             if 'mir_tanki_mods' in low and 'lesta' in low:
                 res.fail('WG installer references Lesta staging: %s' % line[:100])
+    mt = os.path.join(INSTALLER_DIR, 'installer_mirtanks.iss')
+    if os.path.isfile(mt):
+        _check_coach_marker(res, 'mir_tanki_mods/smart_guide/mods/payload/wormuzz.coach_marker.mtmod',
+                            re.search(r'#define\s+LestaClientVersion\s+"([^"]+)"', read_text(mt)))
 
 
 def _check_hit_colors_bc7(res):
@@ -88,12 +106,16 @@ def _check_hit_colors_bc7(res):
                     head = zf.read(name)[:132]
                     if head[84:88] != b'DX10' or head[128:132] != b'\x62\x00\x00\x00':
                         res.fail('hit_colors texture not BC7 (atlas rejects): %s' % name)
+            # 1.5.0: только текстуры. Цветные слои в префабах не гейтятся качеством,
+            # а переписанный префаб рискует не загрузиться (= нет следа вообще).
             prefabs = [n for n in zf.namelist() if n.endswith('.prefab')]
-            if len(prefabs) != 4:
-                res.fail('hit_colors must ship 4 ungated decal prefabs, found %d' % len(prefabs))
-            for name in prefabs:
-                if b'"variable/variableName": "system/particleQuality"' in zf.read(name):
-                    res.fail('hit_colors prefab still gated by effects quality: %s' % name)
+            if prefabs:
+                res.fail('hit_colors must not override decal prefabs (textures only): %s' % prefabs)
+            dds = [n for n in zf.namelist() if n.endswith('.dds')]
+            if len(dds) != 12:
+                res.fail('hit_colors must ship 12 tinted textures, found %d' % len(dds))
+            if 'res/scripts/client/gui/mods/mod_wormuzz_hit_colors.pyc' not in zf.namelist():
+                res.fail('hit_colors diagnostics pyc missing (game.log path/vfs report)')
 
 
 def _find_wotmod(platform):
@@ -123,6 +145,31 @@ def _pack_list(path):
     return names
 
 
+def _check_traffic_removed_and_responsive(res):
+    """Светофор снят из модпака; быстрый отклик (WG) не стирается сразу после установки."""
+    import io
+    for name in ('installer.iss', 'installer_mirtanks.iss'):
+        path = os.path.join(INSTALLER_DIR, name)
+        if not os.path.isfile(path):
+            continue
+        txt = io.open(path, 'r', encoding='utf-8-sig').read()
+        if u'rvf\\traffic' in txt:
+            res.fail('%s: Светофор (rvf\\traffic) must stay removed' % name)
+        for line in txt.splitlines():
+            s = line.strip()
+            # Excludes: "…tv.protanki.enemyannouncer_*…" у Винтика/Отметок — это исключение, не поставка.
+            if s.startswith(u'Source:') and u'enemyannouncer' in s.split(u'Excludes:')[0].lower():
+                res.fail('%s: ships enemyannouncer again: %s' % (name, s[:80]))
+    wg = os.path.join(INSTALLER_DIR, 'installer.iss')
+    if os.path.isfile(wg):
+        txt = io.open(wg, 'r', encoding='utf-8-sig').read()
+        if u'Components: "rvf\\responsive"' not in txt:
+            res.fail('installer.iss: responsive reticle component/Source missing')
+        # RemoveUnselectedComponentFiles идёт ПОСЛЕ копирования: без условия стирает свежий мод.
+        if u"if not WizardIsComponentSelected('rvf\\responsive') then" not in txt:
+            res.fail('installer.iss: wormuzz.responsive_reticle purged unconditionally after install')
+
+
 def run_installer_qa(platform, dry_run, release_mode):
     res = QAResult('installer')
     base = os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide')
@@ -148,6 +195,7 @@ def run_installer_qa(platform, dry_run, release_mode):
 
     _check_shared_py_macro(res)
     _check_hit_colors_bc7(res)
+    _check_traffic_removed_and_responsive(res)
 
     wotmod = _find_wotmod(platform if platform != 'all' else 'wg')
     if wotmod:

@@ -6,12 +6,17 @@ maps/fx/damage_stickers/<AP|APCR|HE|HEAT>/*_AM.dds (particles.pkg).
 Старые D_*_AM.dds (tv.protanki.damagestickers) этим клиентом не используются.
 Атлас декалей принимает только BC7 исходного размера ("wrong format ... should be BC7"),
 поэтому кодируем texconv (Microsoft DirectXTex): BC7_UNORM, полная цепочка mip.
-Префабы спавнят следы только при system/particleQuality high|maximum («Качество эффектов»);
-на низком/среднем следов нет вообще — условие делаем всегда истинным (Equal(enum, тот же enum)).
+1.5.0: префабы НЕ подменяем. Цветные слои (AP/APCR/HE/HEAT *_AM) в префабах
+не ограничены «Качеством эффектов» — гейт стоит только на фоне/копоти, цвету
+не нужен. Переписанный гейт (Equal(enum, enum)) лишь рисковал сломать загрузку
+префаба (= нет следа вообще). + диагностика mod_wormuzz_hit_colors.pyc в game.log:
+подменилась ли текстура в VFS, включены ли префаб-эффекты, каким путём рисуется
+каждый след (prefab → этот мод, legacy D_* → tv.protanki.damagestickers).
 
 Python 3 + Pillow:  python _build_hit_colors_wg.py [папка World_of_Tanks]
 """
 import glob
+import hashlib
 import io
 import json
 import os
@@ -45,10 +50,14 @@ TINTS = {
     'HE/HE_angled_nonpen/HE_angled_nonpen_AM.dds': HE_NONPEN,
     'AP/AP_ricochet/AP_ricochet_AM.dds': RICOCHET,
 }
-PREFABS = ['content/DecalsPrefabs/armor_hit_decal_%s.prefab' % n for n in ('ap', 'apcr', 'he', 'hc')]
-META = (b'<root><id>wormuzz.hit_colors</id><version>1.4.0</version>'
+DIAG_SRC = os.path.join(HERE, 'src', 'mod_wormuzz_hit_colors.py')
+DIAG_PYC = 'res/scripts/client/gui/mods/mod_wormuzz_hit_colors.pyc'
+PY27 = os.path.join(HERE, '..', '.cache', 'py27', 'tools', 'python.exe')
+ALBEDO_PROBE = 'AP/AP_flat_1/AP_flat_1_AM.dds'
+LEGACY_WOTMOD = os.path.join(HERE, 'WG', 'mods', '2.4.0.1', 'tv.protanki.damagestickers.wotmod')
+META = (b'<root><id>wormuzz.hit_colors</id><version>1.5.0</version>'
         b'<name>wormuZZ hit colors</name>'
-        b'<description>pen red, nonpen green, HE white, ricochet blue; any effects quality</description></root>')
+        b'<description>pen red, nonpen green, HE white, ricochet blue; textures only + game.log diagnostics</description></root>')
 
 
 def ungate(o):
@@ -83,6 +92,22 @@ def bc7(im, tmp):
         return f.read()
 
 
+def diag_pyc(albedo_bytes, tmp):
+    """Диагностика: md5 наших файлов вшиваем, компилируем Python 2.7 (клиент WG)."""
+    with zipfile.ZipFile(LEGACY_WOTMOD) as z:
+        legacy = z.read('res/' + BASE + 'D_02_AM.dds')
+    src = open(DIAG_SRC, 'rb').read().decode('utf-8')
+    src = (src.replace('__ALBEDO_PATH__', BASE + ALBEDO_PROBE)
+              .replace('__ALBEDO_MD5__', hashlib.md5(albedo_bytes).hexdigest())
+              .replace('__LEGACY_MD5__', hashlib.md5(legacy).hexdigest()))
+    py = os.path.join(tmp, 'mod_wormuzz_hit_colors.py')
+    pyc = py + 'c'
+    open(py, 'wb').write(src.encode('utf-8'))
+    subprocess.check_call([PY27, '-c', 'import py_compile,sys; py_compile.compile(sys.argv[1], cfile=sys.argv[2], doraise=True)',
+                           py, pyc])
+    return open(pyc, 'rb').read()
+
+
 def main():
     # 2.4.1.0+: particles.pkg разбит на particles-part1/part2
     pkgs = [zipfile.ZipFile(p) for p in sorted(glob.glob(os.path.join(GAME, 'res', 'packages', 'particles*.pkg')))
@@ -99,11 +124,7 @@ def main():
             if dds_info(out) != dds_info(src):
                 raise SystemExit('format mismatch %s: %s != %s' % (rel, dds_info(out), dds_info(src)))
             files['res/' + BASE + rel] = out
-        for rel in PREFABS:
-            prefab = json.loads(read(rel))
-            if ungate(prefab) == 0:
-                raise SystemExit('particleQuality gate not found: %s' % rel)
-            files['res/' + rel] = json.dumps(prefab, indent='\t').encode('utf-8')
+        files[DIAG_PYC] = diag_pyc(files['res/' + BASE + ALBEDO_PROBE], tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     dirs = set()

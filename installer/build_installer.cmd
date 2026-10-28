@@ -20,6 +20,13 @@ if exist "%PY27%" (
   copy /Y "%HERE%..\wormuzz_ballistic_reticle\output\wormuzz.ballistic_reticle.wotmod" "%HERE%wormuzz.ballistic_reticle.wotmod" >nul
   "%PY27%" "%HERE%..\wormuzz_no_elevate\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_no_elevate\output\wormuzz.no_elevate.wotmod" "%HERE%wormuzz.no_elevate.wotmod" >nul
+  "%PY27%" "%HERE%..\wormuzz_clear_shot\_pack.py" || exit /b 1
+  copy /Y "%HERE%..\wormuzz_clear_shot\output\wormuzz.clear_shot.wotmod" "%HERE%wormuzz.clear_shot.wotmod" >nul
+  "%PY27%" "%HERE%..\wormuzz_dispersion\_pack.py" || exit /b 1
+  copy /Y "%HERE%..\wormuzz_dispersion\output\wormuzz.dispersion.wotmod" "%HERE%wormuzz.dispersion.wotmod" >nul
+  rem wormuzz.responsive_reticle 0.2.0: vanilla marker position (0.1.x broke sniper/arcade sync)
+  "%PY27%" "%HERE%..\wormuzz_responsive_reticle\_pack.py" || exit /b 1
+  copy /Y "%HERE%..\wormuzz_responsive_reticle\output\wormuzz.responsive_reticle.wotmod" "%HERE%wormuzz.responsive_reticle.wotmod" >nul
   "%PY27%" "%HERE%_pack_nidin_mt.py" || exit /b 1
   "%PY27%" "%HERE%..\wormuzz_tank_advisor_probe\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_tank_advisor_probe\diag_output\wormuzz.tank_advisor.wotmod" "%HERE%wormuzz.tank_advisor.wotmod" >nul || exit /b 1
@@ -33,7 +40,7 @@ if not exist "%PY27%" if exist "%HERE%.cache\py27\tools\python.exe" set "PY27=%H
 if exist "%PY27%" (
   "%PY27%" "%HERE%..\tools\qa\run_smart_coach_qa.py" --platform wg --release
   if errorlevel 1 (
-    echo QA FAIL — installer build blocked.
+    echo QA FAIL - installer build blocked.
     echo See tools/qa/reports/smart_coach_qa_report.txt
     exit /b 1
   )

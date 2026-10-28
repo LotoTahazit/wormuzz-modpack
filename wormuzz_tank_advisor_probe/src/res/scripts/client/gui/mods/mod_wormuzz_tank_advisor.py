@@ -4532,11 +4532,10 @@ def _log_ammo_diagnostics(report, body_lines=None):
     if amadv is None or report is None:
         return
     try:
-        summary, ui, current, compare = amadv.format_ammo_advisor_log(report, body_lines)
-        _info(summary)
-        _info(ui)
-        _info(current)
-        _info(compare)
+        # format_ammo_advisor_log returns 5 lines now (+ advisor_ammo_target);
+        # fixed 4-tuple unpack failed with "too many values to unpack".
+        for line in amadv.format_ammo_advisor_log(report, body_lines):
+            _info(line)
     except Exception as ex:
         _info(u'advisor_ammo_log fail: %s' % ex)
 

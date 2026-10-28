@@ -1,0 +1,17 @@
+{
+  "name": "spg_alone_flank_break_away",
+  "vehicle_class": "spg",
+  "subrole": "spg",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 240,
+  "support_available": false,
+  "enemies_near": 0,
+  "team_spot": 0,
+  "nearest_ally_m": 520,
+  "allies_near_radius": 0,
+  "expected": {
+    "require_dynamic_intent": "break_away",
+    "forbidden_text": ["танкуй", "разведай", "контрбатар"]
+  }
+}

@@ -1,9 +1,9 @@
 ---
-description: Эталон wormuZZ ModPack 2.1.24 — не регрессировать без явного запроса
+description: Эталон wormuZZ ModPack 2.1.26 — не регрессировать без явного запроса
 alwaysApply: true
 ---
 
-# ModPack — эталон (LOCKED **2.1.24**)
+# ModPack — эталон (LOCKED **2.1.26**)
 
 Любое обновление должно **вернуться к этому состоянию** (или явно расширить его по запросу пользователя). Не ломать работающее «заодно».
 
@@ -11,29 +11,30 @@ alwaysApply: true
 
 | | WG | Lesta (Мир танков) |
 |--|----|-------------------|
-| Версия | **2.1.24** (`installer.iss`) | **2.1.24** (`installer_mirtanks.iss`) |
+| Версия | **2.1.26** (`installer.iss`) | **2.1.26** (`installer_mirtanks.iss`) |
 | Клиент | **2.4.1.0** (gameface 1.2.2, res_map нативный) | **1.45.0.0** |
 | XVM | **13.1.0.0097** | **13.1.0.0084** (не 0086/0088 — ломают уши/damageLog; 0097 на Lesta не проверен) |
 | OpenWG | **2.8.4** | **2.7.7**, **один** (purge дублей из ProTanki) |
 | Винтик | 8.1 | **8.1.01** |
-| Релиз | `LotoTahazit/wormuzz-modpack` tag **v2.1.24** | те же ассеты |
+| Релиз | `LotoTahazit/wormuzz-modpack` tag **v2.1.26** | те же ассеты |
 | Сайт | `installer/Сайт/` → push **main** → deploy | wormuzz-modpack.org |
 
 ## Обязательно живое (не регрессировать)
 
 1. **Уши + точка засвета** — `expromt-baseline.mdc`; **`removeSquadIcon: false`** (large+medium).
 2. **F10 случайный танк** — `f10-random-baseline.mdc`; пул уважает **активный плейлист** (`IVehiclePlaylistsController`) + CarouselFilter.
-3. **no_elevate ≥ 0.1.1** — `NEAR_M≈80`, `ELEVATE_Y≈0.25`, внешний патч поверх баллистики (не ломать E-lock).
-4. **Баллистика** (фиксация дистанции E) — отдельный мод; не отключать ради no_elevate.
-5. **Тащометр, EXPROMT sync, Винтик smartRepair** — как ниже / в смежных правилах.
-6. QA gate → rebuild только затронутых installer → при релизе clobber **v&lt;версии&gt;** + сайт.
+3. **no_elevate ≥ 0.1.5** — `NEAR_M≈40`, `ELEVATE_Y≈0.25`; ref = **мировое дуло** (`getCurShotPosition`, не `__gunPosition`/корпус); **рельеф не трогать** (только модели) — иначе прицел липнет к земле (регресс 0.1.3).
+4. **Баллистика** (фиксация дистанции E) **≥ 0.14.0** — отдельный мод; не отключать ради no_elevate. Дистанция от мирового дула, только укорачивает дальние точки. Авто-фиксация — только после потери врага под прицелом в снайпере и пока прицел там же (≤3°), иначе липкость.
+5. **Точка наводки (no_elevate + баллистика)** — только обёртка **`gunRotator.shotPointSourceFunctor`** (instance, каждый бой; цепочка по меткам `_wormuzz_inner`). НЕ патчить `updateRotationAndGunMarker` (вызывается ПОСЛЕ отправки точки на сервер → меняется только прицел, снаряд летит в старую точку) и `setShotPosition` (clientMode → no-op; shotPos = дуло). QA: `tools/qa/qa_reticle_mods.py`.
+6. **Тащометр, EXPROMT sync, Винтик smartRepair** — как ниже / в смежных правилах.
+7. QA gate → rebuild только затронутых installer → при релизе clobber **v&lt;версии&gt;** + сайт.
 
 ## Staging (пути к файлам в дистрибутиве)
 
 | Компонент | WG | Lesta |
 |-----------|----|-------|
 | XVM | `xvm\wg\mods\2.4.0.1\` + `res_mods\` | `xvm\lesta\mods\payload\` (0084) + `1.45.0.0\` |
-| Винтик / светофор / отметки / попадания | `…\WG\mods\2.4.0.1\` | `…\Lesta\mods\1.45.0.0\` |
+| Винтик / отметки / попадания | `…\WG\mods\2.4.0.1\` | `…\Lesta\mods\1.45.0.0\` |
 | F10 / no_elevate / XP / ballistic | `installer\*.wotmod` | `mir_tanki_mods\…\*.mtmod` |
 
 Установка в игру: **`mods\<version.xml>`** через `{code:GetModsDir}`. `WotClientVersion` / `LestaClientVersion` — только fallback.

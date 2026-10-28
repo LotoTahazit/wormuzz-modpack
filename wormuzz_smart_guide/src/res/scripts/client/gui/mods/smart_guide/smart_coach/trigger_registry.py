@@ -24,7 +24,11 @@ _PROBLEM_META = {
     'alone_flank': ('battle_alone', 'teamplay', 25, False),
     'support_team_spot': ('battle_team_spot', 'aggression', 25, False),
     'opportunity_damage': ('battle_team_spot', 'aggression', 20, False),
-    'role_hint': ('ht_tac_go', 'position', 120, True),
+    'role_hint': ('role_hint', 'position', 120, True),
+    'ht_tac_go': ('ht_tac_go', 'position', 120, True),
+    'mt_tac_go': ('mt_tac_go', 'position', 120, True),
+    'lt_tac_go': ('lt_tac_go', 'position', 120, True),
+    'td_tac_go': ('td_tac_go', 'position', 120, True),
     'tactical_plan': ('tactical_opening', 'position', 8, True),
 }
 
@@ -385,6 +389,9 @@ def trigger_role_hint(snap):
         if subrole and subrole != 'td_scout_like':
             _trace(tid, snap, 'skip', 'td_no_scout_role_hint')
             return None
+    if cls in ('spg',):
+        _trace(tid, snap, 'skip', 'spg_no_role_hint')
+        return None
     bt = int(snap.get('battle_time') or snap.get('battle_elapsed') or 0)
     stale = int(ev_value(snap, 'stale_seconds') or 0)
     if bt < 15:
@@ -401,8 +408,26 @@ def trigger_role_hint(snap):
     if is_usable(snap, 'recent_damage_taken') and ev_value(snap, 'recent_damage_taken') is True:
         return None
     _trace(tid, snap, 'created')
-    return _make_candidate(
-        'role_hint', 'role_hint', 1, 58, 'play_second_line', snap, tid)
+    card_map = {
+        'ht': 'ht_tac_go',
+        'mt': 'mt_tac_go',
+        'lt': 'lt_tac_go',
+        'td': 'td_tac_go',
+    }
+    card_key = card_map.get(cls, 'mt_tac_go' if cls == 'mt' else 'ht_tac_go')
+    action_map = {
+        'ht': 'take_angle',
+        'mt': 'flex_position',
+        'lt': 'spot_lane',
+        'td': 'hold_fireline',
+    }
+    action = action_map.get(cls, 'play_second_line')
+    cand = _make_candidate(
+        'role_hint', 'role_hint', 1, 58, action, snap, tid)
+    cand['rule_id'] = card_key
+    cand['card_key'] = card_key
+    cand['cooldown_key'] = card_key
+    return cand
 
 
 def trigger_tactical_plan(snap):
@@ -528,7 +553,7 @@ def consistency_filter(candidates, ctx):
                 or cand.get('intent') in (
                     'fallback_now', 'rotate_flank', 'reset_cap', 'defend_base',
                     'no_shot_reposition', 'endgame_survive', 'survival_low_hp',
-                    'stop_push', 'hold_corner', 'hold_fireline')):
+                    'stop_push', 'hold_corner', 'hold_fireline', 'break_away')):
             msg = u'\n'.join([ln for ln in cand['tactical_text'] if ln])
         else:
             try:

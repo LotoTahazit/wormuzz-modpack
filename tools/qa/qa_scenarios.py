@@ -20,6 +20,7 @@ def _build_live(sc):
         'enemies_near', 'fired_recently', 'enemy_spg_alive', 'recent_damage_taken',
         'battle_elapsed', 'flank_status', 'enemy_base_capturing', 'base_capture_active',
         'has_fireline', 'stale_seconds', 'damage_dealt', 'damage_done',
+        'nearest_ally_m', 'enemy_flank_seen_s', 'enemies_flank',
     ):
         if key in sc:
             live[key] = sc[key]
@@ -713,6 +714,10 @@ def _run_settings_menu(mods, sc, exp, res):
         for k in exp.get('keep_true') or []:
             if not st._cfg.get(k):
                 res.fail('%s: startup round-trip disabled %s' % (sc['name'], k))
+        # Флаг в файле мало: геттер тоже не должен глушить (тихий режим «выключал всё»).
+        for k in exp.get('getters_true') or []:
+            if not getattr(st, k)():
+                res.fail('%s: getter %s() is False' % (sc['name'], k))
         if saved:
             res.fail('%s: startup round-trip rewrote settings file' % sc['name'])
         sb.apply_ui_settings(dict(vals, enabled=False), notify_user=False)
@@ -745,6 +750,30 @@ def run_scenarios_qa():
                 _run_minimap(mods, sc, exp, res)
             elif stype == 'goal':
                 _run_goal(mods, sc, exp, res)
+            elif stype == 'capture':
+                from gui.mods.smart_guide.smart_coach import live_features as lf
+                O = type('O', (object,), {})
+                p, ctrl = O(), O()
+                setattr(ctrl, '_BattleTeamsBasesController__points', dict(
+                    (int(k), tuple(v)) for k, v in sc['points'].items()))
+                p.team, p.guiSessionProvider = sc['team'], O()
+                p.guiSessionProvider.shared = O()
+                p.guiSessionProvider.shared.teamBases = ctrl
+                st = lf._capture_state(p)
+                for k, v in exp.items():
+                    if st.get(k) != v:
+                        res.fail('%s: %s=%r, want %r' % (name, k, st.get(k), v))
+            elif stype == 'clutch':
+                from gui.mods.smart_guide.smart_coach import voice
+                txt = voice.clutch(sc.get('snap') or {})
+                if len(txt.split(u'\n')) != 3 or u'<' in txt:
+                    res.fail('%s: clutch must be 3 plain lines' % name)
+                for w in exp.get('required_text') or []:
+                    if w not in txt:
+                        res.fail(u'%s: clutch missing %s' % (name, w))
+                for w in exp.get('forbidden_text') or []:
+                    if w in txt:
+                        res.fail(u'%s: clutch forbidden %s' % (name, w))
             elif stype == 'diagnostics':
                 _run_diagnostics(mods, sc, exp, res)
             elif stype == 'recorder':

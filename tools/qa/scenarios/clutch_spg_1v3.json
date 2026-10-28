@@ -1,0 +1,9 @@
+{
+  "name": "clutch_spg_1v3",
+  "type": "clutch",
+  "snap": {"enemies_alive": 3, "class": "spg", "hp_percent": 100, "time_left": 400},
+  "expected": {
+    "required_text": ["один против 3", "Арта:", "по одному"],
+    "forbidden_text": ["танкуй", "тебя ищут", "посвети"]
+  }
+}

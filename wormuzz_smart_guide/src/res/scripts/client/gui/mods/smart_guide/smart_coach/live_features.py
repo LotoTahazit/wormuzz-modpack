@@ -8,6 +8,8 @@ _prev = {}
 _SUPPORT_RADIUS = 120.0
 _SECTOR_RADIUS = 200.0
 _ENEMY_NEAR_RADIUS = 150.0
+_FLANK_RADIUS = 400.0
+_flank_enemy_t = 0.0  # когда враг последний раз был на твоём фланге (даже если потом пропал из засвета)
 _SECTOR_HALF_DEG = 45.0
 
 def _veh_class(veh):
@@ -88,6 +90,8 @@ def _scan_battle_proximity(p, veh):
         allies_radius = allies_sector = allies_line = 0
         enemies_near = enemies_visible_near = 0
         enemy_alive_total = 0
+        nearest_ally = 99999.0
+        enemies_flank = 0
         for vid, info in p.arena.vehicles.iteritems():
             if not info.get('isAlive', True):
                 continue
@@ -108,6 +112,7 @@ def _scan_battle_proximity(p, veh):
                 continue
             dist = _dist2d(px, pz, ex, ez)
             if is_ally:
+                nearest_ally = min(nearest_ally, dist)
                 in_radius = dist <= _SUPPORT_RADIUS
                 ang = math.degrees(math.atan2(ez - pz, ex - px))
                 same_sector = abs(_norm_angle(ang - fwd_deg)) <= _SECTOR_HALF_DEG
@@ -118,6 +123,8 @@ def _scan_battle_proximity(p, veh):
                 if in_radius or (same_sector and dist <= _SECTOR_RADIUS):
                     allies_line += 1
             else:
+                if dist <= _FLANK_RADIUS:
+                    enemies_flank += 1
                 if dist <= _ENEMY_NEAR_RADIUS:
                     enemies_near += 1
                     vis = False
@@ -135,6 +142,8 @@ def _scan_battle_proximity(p, veh):
             'enemies_near': enemies_near,
             'enemies_visible_near': enemies_visible_near,
             'enemy_alive_total': enemy_alive_total,
+            'nearest_ally_m': int(nearest_ally),
+            'enemies_flank': enemies_flank,
         }
     except Exception:
         return None
@@ -184,10 +193,26 @@ def _team_counts(p):
         return -1, -1
 
 
-def _base_val(base, name):
-    if isinstance(base, dict):
-        return base.get(name)
-    return getattr(base, name, None)
+def _last_enemy_hp(p):
+    """1 на 1: HP (абсолют) последнего врага, если он в засвете; иначе None."""
+    try:
+        import BigWorld
+        for vid, info in p.arena.vehicles.iteritems():
+            if info.get('isAlive', True) and info.get('team') != p.team:
+                ent = BigWorld.entity(vid)
+                if ent is not None and getattr(ent, 'health', None) is not None:
+                    return max(0, int(ent.health))
+    except Exception:
+        pass
+    return None
+
+
+def _time_left(p):
+    try:
+        import BigWorld
+        return max(0, int(p.arena.periodEndTime - BigWorld.serverTime()))
+    except Exception:
+        return None
 
 
 def _team_bases_ctrl(p):
@@ -208,35 +233,6 @@ def _team_bases_ctrl(p):
     return None
 
 
-def _iter_team_bases(ctrl):
-    if ctrl is None:
-        return []
-    for attr in ('_teamBases', '_bases', 'bases'):
-        val = getattr(ctrl, attr, None)
-        if val is None:
-            continue
-        if callable(val):
-            try:
-                val = val()
-            except Exception:
-                continue
-        if hasattr(val, 'itervalues'):
-            return list(val.itervalues())
-        if isinstance(val, (list, tuple)):
-            return list(val)
-    fn = getattr(ctrl, 'getTeamBases', None)
-    if callable(fn):
-        try:
-            val = fn()
-            if isinstance(val, dict):
-                return list(val.itervalues())
-            if hasattr(val, 'itervalues'):
-                return list(val.itervalues())
-        except Exception:
-            pass
-    return []
-
-
 def _capture_state(p):
     """Состояние захвата базы: ally/enemy points из teamBases UI-контроллера."""
     out = {
@@ -252,27 +248,17 @@ def _capture_state(p):
         my_team = p.team
     except Exception:
         return out
+    # WG и Lesta: __points = {clientID: (points, timeLeft, invadersCnt, stopped)},
+    # clientID & 63 — команда-ВЛАДЕЛЕЦ базы (parseClientTeamBaseID)
     try:
-        for base in _iter_team_bases(_team_bases_ctrl(p)):
-            cap_team = _base_val(base, 'capturingTeam')
-            if cap_team is None:
-                cap_team = _base_val(base, 'team')
-            points = _base_val(base, 'points')
-            if points is None:
-                points = _base_val(base, 'capturePoints')
-            try:
-                points = int(points or 0)
-            except Exception:
-                points = 0
-            blocked = bool(_base_val(base, 'blocked') or _base_val(base, 'isBlocked'))
-            if blocked or points <= 0 or cap_team in (None, 0):
+        pts = getattr(_team_bases_ctrl(p), '_BattleTeamsBasesController__points', None) or {}
+        for cid, st in pts.items():
+            points = int(st[0] or 0)
+            if points <= 0 or st[3]:
                 continue
-            if cap_team == my_team:
-                out['ally_base_capturing'] = True
-                out['ally_capture_points'] = max(out['ally_capture_points'], points)
-            else:
-                out['enemy_base_capturing'] = True
-                out['enemy_capture_points'] = max(out['enemy_capture_points'], points)
+            side = 'enemy' if (int(cid) & 63) == my_team else 'ally'
+            out[side + '_base_capturing'] = True
+            out[side + '_capture_points'] = max(out[side + '_capture_points'], points)
     except Exception:
         pass
     out['base_capture_active'] = bool(
@@ -313,6 +299,7 @@ def _spawn_side(p, veh):
 
 
 def build(p, veh, still_since=0.0, battle_start=0.0):
+    global _flank_enemy_t
     hp, mhp = _hp(veh)
     ratio = hp / max(mhp, 1.0)
     lit = _lit(veh)
@@ -331,6 +318,8 @@ def build(p, veh, still_since=0.0, battle_start=0.0):
         now = BigWorld.time()
     except Exception:
         now = 0.0
+    if prox is not None and prox['enemies_flank'] and now:
+        _flank_enemy_t = now
     stale = still_since > 0 and (now - still_since) > 22.0
     spotted = _spotted_enemies(p)
     allies_alive, enemies_alive = _team_counts(p)
@@ -360,7 +349,11 @@ def build(p, veh, still_since=0.0, battle_start=0.0):
         'stale': stale,
         'spotted_enemies': spotted,
         'allies_alive': allies_alive,
+        'allies_alive_total': allies_alive + 1 if allies_alive >= 0 else None,
         'enemies_alive': enemies_alive,
+        'time_left': _time_left(p),
+        'last_enemy_hp': _last_enemy_hp(p) if enemies_alive == 1 else None,
+        'my_hp': max(0, int(getattr(veh, 'health', 0) or 0)),
         'damage_dealt': _damage_dealt(p, veh),
         'spotted_targets': spotted_targets,
         'spot_assist': spot_assist,
@@ -383,6 +376,9 @@ def build(p, veh, still_since=0.0, battle_start=0.0):
         out['enemies_near'] = prox['enemies_near']
         out['enemies_visible_near'] = prox['enemies_visible_near']
         out['enemy_alive_total'] = prox['enemy_alive_total']
+        out['nearest_ally_m'] = prox['nearest_ally_m']
+        out['enemies_flank'] = prox['enemies_flank']
+        out['enemy_flank_seen_s'] = int(now - _flank_enemy_t) if _flank_enemy_t else None
     elif allies is not None:
         out['allies_near'] = allies
         out['allies_nearby'] = allies
@@ -451,8 +447,9 @@ def active_triggers(snap):
 
 
 def reset():
-    global _prev
+    global _prev, _flank_enemy_t
     _prev = {}
+    _flank_enemy_t = 0.0
 
 
 def prev():

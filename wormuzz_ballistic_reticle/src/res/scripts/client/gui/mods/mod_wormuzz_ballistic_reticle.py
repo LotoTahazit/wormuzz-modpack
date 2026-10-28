@@ -11,10 +11,21 @@
 
 Как:
   • держишь клавишу фиксации (по умолч. E) — дистанция замораживается;
-  • авто-фиксация: при наведении на врага в снайпере, ещё AUTO_TIMEOUT_S с после потери засвета;
-  • перехват VehicleGunRotator.setShotPosition: точку наводки заменяем на ту же
-    директорию прицела, но на зафиксированной дистанции (correctAim);
+  • авто-фиксация (снайпер): враг был под прицелом и пропал — ещё AUTO_TIMEOUT_S с
+    держим его дистанцию, пока прицел смотрит туда же (увёл > AUTO_CANCEL_DEG — сразу
+    отпускаем, иначе прицел «лип» бы к старой дистанции);
+  • обёртка gunRotator.shotPointSourceFunctor (источник точки наводки, каждый бой):
+    дальнюю точку на том же луче дуло→прицел укорачиваем до зафиксированной
+    дистанции; ближнюю не трогаем. Эту точку получают и сервер (снаряд), и прицел;
   • индикатор: число метров зафиксированной дистанции у прицела.
+
+0.14.0: VehicleGunRotator.__onTick отправляет точку на сервер ДО
+updateRotationAndGunMarker — хук 0.13.0 менял только клиентский прицел, снаряд
+летел в старую точку. Теперь — functor (его зовёт только VehicleGunRotator).
+0.13.0: раньше перехватывался setShotPosition — в клиентском режиме прицела он
+сразу выходит (clientMode), а его shotPos — ДУЛО, не точка прицела.
+Дистанции — от мирового дула (getCurShotPosition). no_elevate оборачивает тот же
+functor; цепочку ищем по меткам — порядок не важен, повторно не оборачиваем.
 
 Своих фигур в прицеле не рисуем. Берём расчёт траектории клиента, не выдумываем.
 """
@@ -22,11 +33,12 @@ from __future__ import print_function
 
 import io
 import logging
+import math
 import os
 
 import BigWorld
 
-_VERSION = '0.12.10'
+_VERSION = '0.14.0'
 _log = logging.getLogger('wormuzz.ballistic_reticle')
 _LOGFILE = os.path.join(os.path.expanduser('~'), 'wormuzz_ballistic_reticle.log')
 
@@ -34,10 +46,16 @@ _LOGFILE = os.path.join(os.path.expanduser('~'), 'wormuzz_ballistic_reticle.log'
 PERIOD = 0.05
 # Авто-фиксация: держать дистанцию N c после потери цели (0 — авто выключено).
 AUTO_TIMEOUT_S = 3.0
+# Увёл прицел дальше этого угла от места, где пропала цель, — авто-фиксацию снимаем.
+AUTO_CANCEL_DEG = 3.0
 # Не фиксировать ближе этого — у домов/стен short aim + старый lock задирает пушку.
 MIN_LOCK_M = 100.0
 # Клавиша фиксации (Keys.*). Только E — Q не трогаем (часто занята снаряжением).
 LOCK_KEY_NAMES = ('KEY_E',)
+# Метка нашей обёртки shotPointSourceFunctor и ссылка на внутреннюю (общая с no_elevate).
+_MARK = 'wormuzz_br_spsf'
+_INNER = '_wormuzz_inner'
+_CHAIN_MAX = 32
 
 # Индикатор дистанции (CLIP: чуть выше центра прицела).
 INDICATOR_POS = (0.0, 0.10, 1.0)
@@ -58,8 +76,6 @@ HINT_BG_ALPHA = 200
 
 _initialized = False
 _running = False
-_patched_cls = None
-_orig_ssp = None
 _lock_keys = ()
 _lock_key_ids = set()
 _key_hold = False
@@ -69,6 +85,8 @@ _key_was = False
 _key_lock_active = False
 _auto_until = 0.0
 _auto_dist = 0.0
+_auto_dir = None
+_auto_armed = False
 _hud = None
 _hint_bg = None
 _hint_fg = None
@@ -108,146 +126,151 @@ def _is_vec3(v):
     return v is not None and hasattr(v, 'x') and hasattr(v, 'y') and hasattr(v, 'z')
 
 
-def _shot_pos_index(args):
-    """WG 2.3: setShotPosition(shotPos, shotVec, ang) или (vehicleID, shotPos, shotVec, …)."""
-    if not args:
+def _muzzle(rotator):
+    """Мировая точка дула или None. Для укорачивания луча годится только дуло:
+    корпус ниже на 2–3 м — на 100 м это ~1.5° по вертикали."""
+    if rotator is None:
         return None
-    if _is_vec3(args[0]):
-        return 0
-    if len(args) > 1 and _is_vec3(args[1]):
-        return 1
-    return None
-
-
-def _shot_vec_index(args, sp_idx):
-    if sp_idx is None:
-        return None
-    vi = sp_idx + 1
-    if len(args) > vi and _is_vec3(args[vi]):
-        return vi
+    fn = getattr(rotator, 'getCurShotPosition', None)
+    if callable(fn):
+        try:
+            pos = fn()[0]
+            if _is_vec3(pos):
+                return pos
+        except Exception:
+            pass
+    for name in ('_VehicleGunRotator__startPoint', 'startPoint', '_startPoint'):
+        p = getattr(rotator, name, None)
+        if _is_vec3(p):
+            return p
     return None
 
 
 def _gun_ref(rotator, player=None):
-    """Точка отсчёта наводки — дуло/корпус, не камера."""
-    if rotator is not None:
-        for name in ('_VehicleGunRotator__startPoint', 'startPoint', '_startPoint'):
-            p = getattr(rotator, name, None)
-            if _is_vec3(p):
-                return p
+    """Точка отсчёта дистанций: дуло, иначе корпус (для ≥100 м разница мала)."""
     if player is None:
         try:
             player = BigWorld.player()
         except Exception:
             player = None
+    if rotator is None and player is not None:
+        rotator = getattr(player, 'gunRotator', None)
+    p = _muzzle(rotator)
+    if p is not None:
+        return p
     if player is not None:
         try:
-            m = player.getOwnVehicleMatrix()
-            if m is not None:
-                return m.translation
+            import Math
+            return Math.Matrix(player.getOwnVehicleMatrix()).translation
         except Exception:
             pass
-    return BigWorld.camera().position
+    return None
 
 
-def _clamp_to_dist(ref, sp, lock_dist, shot_vec=None):
-    import Math
-    if shot_vec is not None:
-        try:
-            vx, vy, vz = shot_vec.x, shot_vec.y, shot_vec.z
-            d = (vx * vx + vy * vy + vz * vz) ** 0.5
-            if d > 0.01:
-                k = lock_dist / d
-                return Math.Vector3(ref.x + vx * k, ref.y + vy * k, ref.z + vz * k), lock_dist
-        except Exception:
-            pass
+def _clamp_point(ref, sp, lock_dist):
+    """Тот же луч дуло→точка прицела, но не дальше lock_dist.
+    Ближнюю точку (дом/стена) не тянем наружу — иначе пушка задирается."""
     vx, vy, vz = sp.x - ref.x, sp.y - ref.y, sp.z - ref.z
     d = (vx * vx + vy * vy + vz * vz) ** 0.5
-    if d < 1.0:
-        return sp, d
+    if d <= lock_dist + 1.0:
+        return sp
+    import Math
     k = lock_dist / d
-    return Math.Vector3(ref.x + vx * k, ref.y + vy * k, ref.z + vz * k), d
+    return Math.Vector3(ref.x + vx * k, ref.y + vy * k, ref.z + vz * k)
 
 
-def _patch_class(cls):
-    global _patched_cls, _orig_ssp
-    if cls is None or cls is _patched_cls:
-        return cls is not None
-    orig = getattr(cls, 'setShotPosition', None)
-    if orig is None:
-        return False
+def _apply_lock(rotator, shot_point):
+    if not _LOCK['on'] or _LOCK['dist'] < MIN_LOCK_M or not _is_vec3(shot_point):
+        return shot_point
+    ref = _muzzle(rotator)
+    if ref is None:
+        return shot_point
+    return _clamp_point(ref, shot_point, _LOCK['dist'])
 
-    def wrapper(self, *args, **kw):
+
+def _chain_has(fn, mark):
+    n = 0
+    while fn is not None and n < _CHAIN_MAX:
+        if getattr(fn, mark, False):
+            return True
+        fn = getattr(fn, _INNER, None)
+        n += 1
+    return False
+
+
+def _shot_point_hook(p):
+    if not _is_vec3(p):
+        return p
+    try:
+        return _apply_lock(getattr(BigWorld.player(), 'gunRotator', None), p)
+    except Exception:
+        return p
+
+
+def _rotator(player=None):
+    if player is None:
         try:
-            idx = _shot_pos_index(args)
-            if idx is not None:
-                sp = args[idx]
-                svi = _shot_vec_index(args, idx)
-                sv = args[svi] if svi is not None else None
-                ref = _gun_ref(self)
-                _, d = _clamp_to_dist(ref, sp, 1.0, sv)
-                if d > 1.0:
-                    _LOCK['last'] = d
-                # Только укорачиваем дальние промахи (небо/холм).
-                # Если луч уже короче lock (дом/стена) — не тянуть наружу: иначе пушка задирается.
-                lock_d = _LOCK['dist']
-                if (
-                    _LOCK['on']
-                    and lock_d >= MIN_LOCK_M
-                    and d > lock_d + 1.0
-                ):
-                    new_sp, _ = _clamp_to_dist(ref, sp, lock_d, sv)
-                    args = args[:idx] + (new_sp,) + args[idx + 1:]
+            player = BigWorld.player()
         except Exception:
-            pass
-        return orig(self, *args, **kw)
+            return None
+    return getattr(player, 'gunRotator', None) if player is not None else None
 
-    wrapper.wormuzz_br = True
-    cls.setShotPosition = wrapper
-    _patched_cls = cls
-    _orig_ssp = orig
-    _info('gunRotator patched: %s' % cls.__name__)
+
+def _install(rotator):
+    """Обёртка источника точки прицела (instance-свойство, новое каждый бой).
+    VehicleGunRotator.__onTick: shotPoint = functor() → сервер → клиентский прицел:
+    менять точку можно только здесь, иначе сервер (и снаряд) её не видит."""
+    try:
+        cur = rotator.shotPointSourceFunctor
+    except Exception:
+        return False
+    if cur is None:
+        return False
+    if _chain_has(cur, _MARK):
+        return True
+    inner = cur
+
+    def functor(*args, **kw):
+        return _shot_point_hook(inner(*args, **kw))
+
+    setattr(functor, _MARK, True)
+    setattr(functor, _INNER, inner)
+    try:
+        rotator.shotPointSourceFunctor = functor
+    except Exception:
+        return False
+    _info('shotPointSourceFunctor wrapped: %s' % type(rotator).__name__)
     return True
 
 
 def _unpatch():
-    global _patched_cls, _orig_ssp
-    if _patched_cls is not None and _orig_ssp is not None:
-        try:
-            _patched_cls.setShotPosition = _orig_ssp
-        except Exception:
-            pass
-    _patched_cls = None
-    _orig_ssp = None
+    """Снимаем только свой верхний слой (чужой — no_elevate — не рвём)."""
+    rot = _rotator()
+    if rot is None:
+        return
+    try:
+        cur = rot.shotPointSourceFunctor
+        if getattr(cur, _MARK, False):
+            rot.shotPointSourceFunctor = getattr(cur, _INNER, None)
+    except Exception:
+        pass
 
 
-def _patch_alive():
-    if _patched_cls is None or _orig_ssp is None:
+def _patch_alive(player=None):
+    rot = _rotator(player)
+    if rot is None:
         return False
     try:
-        fn = getattr(_patched_cls, 'setShotPosition', None)
-        return fn is not None and fn is not _orig_ssp
+        return _chain_has(rot.shotPointSourceFunctor, _MARK)
     except Exception:
         return False
 
 
 def _ensure_patch(player=None):
-    global _patched_cls, _orig_ssp
-    if _patch_alive():
-        return True
-    _patched_cls = None
-    _orig_ssp = None
-    try:
-        from VehicleGunRotator import VehicleGunRotator
-        if _patch_class(VehicleGunRotator):
-            return True
-    except Exception as ex:
-        _info('VehicleGunRotator import: %s' % ex)
-    if player is not None:
-        gr = getattr(player, 'gunRotator', None)
-        if gr is not None:
-            return _patch_class(gr.__class__)
-    return False
+    rot = _rotator(player)
+    if rot is None:
+        return False
+    return _install(rot)
 
 
 def _patch_gun_rotator(player):
@@ -337,6 +360,51 @@ def _sniper_mode(player):
         return False
     m = str(mode).lower()
     return m == 'sniper' or m.endswith('sniper')
+
+
+def _cam_dir():
+    try:
+        d = BigWorld.camera().direction
+        n = (d.x * d.x + d.y * d.y + d.z * d.z) ** 0.5
+        if n > 1e-3:
+            return (d.x / n, d.y / n, d.z / n)
+    except Exception:
+        pass
+    return None
+
+
+def _dir_close(a, b, max_deg):
+    if a is None or b is None:
+        return False
+    dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    return dot >= math.cos(math.radians(max_deg))
+
+
+def _auto_lock_step(player, now, tdist):
+    """Авто-фиксация: только после потери ВРАГА под прицелом в снайпере и пока
+    прицел смотрит туда же. Раньше держала любую живую дистанцию ≥100 м — после
+    перевода прицела 3 с тянула к старой дистанции («липкость»)."""
+    global _auto_until, _auto_dist, _auto_dir, _auto_armed
+    if AUTO_TIMEOUT_S <= 0 or not _sniper_mode(player):
+        _auto_armed = False
+        _auto_until = 0.0
+        return False
+    if tdist >= MIN_LOCK_M:
+        # Враг под прицелом: точка и так на нём, запоминаем дистанцию и направление.
+        _auto_dist = tdist
+        _auto_dir = _cam_dir()
+        _auto_armed = True
+        _auto_until = 0.0
+        return False
+    if _auto_armed:
+        _auto_armed = False
+        _auto_until = now + AUTO_TIMEOUT_S
+    if now >= _auto_until or _auto_dist < MIN_LOCK_M:
+        return False
+    if not _dir_close(_auto_dir, _cam_dir(), AUTO_CANCEL_DEG):
+        _auto_until = 0.0
+        return False
+    return True
 
 
 # --- логика фиксации --------------------------------------------------------
@@ -433,14 +501,7 @@ def _update_lock():
     _key_was = key_down
     _key_lock_active = key_lock
 
-    auto_lock = False
-    if AUTO_TIMEOUT_S > 0:
-        aim_d = live if live > 0 else (tdist if tdist > 0 else _LOCK['last'])
-        if aim_d >= MIN_LOCK_M and _sniper_mode(player):
-            _auto_dist = aim_d
-            _auto_until = now + AUTO_TIMEOUT_S
-        if now < _auto_until and _auto_dist >= MIN_LOCK_M:
-            auto_lock = True
+    auto_lock = _auto_lock_step(player, now, tdist)
 
     if key_lock:
         _LOCK['on'] = True
@@ -771,6 +832,7 @@ def _resolve_keys():
 
 def _on_battle_loaded(*_a, **_k):
     global _running, _key_was, _key_lock_active, _auto_until, _auto_dist
+    global _auto_dir, _auto_armed
     global _last_lock_on, _key_hold, _hint_until, _hint_hide_token, _last_shown
     global _hint_shown_battle, _hint_scheduled, _hint_retry_t0
     _key_was = False
@@ -778,6 +840,8 @@ def _on_battle_loaded(*_a, **_k):
     _key_lock_active = False
     _auto_until = 0.0
     _auto_dist = 0.0
+    _auto_dir = None
+    _auto_armed = False
     _last_lock_on = None
     _last_shown = None
     _hint_shown_battle = False
@@ -811,9 +875,10 @@ def _on_battle_destroy(*_a, **_k):
     _hint_retry_t0 = 0.0
     _hint_hide_token += 1
     _hint_until = 0.0
+    # Обёртка functor умирает вместе с gunRotator боя; без фиксации она ничего не меняет.
+    _LOCK['on'] = False
     _unbind_ih()
     _hud_destroy()
-    _unpatch()
 
 
 def _subscribe():

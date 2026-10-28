@@ -1,0 +1,16 @@
+{
+  "name": "td_supported_no_break_away",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 200,
+  "support_available": true,
+  "allies_near_radius": 3,
+  "enemies_near": 1,
+  "allies_alive_total": 12,
+  "enemy_alive_total": 12,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}

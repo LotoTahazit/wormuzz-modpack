@@ -1,0 +1,15 @@
+{
+  "name": "ht_outnumbered_mid_no_break_away",
+  "vehicle_class": "ht",
+  "subrole": "heavy_anchor",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 200,
+  "allies_alive_total": 9,
+  "enemy_alive_total": 13,
+  "support_available": true,
+  "allies_near_radius": 2,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}

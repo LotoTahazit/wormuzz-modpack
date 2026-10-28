@@ -8,7 +8,7 @@ import os
 
 import BigWorld
 
-_VERSION = '0.9.52'
+_VERSION = '0.9.55'
 _FORCE_PANEL_IDS = frozenset(())  # whitelist: panel+local только для critical/debug
 DELIVERY_SKIP_REASONS = frozenset((
     'recent_any', 'cooldown', 'duplicate', 'duplicate_text',
@@ -47,9 +47,14 @@ def info(msg):
 
 
 def log_info(msg):
+    # Одна запись: logging уже попадает в game.log; print дублировал каждую
+    # строку («[wormuzz.smart_guide] [smart_guide]» + «[smart_guide]») — полжурнала.
+    # print — только если logging не пишет INFO (другой клиент/конфиг).
     line = _TAG + ' ' + msg
     try:
-        _log.info(line)
+        if _log.isEnabledFor(logging.INFO):
+            _log.info(line)
+            return
     except Exception:
         pass
     try:
@@ -480,7 +485,7 @@ def _battle_system_notice(line):
     try:
         from gui import SystemMessages
         from gui.SystemMessages import SM_TYPE
-        SystemMessages.pushMessage(line, type=SM_TYPE.Information)
+        SystemMessages.pushMessage(line.replace(u'\n', u' '), type=SM_TYPE.Information)
         return True, None
     except Exception as ex:
         return False, unicode(ex)
@@ -489,8 +494,35 @@ def _battle_system_notice(line):
 _MSG_SEQ = [0]
 
 
+def _format_flash_message(text, max_line_len=38):
+    paragraphs = text.splitlines() if text else []
+    result_lines = []
+    for para in paragraphs:
+        para = para.strip()
+        if not para:
+            continue
+        words = para.split()
+        cur = []
+        cur_len = 0
+        for w in words:
+            w_len = len(w)
+            if cur and (cur_len + w_len + 1) > max_line_len:
+                result_lines.append(u' '.join(cur))
+                cur = [w]
+                cur_len = w_len
+            else:
+                cur.append(w)
+                cur_len += w_len + (1 if cur_len > 0 else 0)
+        if cur:
+            result_lines.append(u' '.join(cur))
+    if not result_lines:
+        return u''
+    escaped = [l.replace(u'&', u'&amp;').replace(u'<', u'&lt;') for l in result_lines]
+    return u'<br/>'.join(escaped)
+
+
 def _battle_player_message(line):
-    """Flash-панель боя справа (gold, ~12 с, кириллица); htmlText → крупнее штатного."""
+    """Flash-панель боя справа (gold, ~12 с, кириллица); компактный перенос строк над миникартой."""
     try:
         from frameworks.wulf import WindowLayer
         from helpers import dependency
@@ -499,7 +531,15 @@ def _battle_player_message(line):
         app = dependency.instance(IAppLoader).getDefBattleApp()
         page = app.containerManager.getContainer(WindowLayer.VIEW).getView()
         _MSG_SEQ[0] += 1
-        html = u"<font size='18'>%s</font>" % line.replace(u'&', u'&amp;').replace(u'<', u'&lt;')
+        font_size = 14
+        try:
+            from gui.mods.smart_guide.smart_coach import settings as _sc
+            if _sc:
+                font_size = min(int(_sc.battle_overlay_font_size()), 14)
+        except Exception:
+            font_size = 14
+        body = _format_flash_message(line, max_line_len=38)
+        html = u"<font size='%d'>%s</font>" % (font_size, body)
         page.getComponent(A.PLAYER_MESSAGES).as_showGoldMessageS('wormuzz_coach_%d' % _MSG_SEQ[0], html)
         return True, None
     except Exception as ex:
@@ -513,7 +553,7 @@ def _battle_panel_notice(line):
         from messenger import MessengerEntry
         gui = MessengerEntry.g_instance.gui
         if gui is not None and hasattr(gui, 'addClientMessage'):
-            gui.addClientMessage(line)
+            gui.addClientMessage(line.replace(u'\n', u' '))
             return True, None
     except Exception as ex:
         return False, unicode(ex)
@@ -541,7 +581,7 @@ def show_battle_hint(text, hint_id=None, duration=5.0, allow_prebattle=False,
     global _battle_shown_texts, _battle_hint_last, _battle_hint_any_last
     if _battle_shown_texts is None:
         reset_battle_hints()
-    line = safe_ui_text(text).replace(u'\n', u' ').strip()
+    line = safe_ui_text(text).strip()
     hid = hint_id or '?'
     if not line or not in_battle():
         return False, 'not_in_battle'
@@ -923,7 +963,7 @@ def settings_summary():
         u'• Подсказки в бою: %s\n'
         u'• Совет по танку в ангаре: %s\n'
         u'• Авто-совет при смене танка: %s\n\n'
-        u'Настройки: «Список модификаций» → Личный тренер.'
+        u'Настройки: «Настройка модификаций» -> Личный тренер.'
     ) % (
         on if (cfg('coach') or cfg('personal')) else off,
         cap_n,

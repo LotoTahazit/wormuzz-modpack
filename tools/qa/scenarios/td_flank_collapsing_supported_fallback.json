@@ -1,0 +1,16 @@
+{
+  "name": "td_flank_collapsing_supported_fallback",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 200,
+  "flank_status": "collapsing",
+  "support_available": true,
+  "enemies_near": 2,
+  "allies_near_radius": 1,
+  "expected": {
+    "require_dynamic_intent": "fallback_now",
+    "forbidden_text": ["дай свет", "посвети", "разведай"]
+  }
+}

@@ -3,6 +3,8 @@
   "type": "settings_menu",
   "config": {"schema_version": 3, "battle_minimap_only": true},
   "expected": {
-    "keep_true": ["enabled", "postbattle_analysis", "postbattle_popup", "tank_advice", "auto_tank_advice"]
+    "keep_true": ["enabled", "postbattle_analysis", "postbattle_popup", "tank_advice", "auto_tank_advice"],
+    "getters_true": ["battle_minimap_only", "postbattle_analysis", "postbattle_popup", "tank_advice",
+                     "auto_tank_advice", "tactical_prebattle", "tactical_early_check"]
   }
 }

@@ -8,6 +8,7 @@ from gui.mods.smart_guide.smart_coach.situation_snapshot import (
 
 # intent → (priority, cooldown_sec, min_phase, requires_square)
 _INTENT_META = {
+    'break_away': (0, 40, 'mid', False),
     'survival_low_hp': (1, 45, 'opening', False),
     'reset_cap': (2, 50, 'mid', True),
     'defend_base': (2, 50, 'mid', True),
@@ -39,13 +40,14 @@ _CLASS_ALLOWED = {
         'no_shot_reposition', 'fallback_now', 'support_push',
         'survival_low_hp', 'endgame_survive', 'reset_cap', 'defend_base')),
 }
+_CLASS_ALLOWED = dict((k, v | frozenset(('break_away',))) for k, v in _CLASS_ALLOWED.items())
 
 _FORBIDDEN_BY_CLASS = {
-    'td': (u'дай свет', u'посвети', u'разведай', u'активный свет', u'иди светить'),
+    'td': (u'дай свет', u'посвети', u'подсвети', u'разведай', u'активный свет', u'иди светить'),
     'ht': (u'дай свет', u'посвети', u'красн', u'кэмп на базе', u'пт-снайпер'),
     'mt': (u'кемпи с дистанции', u'дальний куст', u'дай свет'),
     'lt': (u'танкуй', u'держи угол корпусом', u'прими размен', u'hull down'),
-    'spg': (u'танкуй', u'дай свet', u'разведай', u'контрбатар', u'тебя ищут'),
+    'spg': (u'танкуй', u'дай свет', u'разведай', u'контрбатар', u'тебя ищут'),
 }
 
 _LAST_INTENT = {}
@@ -123,13 +125,7 @@ def _phase_rank(phase):
 def _cap_pressure(snap):
     if snap.get('cap_pressure'):
         return True
-    if ev_value(snap, 'enemy_base_capturing') is True:
-        return True
-    if ev_value(snap, 'base_capture_active') is True:
-        pts = ev_value(snap, 'ally_capture_points')
-        if pts is not None and int(pts or 0) > 0:
-            return True
-    return False
+    return ev_value(snap, 'enemy_base_capturing') is True
 
 
 def _base_threat(snap):
@@ -164,6 +160,8 @@ def _flank_collapsing(snap):
     cls = _norm_cls(snap)
     if fs == 'collapsing':
         return True
+    if is_usable(snap, 'nearest_ally_m') and int(ev_value(snap, 'nearest_ally_m')) <= _ALONE_M.get(cls, 0):
+        return False  # разрыв в норме роли (ЛТ впереди, ПТ на второй линии, САУ сзади)
     if cls == 'ht' and sa is False:
         return False
     if sa is False:
@@ -175,6 +173,49 @@ def _flank_collapsing(snap):
     if lit is True and _hp(snap) < 35 and sa is False:
         return True
     return False
+
+
+# «Один» = ближайший союзник дальше нормы роли: ЛТ светит впереди, ПТ на второй линии, САУ всегда сзади.
+_ALONE_M = {'ht': 150, 'mt': 200, 'lt': 250, 'td': 300, 'spg': 450}
+
+
+def _break_away_reason(snap, phase):
+    """Все классы: однозначно «уходи» — отрыв от своих больше нормы роли (с 150 с) или в конце врагов больше на 2+.
+
+    ТТ/СТ/ЛТ/ПТ — только если рядом враг (одному без врагов — норма); САУ — только при потере засвета (team_spot == 0)."""
+    cls = _norm_cls(snap)
+    allies = ev_value(snap, 'allies_alive_total')
+    enemies = ev_value(snap, 'enemy_alive_total')
+    if allies == 1 or enemies == 0:
+        return ''  # последний в команде (клатч-совет) или врагов нет — бежать не от кого
+    t = int(snap.get('battle_time') or snap.get('battle_elapsed') or 0)
+    gap = ev_value(snap, 'nearest_ally_m') if is_usable(snap, 'nearest_ally_m') else None
+    seen = ev_value(snap, 'enemy_flank_seen_s') if is_usable(snap, 'enemy_flank_seen_s') else None
+    if _audit() and gap is not None and int(gap) > _ALONE_M.get(cls, 9999):
+        common.log_info('[SmartCoach][break_away] cls=%s t=%s gap=%s seen=%s' % (cls, t, gap, seen))
+    # фланг прорван: своих с этой стороны нет, враги тут были <= 90 с назад — едут дальше, даже без засвета
+    if gap is not None and seen is not None and t >= 150 \
+            and int(gap) > max(350, _ALONE_M.get(cls, 350)) and int(seen) <= 90:
+        return 'flank_broken'
+    if enemies is not None and allies is not None and int(enemies) * 2 <= int(allies):
+        return ''  # команда давит вдвое — свои ушли добивать, отрыв сзади норма
+    if gap is not None and t >= 150 and int(gap) > _ALONE_M.get(cls, 9999):
+        near = int(ev_value(snap, 'enemies_near') or 0)
+        if cls == 'td':
+            near = near or int(ev_value(snap, 'enemies_flank') or 0)
+        if cls != 'spg' and not near:
+            pass  # врагов рядом нет (ПТ — в 400 м, остальные — в 150 м): «уходи» не нужно
+        elif cls == 'spg' and not (
+                is_usable(snap, 'team_spot') and int(ev_value(snap, 'team_spot') or 0) == 0):
+            pass
+        else:
+            return 'alone_flank'
+    # перевес — только в конце боя и не при захвате нашей базы (там «сбей захват»)
+    if (phase == 'endgame' or t >= 480) and not _base_threat(snap) \
+            and allies is not None and enemies is not None \
+            and int(enemies or 0) >= int(allies or 0) + 2:
+        return 'outnumbered'
+    return ''
 
 
 def _isolation_unknown(snap):
@@ -196,8 +237,19 @@ def select_dynamic_intent(snapshot, active_plan=None):
     if _isolation_unknown(snap):
         pass  # never emit alone/isolation from unknown allies
 
+    br = _break_away_reason(snap, phase)
+    if br:
+        return 'break_away', br
+
     if hp <= 25 or (hp <= 38 and ev_value(snap, 'lit') is True):
         return 'survival_low_hp', 'low_hp'
+
+    # захват нашей базы важнее «долго стоишь» (hold_corner / rotate_flank)
+    if _base_threat(snap) or _cap_pressure(snap):
+        if cls in ('ht', 'mt', 'lt', 'td'):
+            if _base_threat(snap):
+                return 'defend_base', 'base_threat'
+            return 'reset_cap', 'cap_pressure'
 
     stale = int(ev_value(snap, 'stale_seconds') or snap.get('stale_seconds') or 0)
     dmg = int(ev_value(snap, 'damage_done') or ev_value(snap, 'damage_dealt') or 0)
@@ -207,12 +259,6 @@ def select_dynamic_intent(snapshot, active_plan=None):
     if cls == 'mt' and stale >= 18 and dmg < 80 and hp > 35:
         if ev_value(snap, 'lit') is not True:
             return 'rotate_flank', 'stale_no_impact'
-
-    if _base_threat(snap) or _cap_pressure(snap):
-        if cls in ('ht', 'mt', 'lt', 'td'):
-            if _base_threat(snap):
-                return 'defend_base', 'base_threat'
-            return 'reset_cap', 'cap_pressure'
 
     if cls == 'ht' and support_available(snap) is False:
         if is_usable(snap, 'enemies_near') and ev_value(snap, 'enemies_near'):
@@ -267,6 +313,14 @@ def build_dynamic_text(intent, snap, entry=None, generic=False):
     fb = (entry or {}).get('fallback', '') if entry else ''
     reason = snap.get('_dynamic_reason') or ''
 
+    if intent == 'break_away':
+        return [
+            {'alone_flank': u'На фланге никого \u2014 уходи!',
+             'flank_broken': u'Фланг прорван \u2014 уходи!'}.get(reason, u'Врагов больше \u2014 уходи!'),
+            u'Враги едут сюда, даже без засвета.' if reason == 'flank_broken'
+            else u'Рви дистанцию, не принимай бой.',
+            (u'Уходи на %s \u2014 точка на миникарте.' % sq) if sq else u'Уходи к союзникам.',
+        ]
     if intent == 'survival_low_hp':
         return [
             u'Мало HP — сохрани орудие.',

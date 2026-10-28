@@ -1,0 +1,17 @@
+{
+  "name": "lt_flank_enemy_old_no_break_away",
+  "vehicle_class": "lt",
+  "subrole": "light_scout",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 300,
+  "support_available": false,
+  "allies_near_radius": 0,
+  "nearest_ally_m": 420,
+  "enemy_flank_seen_s": 200,
+  "enemies_near": 0,
+  "team_spot": 2,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}

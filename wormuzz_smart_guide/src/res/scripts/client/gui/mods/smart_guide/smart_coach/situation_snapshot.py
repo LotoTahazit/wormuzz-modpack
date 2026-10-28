@@ -10,7 +10,7 @@ _EVIDENCE_KEYS = (
     'recent_damage_done', 'recent_damage_taken', 'fired_recently',
     'shots_from_same_position', 'moved_recently', 'stale_seconds',
     'has_fireline', 'team_spot', 'allies_near', 'enemies_near',
-    'allies_near_radius', 'allies_same_sector', 'allies_supporting_line',
+    'allies_near_radius', 'allies_same_sector', 'allies_supporting_line', 'nearest_ally_m', 'enemy_flank_seen_s', 'enemies_flank',
     'enemy_alive_total', 'allies_alive_total', 'enemies_same_lane',
     'enemies_visible_near', 'enemy_spg_alive', 'ally_base_capturing',
     'ally_capture_points', 'enemy_base_capturing', 'base_capture_active',
@@ -270,6 +270,9 @@ def _build_evidence(live, now):
         ev['allies_near'] = _unknown()
 
     _put_ev(ev, live, 'allies_near_radius', 'proximity_scan')
+    _put_ev(ev, live, 'nearest_ally_m', 'proximity_scan')
+    _put_ev(ev, live, 'enemies_flank', 'proximity_scan')
+    _put_ev(ev, live, 'enemy_flank_seen_s', 'proximity_scan')
     _put_ev(ev, live, 'allies_same_sector', 'sector_scan')
     _put_ev(ev, live, 'allies_supporting_line', 'line_scan')
     if ev['allies_near_radius']['quality'] == 'unknown' and allies is not None:
@@ -469,9 +472,7 @@ def build_snapshot(ctx, trace_id=None):
     else:
         snap['battle_phase'] = 'late'
     snap['hp_ratio'] = flat.get('hp_percent')
-    snap['cap_pressure'] = (
-        flat.get('enemy_base_capturing') is True
-        or flat.get('base_capture_active') is True)
+    snap['cap_pressure'] = flat.get('enemy_base_capturing') is True  # не наш захват их базы
     snap['base_threat'] = flat.get('enemy_base_capturing') is True
     hfl_v = flat.get('has_fireline')
     stale_v = int(flat.get('stale_seconds') or 0)

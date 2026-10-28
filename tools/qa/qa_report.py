@@ -67,6 +67,7 @@ def build_report(platform_mode, sections, release_mode, dry_run):
         'advice': 'Advice Consistency QA',
         'tactical': 'Tactical QA',
         'coachbox': 'CoachBox/UI QA',
+        'reticle': 'Reticle mods QA',
     }
     common_ok = True
     for sec in sections:

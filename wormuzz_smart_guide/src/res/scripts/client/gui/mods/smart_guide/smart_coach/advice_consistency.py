@@ -64,6 +64,7 @@ _PID_INTENT = {
     'no_shot_reposition': INTENT_DAMAGE_GOAL,
     'endgame_survive': INTENT_SURVIVAL,
     'survival_low_hp': INTENT_SURVIVAL,
+    'break_away': INTENT_SURVIVAL,
     'stop_push': INTENT_FLANK_WARNING,
     'hold_fireline': INTENT_ROLE_HINT,
     'heavy_alone': INTENT_FLANK_WARNING,
@@ -73,6 +74,9 @@ _PID_INTENT = {
     'ctx_agg_td': INTENT_ROLE_HINT,
     'ctx_risk_td': INTENT_ROLE_HINT,
     'ht_tac_go': INTENT_ROLE_HINT,
+    'mt_tac_go': INTENT_ROLE_HINT,
+    'lt_tac_go': INTENT_ROLE_HINT,
+    'td_tac_go': INTENT_ROLE_HINT,
     'battle_tactic_start': INTENT_ROLE_HINT,
     'coach_greeting': INTENT_ROLE_HINT,
 }
@@ -863,7 +867,8 @@ def tune_card(key, l1, l2, l3, snap):
     if key in ('battle_blind_dmg', 'blind_damage', 'no_support'):
         if snap['recent_damage_taken'] and not lit:
             l1 = u'Попали без засвета.'
-            l2 = u'Сектор нащупали — смени куст.'
+            l2 = (u'Сектор нащупали — уйди за укрытие.' if cls == 'ht'
+                  else u'Сектор нащупали — смени куст.')
             l3 = u'Не стой на той же точке.'
         elif lit:
             l2 = u'Ты в свете — враг бьёт без ответа.'

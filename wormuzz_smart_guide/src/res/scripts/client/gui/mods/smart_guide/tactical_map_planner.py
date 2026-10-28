@@ -172,7 +172,7 @@ _MAP_HINTS = (
     ('malinovka', ('malinovka', '02_malinovka')),
     ('lakeville', ('lakeville', '04_lakeville')),
     ('mines', ('mines', '10_hills', 'hills')),
-    ('murovanka', ('murovanka', '06_ensk', 'ensk')),
+    ('murovanka', ('murovanka', '11_murovanka')),
     ('karelia', ('karelia', '01_karelia', u'карелия')),
     ('caucasus', ('caucasus', '37_caucasus')),
     ('japort', ('japort', '127_japort', 'japan')),
@@ -213,19 +213,18 @@ def _read_json(path):
         return None
 
 
-def _base_map_paths():
+def _base_map_paths(name='tactical_maps.json'):
     paths = []
     try:
         cwd = os.getcwd()
         if cwd:
             paths.append(os.path.join(
-                cwd, 'res_mods', 'configs', 'wormuzz', 'tactical_maps.json'))
+                cwd, 'res_mods', 'configs', 'wormuzz', name))
     except Exception:
         pass
     here = os.path.dirname(os.path.abspath(__file__))
     paths.append(os.path.normpath(os.path.join(
-        here, '..', '..', '..', '..', '..', 'configs', 'wormuzz',
-        'tactical_maps.json')))
+        here, '..', '..', '..', '..', '..', 'configs', 'wormuzz', name)))
     return paths
 
 
@@ -338,6 +337,7 @@ def _load_maps():
 def reset_battle():
     global _ACTIVE, _OPENING_DONE, _LAST_EMIT, _LAST_SQUARE, _PHASE, _UPDATE_REASON, _SPAWN_POS
     _SPAWN_POS = None
+    _STICKY.clear()
     _ACTIVE = None
     _OPENING_DONE = False
     _LAST_EMIT = 0.0
@@ -411,7 +411,7 @@ def _player_class(snapshot):
 def _kind_for_rule(rule_id, cls):
     if rule_id and rule_id.startswith('tactical_dynamic_'):
         intent = rule_id[17:]
-        if intent in ('fallback_now', 'survival_low_hp'):
+        if intent in ('fallback_now', 'survival_low_hp', 'break_away'):
             return 'retreat'
         if intent in ('reset_cap', 'defend_base'):
             return 'regroup'
@@ -457,6 +457,25 @@ def _same_target(target_sq, target_pos, cur_sq, cur_pos):
     return _pos_close(target_pos, cur_pos)
 
 
+def _attractor_xy(snapshot=None):
+    """Куда смещать точку. Центр карты нельзя, если там гора/вода (Ласвилль и т.п.)."""
+    spawn = _spawn_pos()
+    mk = ''
+    try:
+        mk = get_map_key(snapshot or {}) or ''
+    except Exception:
+        pass
+    try:
+        from gui.mods.smart_guide import no_go_zones as ngz
+        if ngz.center_forbidden(mk):
+            if spawn and len(spawn) >= 2:
+                return float(spawn[0]), float(spawn[1])
+            return None
+    except Exception:
+        pass
+    return 0.5, 0.5
+
+
 def _relocate_point(snapshot=None, step_norm=0.075):
     """Соседняя клетка — для САУ после залпа, не текущая точка."""
     try:
@@ -465,15 +484,33 @@ def _relocate_point(snapshot=None, step_norm=0.075):
         cur = tr.get_current_minimap_pos()
         if not cur:
             return None, u''
-        cx, cy = 0.5, 0.5
-        dx, dy = cx - cur[0], cy - cur[1]
-        mag = math.sqrt(dx * dx + dy * dy) or 1.0
-        nx = cur[0] + (dx / mag) * step_norm
-        ny = cur[1] + (dy / mag) * step_norm
+        attr = _attractor_xy(snapshot)
+        if attr is None:
+            # центр непроезжий и респа нет — шаг вдоль края, не в гору
+            nx = cur[0] + step_norm
+            ny = cur[1]
+        else:
+            cx, cy = attr
+            dx, dy = cx - cur[0], cy - cur[1]
+            mag = math.sqrt(dx * dx + dy * dy) or 1.0
+            nx = cur[0] + (dx / mag) * step_norm
+            ny = cur[1] + (dy / mag) * step_norm
         npos = [
             round(max(0.06, min(0.94, nx)), 4),
             round(max(0.06, min(0.94, ny)), 4),
         ]
+        mk = get_map_key(snapshot or {}) or ''
+        try:
+            from gui.mods.smart_guide import no_go_zones as ngz
+            if ngz.pos_forbidden(mk, npos):
+                npos = [
+                    round(max(0.06, min(0.94, cur[0] + step_norm)), 4),
+                    round(max(0.06, min(0.94, cur[1])), 4),
+                ]
+                if ngz.pos_forbidden(mk, npos):
+                    return None, u''
+        except Exception:
+            pass
         sq = tr._square_from_norm(npos)
         if sq == tr.get_current_square():
             npos = [
@@ -495,8 +532,9 @@ def _plan_no_marker(kind, base=None):
 
 
 _SPAWN_POS = None
-# Доля пути от своего респауна к центру карты (нет слота в БД). САУ — без точки.
-_SPAWN_STEP = {'td': 0.20, 'mt': 0.35, 'ht': 0.40, 'lt': 0.50}
+# Доля пути от своего респауна к центру карты (нет слота в БД). Только ПТ — у самого респа;
+# ТТ/СТ/ЛТ/САУ без точки: «к центру» вслепую = в чистое поле (Мурованка).
+_SPAWN_STEP = {'td': 0.20}
 
 
 def _spawn_pos():
@@ -506,16 +544,38 @@ def _spawn_pos():
     return _SPAWN_POS
 
 
-def _spawn_waypoint_pos(cls):
+def _spawn_waypoint_pos(cls, snapshot=None):
     k = _SPAWN_STEP.get(_normalize_cls(cls))
     if not _spawn_pos() or k is None:
         return []
     x, y = float(_SPAWN_POS[0]), float(_SPAWN_POS[1])
-    return [round(max(0.06, min(0.94, x + (0.5 - x) * k)), 4),
-            round(max(0.06, min(0.94, y + (0.5 - y) * k)), 4)]
+    attr = _attractor_xy(snapshot)
+    if attr is None:
+        # центр — гора: остаёмся у респа, не шагаем в скалу
+        return [round(x, 4), round(y, 4)]
+    ax, ay = attr
+    npos = [round(max(0.06, min(0.94, x + (ax - x) * k)), 4),
+            round(max(0.06, min(0.94, y + (ay - y) * k)), 4)]
+    mk = ''
+    try:
+        mk = get_map_key(snapshot or {}) or ''
+    except Exception:
+        pass
+    try:
+        from gui.mods.smart_guide import no_go_zones as ngz
+        if ngz.pos_forbidden(mk, npos):
+            return [round(x, 4), round(y, 4)]
+    except Exception:
+        pass
+    return npos
 
 
 def _nondirectional_dynamic_text(intent):
+    if intent == 'survival_low_hp':
+        return [u'Мало HP \u2014 не светись.', u'Стой за укрытием, стреляй только безопасно.',
+                u'Отходить некуда \u2014 держи укрытие рядом.']
+    if intent == 'break_away':
+        return [u'Уходи из боя!', u'Рви дистанцию, не принимай бой.', u'Уходи к союзникам.']
     if intent == 'fallback_now':
         return [
             u'Фланг проседает.',
@@ -537,25 +597,85 @@ def _nondirectional_dynamic_text(intent):
     return [u'Оцени миникарту.', u'Подстрой позицию.', u'']
 
 
+_STICKY = {}
+
+
+def _sticky(key, fn):
+    """Одна точка на весь эпизод (пауза > 10 с — пересчёт): метка не прыгает F6↔G4 каждый тик."""
+    try:
+        import BigWorld
+        now = BigWorld.time()
+    except Exception:
+        return fn()
+    val, t = _STICKY.get(key, (None, -99.0))
+    if not 0 <= now - t <= 10.0:
+        val = fn()
+    if val and (not isinstance(val, tuple) or val[0]):
+        _STICKY[key] = (val, now)  # пустую точку не держим — пересчёт на следующем тике
+    return val
+
+
+def _cap_ambush_point():
+    """Куст сбоку от своей базы под захватом → (pos, sq) или None; один на весь захват."""
+    try:
+        from gui.mods.smart_guide import cover_map, tactical_recorder as tr
+
+        def pick():
+            pos = cover_map.ambush_base()
+            return pos and (list(pos), tr._square_from_norm(pos))
+        return _sticky('ambush', pick)
+    except Exception:
+        return None
+
+
 def ensure_dynamic_marker(plan, snapshot=None):
     """Динамический откат/смещение — маркер или безопасный текст без «откатись на сектор»."""
     if not plan or not plan.get('dynamic_intent'):
         return plan
     pos = plan.get('target_pos') or []
     sq = plan.get('target_square') or u''
-    if sq and len(pos) >= 2:
+    intent = plan.get('dynamic_intent')
+    ambush = intent in ('reset_cap', 'defend_base') and _cap_ambush_point()
+    if sq and len(pos) >= 2 and not ambush:
         plan['marker'] = True
         return plan
-    intent = plan.get('dynamic_intent')
     snapshot = snapshot or {}
-    if intent in ('fallback_now', 'survival_low_hp', 'reset_cap', 'defend_base'):
-        pos, sq = _ally_rally_point()
-        if not pos:
-            pos, sq = _retreat_point(snapshot)
+    if ambush:
+        pos, sq = ambush
+    elif intent in ('fallback_now', 'survival_low_hp', 'reset_cap', 'defend_base'):
+        def pick_safe():
+            r = _ally_rally_point(snapshot)
+            return r if r[0] else _retreat_point(snapshot)
+        # откат: фиксируем точку, иначе прыгает к союзнику через озеро (Фьорды H1)
+        pos, sq = (_sticky(intent, pick_safe) if intent in ('fallback_now', 'survival_low_hp')
+                   else pick_safe())
     elif intent in ('rotate_flank', 'no_shot_reposition'):
         pos, sq = _relocate_point(snapshot)
+    elif intent == 'break_away':
+        # один на фланге — к союзникам (в другую сторону); перевес врагов — подальше от них
+        order = [lambda: _ally_rally_point(snapshot),
+                 lambda: _retreat_point(snapshot, 220.0)]
+        to_ally = plan.get('reason') in ('alone_flank', 'flank_broken')
+        if not to_ally:
+            order.reverse()
+
+        def pick():
+            r = order[0]()
+            return r if r[0] else order[1]()
+        pos, sq = _sticky('break_away_' + ('ally' if to_ally else 'away'), pick)
     else:
         return plan
+    cls = plan.get('vehicle_class') or _vehicle_cls(snapshot)
+    c = not ambush and _cover_snap(pos, cls, snapshot)
+    if c and intent == 'break_away' and not _farther_from_me(c[0], pos):
+        c = None  # куст ближе к себе (и к врагам) — не тянем точку назад
+    if c and _same_target(c[1], c[0], *_current_pos_sq()[::-1]):
+        c = None  # куст в моём же квадрате
+    if c:
+        pos, sq = c
+    if intent in ('fallback_now', 'survival_low_hp', 'break_away') and sq \
+            and sq.upper() == (_current_pos_sq()[1] or u'').upper():
+        pos, sq = None, u''  # «откат на A2», стоя в A2 — бессмыслица: без метки
     out = dict(plan)
     if not pos or len(pos) < 2:
         out['marker'] = False
@@ -572,7 +692,12 @@ def ensure_dynamic_marker(plan, snapshot=None):
     out['movement_blocked'] = False
     out['confidence'] = max(int(out.get('confidence', 58) or 58), 72)
     text = list(out.get('text') or [])
-    if intent == 'fallback_now' and len(text) >= 3:
+    if ambush:
+        text = [u'Базу захватывают \u2014 любое попадание сбивает захват.',
+                (u'Подсвети их из куста %s \u2014 сбоку не ждут.' if _normalize_cls(cls) == 'lt'
+                 else u'Бей из куста %s \u2014 сбоку не ждут.') % sq,
+                u'Не заезжай в круг по прямой \u2014 там ждут.']
+    elif intent == 'fallback_now' and len(text) >= 3:
         text[2] = u'Откатись на %s и держи укрытие.' % sq
     elif intent == 'survival_low_hp' and len(text) >= 1:
         while len(text) < 3:
@@ -582,7 +707,16 @@ def ensure_dynamic_marker(plan, snapshot=None):
         text[2] = (u'Иди на %s.' if intent == 'reset_cap' else u'Держи %s.') % sq
     elif intent in ('rotate_flank', 'no_shot_reposition') and len(text) >= 3:
         text[2] = u'Сместись на %s.' % sq
+    elif intent == 'break_away' and len(text) >= 3:
+        text[2] = u'Уходи на %s \u2014 точка на миникарте.' % sq
+    if c and cls == 'ht' and intent != 'break_away' and not ambush and len(text) >= 2:
+        text[1] = u'Врагов много \u2014 уйди в куст, засветят позже.'
     out['text'] = text
+    try:
+        from gui.mods.smart_guide import no_go_zones as ngz
+        out = ngz.sanitize_plan(out, out.get('map') or get_map_key(snapshot) or '')
+    except Exception:
+        pass
     return out
 
 
@@ -595,11 +729,48 @@ def _norm_from_square(sq):
     return [round((col + 0.5) / 10.0, 4), round((row + 0.5) / 10.0, 4)]
 
 
-def _advice_plan(sq, pos, kind, base=None):
+def _farther_from_me(new_pos, old_pos):
+    try:
+        from gui.mods.smart_guide import tactical_recorder as tr
+        cur = tr.get_current_minimap_pos()
+    except Exception:
+        cur = None
+    if not cur or not old_pos:
+        return False
+    d = lambda p: (p[0] - cur[0]) ** 2 + (p[1] - cur[1]) ** 2
+    return d(new_pos) >= d(old_pos)
+
+
+def _ht_pressed(snapshot):
+    """ТТ против >= 2 врагов рядом — тоже прячется (засветят позже)."""
+    s = snapshot or {}
+    live = s.get('live') if isinstance(s.get('live'), dict) else s
+    return int(live.get('enemies_near') or 0) >= 2
+
+
+def _cover_snap(pos, cls, snapshot=None, radius=None, allow_here=False):
+    """ПТ/ЛТ/СТ/САУ (ТТ под давлением): точку — в ближайший плотный куст → (pos, sq) или None."""
+    if cls == 'ht' and _ht_pressed(snapshot):
+        cls = 'mt'
+    if cls not in ('td', 'lt', 'mt', 'spg') or not pos or len(pos) < 2:
+        return None
+    try:
+        from gui.mods.smart_guide import cover_map
+        from gui.mods.smart_guide import tactical_recorder as tr
+        cpos = cover_map.snap(pos, radius=radius, allow_here=allow_here)
+        return (cpos, tr._square_from_norm(cpos)) if cpos else None
+    except Exception:
+        return None
+
+
+def _advice_plan(sq, pos, kind, base=None, snapshot=None):
     plan = dict(base or {})
     pos = list(pos) if pos else []
     if (not pos or len(pos) < 2) and sq:
         pos = _norm_from_square(sq) or []
+    c = _cover_snap(pos, plan.get('vehicle_class') or _vehicle_cls(snapshot), snapshot)
+    if c and not _same_target(c[1], c[0], *_current_pos_sq()[::-1]):
+        pos, sq = c  # куст в моём же квадрате — не «откат на A2», оставляем исходную точку
     if not sq and pos and len(pos) >= 2:
         try:
             from gui.mods.smart_guide import tactical_recorder as tr
@@ -611,11 +782,17 @@ def _advice_plan(sq, pos, kind, base=None):
     plan['advice_kind'] = kind
     plan['marker'] = bool(pos and len(pos) >= 2)
     plan['phase'] = kind
+    try:
+        from gui.mods.smart_guide import no_go_zones as ngz
+        mk = plan.get('map') or get_map_key(snapshot or {}) or ''
+        plan = ngz.sanitize_plan(plan, mk)
+    except Exception:
+        pass
     return plan
 
 
-def _retreat_point(snapshot=None):
-    """Откат от ближайших врагов (не wotstat fallback / opening)."""
+def _retreat_point(snapshot=None, dist=130.0):
+    """Откат от ближайших врагов на dist м (не wotstat fallback / opening)."""
     try:
         import BigWorld
         import math
@@ -650,26 +827,39 @@ def _retreat_point(snapshot=None):
             n_en += 1
         if n_en > 0:
             mag = math.sqrt(ex * ex + ez * ez) or 1.0
-            wx = my_pos[0] - (ex / mag) * 130.0
-            wz = my_pos[2] - (ez / mag) * 130.0
+            wx = my_pos[0] - (ex / mag) * dist
+            wz = my_pos[2] - (ez / mag) * dist
             npos = tr._world_to_norm(p, wx, wz)
         else:
+            # Не к центру карты: на Ласвилле/Рудниках центр = гора без проезда.
+            ax, ay = _attractor_xy(snapshot) or (None, None)
             nx, ny = cur[0], cur[1]
-            rx = nx + (0.5 - nx) * 0.42
-            ry = ny + (0.5 - ny) * 0.42
+            if ax is None:
+                return None, u''
+            rx = nx + (ax - nx) * 0.42
+            ry = ny + (ay - ny) * 0.42
             npos = [round(rx, 4), round(ry, 4)]
         if not npos:
             return None, u''
+        mk = get_map_key(snapshot or {}) or ''
+        try:
+            from gui.mods.smart_guide import no_go_zones as ngz
+            if ngz.pos_forbidden(mk, npos):
+                return None, u''
+        except Exception:
+            pass
         return npos, tr._square_from_norm(npos)
     except Exception:
         return None, u''
 
 
-def _ally_rally_point():
-    """Точка между игроком и ближайшим союзником → квадрат отката."""
+def _ally_rally_point(snapshot=None):
+    """Точка между игроком и ближайшим союзником → квадрат отката (не через воду/гору)."""
     try:
         import BigWorld
         from Avatar import PlayerAvatar
+        from gui.mods.smart_guide import tactical_recorder as tr
+        from gui.mods.smart_guide import no_go_zones as ngz
         p = BigWorld.player()
         if not isinstance(p, PlayerAvatar):
             return None, u''
@@ -681,34 +871,28 @@ def _ally_rally_point():
         info = (arena.vehicles or {}).get(my_id) or {}
         my_team = info.get('team')
         my_pos = veh.position
-        best = None
-        best_d = 1e18
+        mk = get_map_key(snapshot or {}) or ''
+        cands = []
         for vid, vinfo in (arena.vehicles or {}).iteritems():
             if vid == my_id or not isinstance(vinfo, dict):
                 continue
-            if vinfo.get('team') != my_team:
-                continue
-            if vinfo.get('isAlive') is False:
+            if vinfo.get('team') != my_team or vinfo.get('isAlive') is False:
                 continue
             ent = BigWorld.entity(vid)
             if ent is None:
                 continue
             pos = ent.position
-            dx = pos[0] - my_pos[0]
-            dz = pos[2] - my_pos[2]
-            d = dx * dx + dz * dz
-            if 100.0 < d < best_d:
-                best_d = d
-                best = pos
-        if best is None:
-            return None, u''
-        wx = my_pos[0] + (best[0] - my_pos[0]) * 0.55
-        wz = my_pos[2] + (best[2] - my_pos[2]) * 0.55
-        from gui.mods.smart_guide import tactical_recorder as tr
-        npos = tr._world_to_norm(p, wx, wz)
-        if not npos:
-            return None, u''
-        return npos, tr._square_from_norm(npos)
+            d = (pos[0] - my_pos[0]) ** 2 + (pos[2] - my_pos[2]) ** 2
+            if d > 100.0:
+                cands.append((d, pos))
+        cands.sort()
+        for _, best in cands:
+            wx = my_pos[0] + (best[0] - my_pos[0]) * 0.55
+            wz = my_pos[2] + (best[2] - my_pos[2]) * 0.55
+            npos = tr._world_to_norm(p, wx, wz)
+            if npos and not ngz.pos_forbidden(mk, npos):
+                return npos, tr._square_from_norm(npos)
+        return None, u''
     except Exception:
         return None, u''
 
@@ -731,6 +915,8 @@ def plan_for_advice(rule_id, snapshot=None):
             _log('plan_for_advice stale map=%s sq=%s' % (
                 active.get('map'), active.get('target_square')))
         active = {}
+    if active.get('dynamic_intent') == 'break_away' and active.get('marker') and active.get('target_square'):
+        return active  # метка «уходи» = квадрат в CoachBox; refresh не пересчитывает точку
     cur_pos, cur_sq = _current_pos_sq()
 
     def _emit(sq, pos, k, base=None):
@@ -744,7 +930,7 @@ def plan_for_advice(rule_id, snapshot=None):
                 return _plan_no_marker(k, base or active)
         if not pos or len(pos) < 2:
             return _plan_no_marker(k, base or active)
-        return _advice_plan(sq, pos, k, base or active)
+        return _advice_plan(sq, pos, k, base or active, snapshot)
 
     if kind == 'relocate':
         pos, sq = _relocate_point(snapshot)
@@ -763,7 +949,7 @@ def plan_for_advice(rule_id, snapshot=None):
         return _plan_no_marker(kind, active)
 
     if kind in ('retreat', 'regroup', 'cover'):
-        pos, sq = _ally_rally_point()
+        pos, sq = _ally_rally_point(snapshot)
         if pos and sq:
             return _emit(sq, pos, kind, active)
         pos, sq = _retreat_point(snapshot)
@@ -1046,7 +1232,10 @@ def _pick_map_entry(map_key, spawn, subrole, phase, cls=None):
     sides = list(m.keys()) if home else [spawn]
     keys = [k for k in _subrole_lookup_keys(subrole, cls) if _subrole_matches_class(k, cls)]
     same_cls = [k for k, c in _SUBROLE_CLASS.items() if c == cls and k not in keys]
-    for tier in (keys, same_cls):
+    tiers = [keys, same_cls]
+    if cls not in ('ht', 'spg'):
+        tiers.append(('generic',))
+    for tier in tiers:
         best = None
         for side in sides:
             for sk in tier:
@@ -1168,7 +1357,7 @@ def _build_text(subrole, entry, generic=False):
     lines = []
     lines.append(u'%s: займи %s.' % (label, sq))
     if fl_t:
-        lines.append(u'Держи прострел %s\u2192%s.' % (fl_f, fl_t))
+        lines.append(u'Держи прострел %s->%s.' % (fl_f, fl_t))
     elif hold:
         lines.append(u'Держи сектор %s.' % hold)
     if fb:
@@ -1259,11 +1448,11 @@ def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False, unkn
             text = _generic_text(subrole)
             conf = 40
         else:
-            # Нет слота роли в БД — точка от реального респауна (доля пути к центру по классу).
+            # Нет слота роли — куст у своего респа (не «к центру» в чистое поле).
             text = _generic_class_text(cls)
             conf = 48 if unknown_map else 55
             waypoint_only = True
-            pos = _spawn_waypoint_pos(cls)
+            pos = list(_spawn_pos() or []) or _spawn_waypoint_pos(cls, snapshot)
     plan_id = '%s_%s_%s_%s' % (subrole, phase, map_key or 'generic', spawn)
     plan = {
         'plan_id': plan_id,
@@ -1290,6 +1479,31 @@ def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False, unkn
             and subrole not in _GENERIC_CLASS_ROLES
             and ((waypoint_only and pos) or (sq and pos))),
     }
+    for pk, sk in (('target_pos', 'target_square'), ('fallback_pos', 'fallback_square')):
+        # старт без слота: куст до 150 м у респа; уже в кусте — ок
+        rad = 150.0 if waypoint_only and pk == 'target_pos' else None
+        c = _cover_snap(plan[pk], cls, snapshot, radius=rad, allow_here=bool(waypoint_only))
+        if not c or (pk == 'fallback_pos' and c[1] == plan['target_square']):
+            continue
+        old = plan[sk]
+        plan[pk], plan[sk] = list(c[0]), c[1]
+        if old and old != c[1]:
+            plan['text'] = [l.replace(old, c[1]) for l in plan['text']]
+            if plan['fireline_from'] == old:
+                plan['fireline_from'] = c[1]
+        if pk == 'target_pos' and plan['text'] and plan['text'][0]:
+            plan['text'][0] = plan['text'][0].rstrip(u'.') + u' \u2014 в кусты.'
+    # ПТ/ЛТ/СТ/САУ: без куста метку в поле не ставим
+    if waypoint_only and cls in ('td', 'lt', 'mt', 'spg') and not plan.get('target_square'):
+        plan['target_pos'] = []
+        plan['marker'] = False
+        plan['movement_blocked'] = True
+        plan['confidence'] = min(int(plan.get('confidence', 55) or 55), 48)
+    try:
+        from gui.mods.smart_guide import no_go_zones as ngz
+        plan = ngz.sanitize_plan(plan, map_key)
+    except Exception:
+        pass
     return plan
 
 
@@ -1341,6 +1555,11 @@ def choose_fallback_position(snapshot, current):
     plan['text'] = text
     plan['plan_id'] = current.get('plan_id', '') + '_fallback'
     plan['marker'] = bool(fb_sq and plan['target_pos'])
+    try:
+        from gui.mods.smart_guide import no_go_zones as ngz
+        plan = ngz.sanitize_plan(plan, plan.get('map') or get_map_key(snapshot) or '')
+    except Exception:
+        pass
     return plan
 
 
@@ -1413,6 +1632,10 @@ def on_battle_tick(snapshot):
         _LAST_SQUARE = u''
     snap = _snapshot_ctx(snapshot)
     phase = _battle_phase(snap)
+    # Стартовая метка уже стоит: в фазе opening не перебиваем её пересчётом
+    # по другому снапшоту (было: B8 -> generic_fallback C1 через 2 мс).
+    if phase == 'opening' and _OPENING_DONE and _ACTIVE:
+        return
     plan = build_tactical_plan(snap)
     if not plan:
         return
@@ -1492,12 +1715,6 @@ def get_trigger_candidate(snapshot):
         _LAST_EMIT = now
         return _make_trigger_candidate(plan, 'tactical_opening', 'opening')
     if phase != 'opening' and plan.get('phase') == 'fallback':
-        try:
-            from gui.mods.smart_guide.smart_coach import settings as sc_cfg
-            if sc_cfg.battle_minimap_only():
-                return None
-        except Exception:
-            pass
         if now - _LAST_EMIT < 60.0:
             return None
         if _LAST_SQUARE == plan.get('target_square'):
@@ -1506,12 +1723,6 @@ def get_trigger_candidate(snapshot):
         return _make_trigger_candidate(plan, 'tactical_update', 'fallback')
     dyn = plan.get('dynamic_intent')
     if dyn and phase != 'opening':
-        try:
-            from gui.mods.smart_guide.smart_coach import settings as sc_cfg
-            if sc_cfg.battle_minimap_only():
-                return None
-        except Exception:
-            pass
         if plan.get('movement_blocked'):
             return None
         cd = float(plan.get('cooldown', 55) or 55)
@@ -1538,6 +1749,7 @@ def _make_trigger_candidate(plan, rule_id, tactical_phase):
     if dyn:
         action = {
             'fallback_now': 'reposition',
+            'break_away': 'reposition',
             'no_shot_reposition': 'reposition',
             'rotate_flank': 'change_flank',
             'reset_cap': 'change_flank',
@@ -1553,7 +1765,7 @@ def _make_trigger_candidate(plan, rule_id, tactical_phase):
     ev['tactical_plan'] = plan
     intent = dyn or 'tactical_plan'
     severity = 4
-    if dyn in ('survival_low_hp', 'defend_base', 'reset_cap'):
+    if dyn in ('survival_low_hp', 'defend_base', 'reset_cap', 'break_away'):
         severity = 5
     cooldown = int(plan.get('cooldown', 60) or 60)
     if tactical_phase == 'opening':
@@ -1592,6 +1804,11 @@ def plan_has_square(plan):
 def sanity_run_tactical_tests():
     tests = []
     reset_battle()
+    try:
+        from gui.mods.smart_guide import no_go_zones as ngz
+        tests.extend(ngz.sanity_run_no_go_tests())
+    except Exception:
+        tests.append((True, 'no_go_import'))
     tests.append((get_map_key({'arena_geometry': '01_karelia', 'arena_name': u'карелия'}) != 'karelia', 'karelia_geometry_key'))
     tests.append((normalize_map_key(u'карелия') != 'karelia', 'karelia_user_normalize'))
 
@@ -1663,12 +1880,67 @@ def sanity_run_tactical_tests():
         'class': 'mediumTank', 'role': {'role': 'medium_support', 'flex': 40},
     }) != 'medium_support', 'resolve_medium_support'))
     tests.append((_kind_for_rule('tactical_dynamic_fallback_now', 'ht') != 'retreat', 'dyn_fallback_retreat'))
+    tests.append((get_map_key({'arena_geometry': '06_ensk'}) == 'murovanka', 'ensk_not_murovanka'))
+    tests.append((_ht_pressed({'enemies_near': 1}) or not _ht_pressed({'live': {'enemies_near': 2}})
+                  or _cover_snap([0.4, 0.5], 'ht', {'enemies_near': 0}) is not None, 'ht_cover_only_when_pressed'))
+    g, saved = globals(), (_cover_snap, _current_pos_sq)
+    g['_current_pos_sq'] = lambda: ([0.15, 0.05], u'A2')
+    g['_cover_snap'] = lambda *a: ([0.16, 0.06], u'A2')
+    try:
+        own = _advice_plan(u'B3', [0.25, 0.15], 'retreat', {}, {'vehicle_class': 'spg'})
+    finally:
+        g['_cover_snap'], g['_current_pos_sq'] = saved
+    tests.append((own.get('target_square') != u'B3', 'retreat_bush_not_own_square'))
+    import sys
+    import types
+    bw, old_bw = types.ModuleType('BigWorld'), sys.modules.get('BigWorld')
+    bw.time = lambda: 100.0
+    sys.modules['BigWorld'] = bw
+    try:
+        _STICKY.clear()
+        _sticky('break_away_ally', lambda: ([0.1, 0.1], u'A1'))
+        away = _sticky('break_away_away', lambda: ([0.9, 0.9], u'K0'))
+        _sticky('e', lambda: (None, u''))
+        late = _sticky('e', lambda: ([0.5, 0.5], u'F5'))
+        _STICKY.clear()
+        fakes = {'_ally_rally_point': lambda *a: ([0.1, 0.1], u'A2'),
+                 '_retreat_point': lambda *a: ([0.9, 0.9], u'K0'),
+                 '_current_pos_sq': lambda: (None, u''), '_cover_snap': lambda *a: None}
+        real = dict((k, g[k]) for k in fakes)
+        g.update(fakes)
+        try:
+            sqs = [ensure_dynamic_marker({'dynamic_intent': 'break_away', 'reason': r},
+                                         {'vehicle_class': 'ht'}).get('target_square')
+                   for r in ('alone_flank', 'outnumbered')]
+        finally:
+            g.update(real)
+    finally:
+        _STICKY.clear()
+        if old_bw is None:
+            sys.modules.pop('BigWorld', None)
+        else:
+            sys.modules['BigWorld'] = old_bw
+    tests.append((away[1] != u'K0' or late[1] != u'F5', 'sticky_per_direction_no_empty_cache'))
+    tests.append((sqs != [u'A2', u'K0'], 'break_away_reason_own_sticky_key'))
     tests.append((bool(plan2.get('target_pos')), 'waypoint_needs_spawn_pos'))
     global _SPAWN_POS
     _SPAWN_POS = [0.85, 0.92]
     wp = _spawn_waypoint_pos('td')
     tests.append((not wp or abs(wp[1] - 0.836) > 0.01, 'td_waypoint_near_spawn'))
     tests.append((bool(_spawn_waypoint_pos('spg')), 'spg_no_waypoint'))
+    tests.append((bool(_spawn_waypoint_pos('ht') or _spawn_waypoint_pos('mt')), 'ht_mt_no_blind_waypoint'))
+    prev_spawn = g.get('_spawn_pos')
+    g['_cover_snap'] = lambda *a, **k: None
+    g['_spawn_pos'] = lambda: [0.48, 0.86]
+    try:
+        bare = _plan_from_entry('lost_city_ctf', 'south', 'opening',
+                                {'vehicle_class': 'td', 'vehicle_subrole': 'td_support'},
+                                None, True, unknown_map=False)
+    finally:
+        g['_cover_snap'] = saved[0]
+        if prev_spawn is not None:
+            g['_spawn_pos'] = prev_spawn
+    tests.append((bare.get('marker') or bare.get('target_pos'), 'td_no_open_field_marker'))
     tests.append((not _own_base_ok([0.5, 0.95], _SPAWN_POS) or _own_base_ok([0.7, 0.1], _SPAWN_POS),
                   'own_base_filter'))
     tests.append((bool(_pick_map_entry('north_america', 'south', 'heavy_anchor', 'opening', 'ht')),
@@ -1680,7 +1952,8 @@ def sanity_run_tactical_tests():
     tests.append((bool(_pick_map_entry('czech', 'south', 'td_support', 'opening', 'td')), 'czech_td_no_enemy_half'))
     pk = _plan_from_entry('karelia', 'south', 'opening', {
         'class': 'td', 'vehicle_class': 'td', 'vehicle_subrole': 'td_assault'}, None, generic=True)
-    tests.append((not pk.get('target_pos') or not isinstance(pk.get('text'), list), 'waypoint_plan_text_is_list'))
+    # без BigWorld куст не найти → метки в поле нет, текст класса остаётся списком
+    tests.append((not isinstance(pk.get('text'), list) or pk.get('marker'), 'waypoint_plan_text_is_list'))
     _SPAWN_POS = None
     tests.append((_subrole_matches_class('medium_flex', 'ht'), 'flex_not_ht'))
     tests.append((resolve_vehicle_class({})[0] != 'unknown', 'cls_unknown_not_mt'))

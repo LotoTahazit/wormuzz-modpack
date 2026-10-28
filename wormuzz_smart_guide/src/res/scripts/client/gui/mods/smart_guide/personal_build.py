@@ -884,7 +884,8 @@ def post_battle_review(results, allow_empty=False):
         coach2 = smart_coach.process_battle_end(full) or u''
     except Exception as ex:
         common.log_info('coach2: %s' % ex)
-    adapt_ctx = _coach_adapt_ctx(br, win=_parse_win(results, full), tank_key=(name or u''))
+    adapt_ctx = _coach_adapt_ctx(
+        br, win=_parse_win(results, full), tank_key=(name or u''), tank_comp=comp)
     try:
         from gui.mods.smart_guide.smart_coach import postbattle_text, ui_delivery
         combined = postbattle_text.build(
@@ -915,7 +916,44 @@ def _parse_win(results_root, veh_blob):
     return None
 
 
-def _coach_adapt_ctx(br, win=None, tank_key=None):
+def _dossier_max_dmg(comp):
+    """Макс. урон за бой по досье WG/Lesta (как в карточке танка). 0 если недоступно."""
+    if not comp:
+        return 0
+    try:
+        from helpers import dependency
+        from skeletons.gui.shared import IItemsCache
+        dossier = dependency.instance(IItemsCache).items.getVehicleDossier(comp)
+        if dossier is None:
+            return 0
+        rec = dossier.getRandomStats()
+        if rec is None:
+            return 0
+        return int(rec.getMaxDamage() or 0)
+    except Exception:
+        return 0
+
+
+def _is_damage_record(dmg, prev_best, official_max):
+    """Рекорд только если не ниже досье WG. Без досье — молчим (лучше тишина, чем враньё).
+
+    dmg < official → в досье уже есть выше (кейс 3885 vs 5865).
+    dmg > official → обогнали устаревшее досье.
+    dmg == official → новый max только если строго выше локальной памяти.
+    """
+    dmg = int(dmg or 0)
+    prev_best = int(prev_best or 0)
+    official = int(official_max or 0)
+    if dmg < 500 or official <= 0:
+        return False
+    if dmg < official:
+        return False
+    if dmg > official:
+        return True
+    return prev_best > 0 and dmg > prev_best
+
+
+def _coach_adapt_ctx(br, win=None, tank_key=None, tank_comp=None):
     """Память тренера: серии (смерти/выживание/поражения), исход, рекорд, стиль, налёт.
 
     Возвращает контекст по ПРОШЛЫМ боям (чтобы напарник «помнил»), затем
@@ -926,6 +964,7 @@ def _coach_adapt_ctx(br, win=None, tank_key=None):
            'dna': {}, 'win': win, 'is_record': False}
     survived = bool(br.get('survived'))
     dmg = int(br.get('dmg', 0) or 0)
+    official = _dossier_max_dmg(tank_comp)
     try:
         from gui.mods.smart_guide.smart_coach import storage
         mem = storage.get_meta('coach_mem') or {}
@@ -938,13 +977,27 @@ def _coach_adapt_ctx(br, win=None, tank_key=None):
             ctx['battle_count'] = int(storage.battle_count())
         except Exception:
             pass
-        # личный рекорд урона по танку (рекорд только если уже был замер)
+        # рекорд = сверка с досье WG, не с урезанной локальной памятью
         bests = dict(mem.get('best_dmg') or {})
-        if tank_key:
-            prev_best = int(bests.get(tank_key, 0) or 0)
-            if dmg > prev_best:
-                ctx['is_record'] = (prev_best > 0 and dmg >= 500)
-                bests[tank_key] = dmg
+        comp_key = str(int(tank_comp)) if tank_comp else u''
+        name_key = tank_key or u''
+        mem_key = comp_key or name_key
+        if mem_key:
+            prev_best = max(
+                int(bests.get(mem_key, 0) or 0),
+                int(bests.get(name_key, 0) or 0) if name_key else 0,
+                int(bests.get(comp_key, 0) or 0) if comp_key else 0,
+            )
+            ctx['is_record'] = _is_damage_record(dmg, prev_best, official)
+            if (not ctx['is_record'] and official > 0 and dmg < official
+                    and dmg > prev_best and dmg >= 500):
+                common.log_info(
+                    '[SmartCoach][record] blocked dmg=%d < dossier_max=%d'
+                    % (dmg, official))
+            stored = max(dmg, prev_best, official)
+            bests[mem_key] = stored
+            if name_key and name_key != mem_key:
+                bests[name_key] = stored
         # обновляем серии (ранняя смерть — только death_label early_death)
         death_label = br.get('death_label', 'unknown')
         if survived:

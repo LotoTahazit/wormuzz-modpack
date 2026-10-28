@@ -1,9 +1,9 @@
 ---
-description: Полный инвентарь модов wormuZZ ModPack 2.1.24 — не выкидывать и не ломать без явного запроса
+description: Полный инвентарь модов wormuZZ ModPack 2.1.26 — не выкидывать и не ломать без явного запроса
 alwaysApply: true
 ---
 
-# Полный состав модпака **2.1.24** (все компоненты)
+# Полный состав модпака **2.1.26** (все компоненты)
 
 Источник правды: `installer.iss` / `installer_mirtanks.iss`. При любом обновлении **сохранять весь список**; не снимать компонент «для упрощения». Исключения — только явно отмеченные ниже.
 
@@ -15,8 +15,11 @@ alwaysApply: true
 |----------------|------------------|-----------|------------------|
 | `rvf\core` | `wormuzz.random_vehicle` (+ `.ui`) | оба | F10 + кнопка; пул = **плейлист** + CarouselFilter; виджет — `f10-random-baseline.mdc` |
 | `rvf\xpfilter` | `wormuzz.xp_convert_filter` | оба | allowlist прем/награда/ивент («Курс обмена») |
-| `rvf\baldist` | `wormuzz.ballistic_reticle` | оба | фиксация дистанции **E**; `MIN_LOCK_M≥100`; не ломать ради no_elevate |
-| `rvf\noelevate` | `wormuzz.no_elevate` **≥0.1.1** | оба | `NEAR≈80`, `ELEV_Y≈0.25`, внешний патч поверх баллистики |
+| `rvf\baldist` | `wormuzz.ballistic_reticle` **≥0.14.0** | оба | фиксация дистанции **E** через `shotPointSourceFunctor` (сервер = прицел); `MIN_LOCK_M≥100`; авто — только после потери врага; не ломать ради no_elevate |
+| `rvf\noelevate` | `wormuzz.no_elevate` **≥0.1.5** | оба | `NEAR≈40`, `ELEV_Y≈0.25`, мировое дуло, рельеф не трогать, `shotPointSourceFunctor` |
+| `rvf\clearshot` | `wormuzz.clear_shot` **≥1.3.7** | **только WG** | ATTENTION на миникарте у врага, если из СВОЕГО дула есть линия огня; после смерти не рисует |
+| `rvf\dispersion` | `wormuzz.dispersion` **≥0.1.1** | **только WG** | круг сведения ×0.5814 (обычный + DualAcc), арта — ваниль; Pruszko DispersionReticle не ставить |
+| `rvf\responsive` | `wormuzz.responsive_reticle` **≥0.2.0** | **только WG** | тик маркера ~1 мс, позиция ванильная (с коллизиями); сервер/башня/разброс — 10 Гц; Pruszko RR удалять |
 | `rvf\nidin` | `wormuzz.nidin_setup` + `nidin_presets.json` | оба | подсказка ПМ |
 | `rvf\advisor` | `wormuzz.tank_advisor` + `tank_advisor.json` | **только WG** | Советник по танку (ангар) |
 | `rvf\smartcoach` | `wormuzz.smart_guide` (Smart Coach, `tactical_maps.json` внутри пакета) | оба | **по умолчанию выключен** (`dontinheritcheck` + `!rvf\smartcoach`); метка позиции на старте + CoachBox; API не дублировать |
@@ -43,17 +46,16 @@ alwaysApply: true
 | Компонент | Пакет | WG | Lesta | Конфиг (`onlyifdoesntexist`) |
 |-----------|-------|----|-------|------------------------------|
 | `rvf\wintik` | smartequipment | **8.1.02** | **8.1.01** | `smartRepair.json` (пробел 57, экономить ремонт) |
-| `rvf\traffic` | enemyannouncer | **3.4.08** (на 2.4.1.0 ImportError `g_entitiesFactories` — ждём билд ProTanki) | **3.4.08** | `enemyAnnouncer.json` |
 | `rvf\gunmarks` | gunmarkscalc **8.1.02** WG / 8.1.00 Lesta (+ gundecals WG) | да | да | `gunMarksCalculator.json` |
-| `rvf\hits` | WG: `wormuzz.hit_colors` (префаб-декали AP/APCR/HE/HEAT, `_build_hit_colors_wg.py`); Lesta: damagestickers (`D_*`) | да | да | — |
+| `rvf\hits` | WG: `wormuzz.hit_colors` **≥1.5.0** (только текстуры AP/APCR/HE/HEAT, префабы НЕ подменять; диагностика `[hit_colors]` в game.log, `_build_hit_colors_wg.py`) + `tv.protanki.damagestickers` (старые `D_*`); Lesta: damagestickers (`D_*`) | да | да | — |
 | deps | ModsSettingsAPI 1.7.1 WG / 1.7.0 Lesta, ModsListAPI | WG **1.8.0** (одна) | Lesta **1.6.01** | — |
 
 ## Явно НЕ в составе (не возвращать без запроса)
 
+- **Опасный светофор** (`tv.protanki.enemyannouncer`, `rvf\traffic`) — снят полностью 2026-10-29 (WG + Lesta, + ZIP); установщики всегда удаляют `enemyannouncer` и `enemyAnnouncer.json`. Миникарта — `rvf\clearshot`.
 - **Светлячок** (`izeberg.spotted`) — снят с 2.1.x
-- **clear_shot** — конфликт со светофором на миникарте (удалять leftover при установке)
 - OpenWG/gameface из папок ProTanki — **не ставить** (дубли)
 
 ## Регресс-чеклист перед релизом
 
-После правок любого мода: QA → rebuild затронутых exe → hotfix клиенты при тесте → при публикации clobber `v2.1.24` + сайт. Поведение из таблиц выше должно остаться рабочим на **обоих** клиентах (advisor — только WG).
+После правок любого мода: QA → rebuild затронутых exe → hotfix клиенты при тесте → при публикации clobber `v2.1.26` + сайт. Поведение из таблиц выше должно остаться рабочим на **обоих** клиентах (advisor — только WG).

@@ -135,7 +135,7 @@ _NOTIFY_LABELS = {
     'tank_advice': (u'Совет по танку', lambda v: u'включён' if v else u'выключен'),
     'auto_tank_advice': (u'Авто-совет', lambda v: u'включён' if v else u'выключен'),
     'postbattle_popup': (u'Окно разбора после боя', lambda v: u'включено' if v else u'выключено'),
-    'battle_minimap_only': (u'Тихий режим', lambda v: u'только метка на миникарте' if v else u'выключен'),
+    'battle_minimap_only': (u'Тихий режим', lambda v: u'в бою без текста, метки на миникарте' if v else u'выключен'),
     'battle_advice_style': (u'Стиль подсказок', lambda v: {
         'quiet': u'спокойно', 'normal': u'обычно', 'active': u'активно'}.get(v, v)),
 }

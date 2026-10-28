@@ -1,0 +1,17 @@
+{
+  "name": "ht_last_alive_clutch_no_break_away",
+  "vehicle_class": "ht",
+  "subrole": "heavy_anchor",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 480,
+  "allies_alive_total": 1,
+  "enemy_alive_total": 4,
+  "hp_percent": 70,
+  "nearest_ally_m": 99999,
+  "enemy_flank_seen_s": 20,
+  "support_available": false,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}

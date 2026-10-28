@@ -1,0 +1,16 @@
+{
+  "name": "ht_outnumbered_endgame_break_away",
+  "vehicle_class": "ht",
+  "subrole": "heavy_anchor",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 480,
+  "allies_alive_total": 2,
+  "enemy_alive_total": 6,
+  "hp_percent": 70,
+  "support_available": true,
+  "allies_near_radius": 1,
+  "expected": {
+    "require_dynamic_intent": "break_away"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "ht_far_from_allies_no_enemies_no_break_away",
+  "vehicle_class": "ht",
+  "subrole": "heavy_anchor",
+  "map": "murovanka",
+  "spawn": "south",
+  "battle_elapsed": 200,
+  "allies_alive_total": 12,
+  "enemy_alive_total": 13,
+  "nearest_ally_m": 300,
+  "enemies_near": 0,
+  "hp_percent": 90,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}

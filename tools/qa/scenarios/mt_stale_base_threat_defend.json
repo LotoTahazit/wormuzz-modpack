@@ -1,0 +1,18 @@
+{
+  "name": "mt_stale_base_threat_defend",
+  "vehicle_class": "mt",
+  "subrole": "medium_flex",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 300,
+  "hp_percent": 80,
+  "stale_seconds": 20,
+  "damage_dealt": 0,
+  "enemy_base_capturing": true,
+  "base_capture_active": true,
+  "support_available": true,
+  "allies_near_radius": 1,
+  "expected": {
+    "require_dynamic_intent": "defend_base"
+  }
+}

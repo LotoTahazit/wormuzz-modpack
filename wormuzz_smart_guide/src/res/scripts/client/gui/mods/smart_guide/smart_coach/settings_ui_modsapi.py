@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Smart Coach — ModsList + ModsSettingsAPI."""
+"""Smart Coach — только ModsSettingsAPI («Настройка модификаций»).
+
+Своей кнопки в «Списке модификаций» (ModsListAPI) нет: она открывала то же
+окно и дублировала общий мод настроек.
+"""
 from __future__ import print_function
 
 import BigWorld
@@ -9,15 +13,11 @@ from gui.mods.smart_guide.smart_coach import settings
 from gui.mods.smart_guide.smart_coach import settings_bridge
 
 _MOD_LINKAGE = 'wormuzz.smart_guide'
-_MOD_LIST_ID = 'wormuzz.smart_guide'
-_MOD_ICON = 'gui/maps/icons/wormuzz/smart_coach_modlist.png'
 _DISPLAY_NAME = u'wormuZZ · Личный тренер'
-_LIST_NAME = u'Личный тренер (wormuZZ)'
-_SETTINGS_VERSION = 10
+_SETTINGS_VERSION = 11
 _GOLD = '#FFD966'
 _STYLE_KEYS = ('quiet', 'normal', 'active')
 _registered = False
-_list_registered = False
 _attempts = 0
 _MAX_ATTEMPTS = 8
 
@@ -39,8 +39,8 @@ def _style_index():
 
 
 def _ui_values():
-    # Сырые значения JSON: геттеры глушатся тихим режимом, а updateModSettings
-    # вызывает onSettingsChanged — иначе False записался бы в файл навсегда.
+    # Сырые значения JSON, не геттеры: updateModSettings вызывает onSettingsChanged —
+    # любое «вычисленное» False записалось бы в файл навсегда.
     cfg = settings.load()
     vals = dict((k, bool(cfg.get(k, settings._DEFAULT[k]))) for k in (
         'battle_hints', 'postbattle_analysis', 'tank_advice', 'auto_tank_advice',
@@ -69,7 +69,7 @@ def _build_template(templates):
         templates.createCheckbox(
             u'Окно разбора после боя', 'postbattle_popup', vals['postbattle_popup']),
         templates.createCheckbox(
-            u'Тихий режим: только метка на миникарте (глушит всё выше)',
+            u'Тихий режим в бою: без текста, только метки «куда ехать» на миникарте',
             'battle_minimap_only', vals['battle_minimap_only']),
         templates.createDropdown(
             u'Стиль подсказок', 'battle_advice_style',
@@ -114,39 +114,6 @@ def _repair_settings_state(api):
         _log('state repair failed: %s' % ex)
 
 
-def _open_settings_window():
-    try:
-        from gui.modsSettingsApi import g_modsSettingsApi
-        from gui.modsSettingsApi.view import loadView
-        loadView(g_modsSettingsApi)
-    except Exception as ex:
-        _log('open settings failed: %s' % ex)
-
-
-def _register_mods_list():
-    global _list_registered
-    if _list_registered:
-        return True
-    try:
-        from gui.modsListApi import g_modsListApi
-        g_modsListApi.addModification(
-            id=_MOD_LIST_ID,
-            name=_LIST_NAME,
-            description=u'Подсказки в бою, разбор после боя, совет по танку',
-            icon=_MOD_ICON,
-            enabled=True,
-            login=False,
-            lobby=True,
-            callback=_open_settings_window,
-        )
-        _list_registered = True
-        _log('registered in ModsListAPI')
-        return True
-    except Exception as ex:
-        _log('ModsListAPI failed: %s' % ex)
-        return False
-
-
 def _on_settings_changed(linkage, ui_settings):
     link = linkage[0] if isinstance(linkage, (tuple, list)) else linkage
     if link != _MOD_LINKAGE:
@@ -179,7 +146,6 @@ def _try_register():
                 _MOD_LINKAGE, tpl, _on_settings_changed, None)
         _registered = True
         _log('registered in ModsSettingsAPI')
-        _register_mods_list()
         return True
     except Exception as ex:
         _log('register failed: %s' % ex)

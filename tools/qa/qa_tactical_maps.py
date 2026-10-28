@@ -69,6 +69,7 @@ def run_tactical_qa():
     res.note('checked %d opening entries' % checked)
     _run_runtime_tests(res)
     _check_recorder_naming(res)
+    _check_cover_map(res)
     return res
 
 
@@ -111,6 +112,38 @@ def _check_recorder_naming(res):
                     tr._square_from_norm(pos), _client_cell(pos), pos))
     except Exception as ex:
         res.fail('tactical_recorder naming check: %s' % ex)
+
+
+def _check_cover_map(res):
+    """ПТ/ЛТ: точка с открытого поля Малиновки уходит в куст <= SNAP_M, точка в кусте не двигается."""
+    try:
+        cm = imp.load_source('gui.mods.smart_guide.cover_map', os.path.join(
+            SG_SRC, 'gui', 'mods', 'smart_guide', 'cover_map.py'))
+        with open(os.path.join(os.path.dirname(_MAPS_PATH), 'cover_map.json'), 'rb') as f:
+            cm._DOC = json.loads(f.read().decode('utf-8'))
+        if len(cm._DOC.get('maps', {})) < 60:
+            res.fail('cover_map.json: too few spaces %d' % len(cm._DOC.get('maps', {})))
+        if cm.SNAP_M > 70:
+            res.fail('cover_map: SNAP_M %s too far (td sniper loses fireline)' % cm.SNAP_M)
+        if not os.path.isfile(os.path.join(os.path.dirname(_MAPS_PATH), 'cover_map_lesta.json')):
+            res.fail('cover_map_lesta.json missing (Lesta geometry differs from WG)')
+        if cm.snap_world('02_malinovka', -100.0, -60.0) is not None:
+            res.fail('cover_map: point with no bush within SNAP_M moved')
+        w = cm.snap_world('02_malinovka', 100.0, 200.0)
+        if not w or (w[0] - 100.0) ** 2 + (w[1] - 200.0) ** 2 > (cm.SNAP_M + 10) ** 2:
+            res.fail('cover_map: open-field malinovka point not snapped to bush: %s' % (w,))
+        elif cm.snap_world('02_malinovka', w[0], w[1]) is not None:
+            res.fail('cover_map: bush point moved again (not idempotent)')
+        else:
+            res.note('cover_map ok: %d spaces, malinovka open field -> bush %s' % (
+                len(cm._DOC['maps']), (round(w[0]), round(w[1]))))
+        # сбить захват: куст в кольце 80..220 м от базы, не на прямой «я→база»
+        a = cm.ambush_world('02_malinovka', (0.0, 0.0), (0.0, -500.0), (-500, -500, 500, 500))
+        if not a or not 80 <= (a[0] ** 2 + a[1] ** 2) ** 0.5 <= 220 \
+                or -a[1] / (a[0] ** 2 + a[1] ** 2) ** 0.5 > 0.7:
+            res.fail('cover_map: cap ambush bush wrong %s' % (a,))
+    except Exception as ex:
+        res.fail('cover_map check: %s' % ex)
 
 
 def _check_dynamic_section(res, map_key, spawn, section, data):

@@ -86,9 +86,24 @@ _CARDS = {
         'team_vision', 'use_team_spot'),
     'ht_tac_go': (
         u'Ты на тяжёлом направлении.',
-        u'Твоя задача — занять угол, а не ехать в пустоту.',
-        u'Встань так, чтобы танковать корпусом/башней и иметь отход.',
+        u'Займи угол от башни или борта, не выкатывай в пустоту.',
+        u'Держи позицию и контролируй прострел.',
         'ht_lane', 'take_angle'),
+    'mt_tac_go': (
+        u'Ты на направлении СТ.',
+        u'Держи вторую линию или фланг, играй от рельефа.',
+        u'Не разменивай ХП в лоб — береги прочность.',
+        'mt_lane', 'flex_position'),
+    'lt_tac_go': (
+        u'Ты на лёгком танке.',
+        u'Дай первичный просвет и живи — не лезь под фокус.',
+        u'Живой ЛТ в середине и конце боя решит исход.',
+        'lt_scout', 'spot_lane'),
+    'td_tac_go': (
+        u'Ты на позиции ПТ.',
+        u'Контролируй прострел и прикрывай разъезд союзников.',
+        u'Откатывайся после выстрела за укрытие.',
+        'td_sniper', 'hold_fireline'),
     'battle_tactic_start': (
         u'План на бой готов.',
         u'Смотри на расклад и свою роль в строю.',
@@ -117,6 +132,9 @@ _RULE_ALIAS = {
     'battle_tactic_start': 'battle_tactic_start',
     'battle_tactic_heavy_alone': 'battle_tactic_heavy_alone',
     'ht_tac_go': 'ht_tac_go',
+    'mt_tac_go': 'mt_tac_go',
+    'lt_tac_go': 'lt_tac_go',
+    'td_tac_go': 'td_tac_go',
     'idle_too_long': 'battle_no_dmg',
     'stale_position': 'battle_stale',
     'blind_damage': 'battle_blind_dmg',
@@ -146,6 +164,9 @@ _CARD_INTENT = {
     'battle_tactic_heavy_alone': ('flank_warning', 'hold_angle'),
     'heavy_alone': ('flank_warning', 'hold_angle'),
     'ht_tac_go': ('role_hint', 'take_angle'),
+    'mt_tac_go': ('role_hint', 'flex_position'),
+    'lt_tac_go': ('role_hint', 'spot_lane'),
+    'td_tac_go': ('role_hint', 'hold_fireline'),
     'battle_tactic_start': ('role_hint', 'play_role'),
     'default': ('role_hint', 'adjust'),
 }

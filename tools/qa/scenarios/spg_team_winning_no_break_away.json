@@ -1,0 +1,16 @@
+{
+  "name": "spg_team_winning_no_break_away",
+  "vehicle_class": "spg",
+  "subrole": "arty_support",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 360,
+  "allies_alive_total": 13,
+  "enemy_alive_total": 3,
+  "nearest_ally_m": 590,
+  "team_spot": 0,
+  "hp_percent": 100,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}

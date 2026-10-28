@@ -68,8 +68,19 @@ def _key_from_event(event, gmod):
     return False, None
 
 
+def _hotkey_capture_active():
+    """ModsSettingsAPI ждёт клавишу для назначения: F10 не наш — не листать
+    танки и не съедать нажатие (иначе F10 нельзя назначить другому моду)."""
+    try:
+        from gui.modsSettingsApi import g_modsSettingsApi
+        hk = getattr(g_modsSettingsApi, 'hotkeys', None)
+        return getattr(hk, 'acceptingKey', None) is not None
+    except Exception:
+        return False
+
+
 def _f10_handler_logic(event, gmod):
-    if not _hangar_ok():
+    if not _hangar_ok() or _hotkey_capture_active():
         return None
     is_down, key = _key_from_event(event, gmod)
     if is_down and key == HOTKEY:
@@ -613,7 +624,7 @@ def _random_pool_and_pick():
 # ─── Выбор случайного танка ──────────────────────────────────────────────────
 def _switch_random():
     global _last_f10_switch
-    if not _hangar_ok():
+    if not _hangar_ok() or _hotkey_capture_active():
         return
     try:
         import time
@@ -684,7 +695,7 @@ def _poll_f10_loop():
         down = BigWorld.isKeyDown(HOTKEY)
     except Exception:
         down = False
-    if down and not _poll_prev_down and _hangar_ok():
+    if down and not _poll_prev_down and _hangar_ok() and not _hotkey_capture_active():
         _switch_random()
     _poll_prev_down = down
     BigWorld.callback(0.05, _poll_f10_loop)

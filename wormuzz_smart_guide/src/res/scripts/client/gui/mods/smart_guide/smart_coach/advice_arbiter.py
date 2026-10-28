@@ -16,6 +16,7 @@ _TIER_DAMAGE = 7
 _INTENT_TIER = {
     'survival': _TIER_SURVIVAL,
     'survival_low_hp': _TIER_SURVIVAL,
+    'break_away': _TIER_SURVIVAL,
     'confirmed_danger': _TIER_CONFIRMED,
     'tactical_plan': _TIER_TACTICAL,
     'tactical_emergency': _TIER_TACTICAL,
@@ -647,7 +648,7 @@ def sanity_run_arbiter_tests():
     reset_battle()
     ev_open = {'hp': 90, 'lit': False, 'cls': 'td', 'tactical_phase': 'opening'}
     c_tac = _cand('tactical_opening', 'tactical_plan', 78, 4, ev_open,
-                  u'ПТ-снайпер: займи E5.\nДержи прострел E5\u2192F6.\nОткат D6.',
+                  u'ПТ-снайпер: займи E5.\nДержи прострел E5->F6.\nОткат D6.',
                   'hold_angle')
     c_rhint = _cand('ht_tac_go', 'role_hint', 58, 1, ev_open,
                     u'Ты на ПТ.\nДержи вторую линию.\nНе светись.',

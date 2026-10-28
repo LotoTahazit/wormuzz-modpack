@@ -1,0 +1,15 @@
+{
+  "name": "mt_outnumbered_by_one_no_break_away",
+  "vehicle_class": "mt",
+  "subrole": "medium_flex",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 420,
+  "allies_alive_total": 4,
+  "enemy_alive_total": 5,
+  "support_available": true,
+  "allies_near_radius": 1,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}

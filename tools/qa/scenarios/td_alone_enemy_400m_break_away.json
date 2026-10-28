@@ -1,0 +1,17 @@
+{
+  "name": "td_alone_enemy_400m_break_away",
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 240,
+  "allies_alive_total": 10,
+  "enemy_alive_total": 11,
+  "nearest_ally_m": 420,
+  "enemies_near": 0,
+  "enemies_flank": 2,
+  "hp_percent": 90,
+  "expected": {
+    "require_dynamic_intent": "break_away"
+  }
+}

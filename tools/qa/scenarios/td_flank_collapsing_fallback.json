@@ -9,8 +9,9 @@
   "support_available": false,
   "enemies_near": 2,
   "allies_near_radius": 0,
+  "nearest_ally_m": 400,
   "expected": {
-    "require_dynamic_intent": "fallback_now",
+    "require_dynamic_intent": "break_away",
     "forbidden_text": ["дай свет", "посвети", "разведай"]
   }
 }

@@ -200,7 +200,7 @@ def post_battle_narrative(battles, last_battle):
     n = len(battles)
     if n < _TIER_FIRST:
         lines.append(u'Личный тренер: %d/%d боёв до первых выводов.' % (n, _TIER_FIRST))
-        lines.append(u'Дальше: %d → %d → %d → %d боёв.' % (
+        lines.append(u'Дальше: %d -> %d -> %d -> %d боёв.' % (
             _TIER_FIRST, _TIER_BASIC, _TIER_CONFIDENT, _TIER_FULL))
         return u'\n'.join(lines)
 

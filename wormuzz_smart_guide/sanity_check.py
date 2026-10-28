@@ -75,10 +75,10 @@ def check_version():
     path = os.path.join(SRC, 'res', 'scripts', 'client', 'gui', 'mods', 'smart_guide', 'common.py')
     with open(path, 'rb') as f:
         txt = f.read()
-    if b"_VERSION = '0.9.52'" not in txt:
-        fail('common.VERSION is not 0.9.52')
+    if b"_VERSION = '0.9.55'" not in txt:
+        fail('common.VERSION is not 0.9.55')
     else:
-        ok('common.VERSION 0.9.52')
+        ok('common.VERSION 0.9.55')
     if b'rec.getSurvivedBattles()' in txt:
         fail('common.py has bare getSurvivedBattles() call')
     elif b'_stats_survived_battles' not in txt:
@@ -281,10 +281,10 @@ def check_wotmod_markers():
         for name in z.namelist():
             if name.endswith('.pyc'):
                 blob += z.read(name)
-    if b'0.9.52' not in blob:
-        fail('wotmod pyc missing v0.9.52 marker')
+    if b'0.9.55' not in blob:
+        fail('wotmod pyc missing v0.9.55 marker')
     else:
-        ok('wotmod pyc has v0.9.52')
+        ok('wotmod pyc has v0.9.55')
     if b'[SmartCoach][subrole]' not in blob:
         fail('wotmod pyc missing subrole log')
     else:
@@ -799,10 +799,17 @@ def check_ballistic_hint():
         return
     with open(br_path, 'rb') as f:
         txt = f.read()
-    if b"0.12.10" not in txt:
-        fail('ballistic reticle version is not 0.12.10')
+    if b"_VERSION = '0.14.0'" not in txt:
+        fail('ballistic reticle version is not 0.14.0')
     else:
-        ok('ballistic reticle v0.12.10')
+        ok('ballistic reticle v0.14.0')
+    # Точку должен видеть сервер: только shotPointSourceFunctor (setShotPosition в clientMode —
+    # no-op; updateRotationAndGunMarker идёт после отправки на сервер — менял только прицел).
+    if (b"rotator.shotPointSourceFunctor = functor" not in txt
+            or b"cls.setShotPosition" in txt or b"cls.updateRotationAndGunMarker" in txt):
+        fail('ballistic must wrap shotPointSourceFunctor, not class methods')
+    else:
+        ok('ballistic wraps shotPointSourceFunctor')
     import re
     ascii_m = re.search(br"_HINT_TEXT_ASCII = u?'([^']*)'", txt)
     if (re.search(br'_hint_bg\.visible\s*=\s*True', txt) or b'_hint_fg.text = _HINT_TEXT_ASCII' not in txt
@@ -851,7 +858,7 @@ def check_marker_cleanup():
         (b'_LOCAL_ON[0] = False' in body('minimap_tactics.py', b'destroy').split(b'hide_tactical_marker')[0]
          and b'onStaticMarkerRemoved' not in body('minimap_tactics.py', b'destroy'),
          'destroy skips native marker removal'),
-        (b'ATTENTION_TO_MARKER_SUBTYPE' in body('minimap_tactics.py', b'_local_marker'), 'native marker is attentionTo'),
+        (b"'FLAG_POINT_SUBTYPE'" in body('minimap_tactics.py', b'_local_marker'), 'native marker is coach flag (not ally ping)'),
         (re.search(br'(?m)^\s+if w is not None and _DRAW_OVERLAY:', body('minimap_tactics.py', b'destroy').split(b'GUI.delRoot')[0]),
          'destroy delRoot only for added overlay roots'),
         # ModsSettingsAPI.generateSettingsData: template['enabled'] → settings['enabled'] (KeyError = пустое окно)
@@ -1016,6 +1023,46 @@ def check_tactical_recorder():
             ok('tactical_recorder: %s' % label)
 
 
+def check_damage_record():
+    """3885 < dossier 5865 → не рекорд (боевой баг «лучший урон — рекорд!»)."""
+    import imp
+    root = _sg_client_root()
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    _ensure_sg_stubs(root)
+    import gui.mods.smart_guide as sg
+    common_path = os.path.join(root, 'gui', 'mods', 'smart_guide', 'common.py')
+    common = imp.load_source('gui.mods.smart_guide.common', common_path)
+    sys.modules['gui.mods.smart_guide.common'] = common
+    sg.common = common
+    common.info = lambda msg: None
+    common.log_info = lambda msg: None
+    path = os.path.join(root, 'gui', 'mods', 'smart_guide', 'personal_build.py')
+    try:
+        pb = imp.load_source('gui.mods.smart_guide.personal_build', path)
+    except Exception as ex:
+        fail('personal_build import: %s' % ex)
+        return
+    fn = getattr(pb, '_is_damage_record', None)
+    if fn is None:
+        fail('_is_damage_record missing')
+        return
+    cases = (
+        (3885, 2000, 5865, False, 'user_case_below_dossier'),
+        (5865, 5865, 5865, False, 'equal_dossier_same_prev'),
+        (5865, 4000, 5865, True, 'equal_dossier_above_prev'),
+        (6000, 5865, 5865, True, 'above_stale_dossier'),
+        (4000, 1000, 0, False, 'no_dossier_silence'),
+        (400, 100, 5000, False, 'below_min_dmg'),
+    )
+    for dmg, prev, official, expect, label in cases:
+        got = bool(fn(dmg, prev, official))
+        if got != expect:
+            fail('damage_record %s: got=%s expect=%s' % (label, got, expect))
+        else:
+            ok('damage_record %s' % label)
+
+
 def check_qa_department():
     repo = os.path.normpath(os.path.join(HERE, '..'))
     qa_dir = os.path.join(repo, 'tools', 'qa')
@@ -1111,6 +1158,7 @@ def main():
     check_tactical_planner()
     check_tactical_recorder()
     check_audit_report_tool()
+    check_damage_record()
     check_qa_department()
     run_smoke()
     pack_py = os.path.join(HERE, '_pack.py')

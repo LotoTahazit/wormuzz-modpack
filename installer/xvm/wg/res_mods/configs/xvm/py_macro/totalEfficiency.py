@@ -13,12 +13,45 @@ import xvm.total_hp as total_hp
 from xvm.total_Efficiency import isRandom
 
 
-@xvm.export('xvm.totalDamageColor', deterministic=False)
-def xvm_totalDamageColor():
-    x = vehinfo.calculateXTDB(te.vehCD, te.totalDamage)
+def _color_from_x_scale(amount):
+    if amount is None or amount <= 0:
+        return '#FFFFFF'
+    x = vehinfo.calculateXTDB(te.vehCD, amount)
     for val in config.get('colors/x'):
         if val['value'] > x:
-            return '#' + val['color'][2:] if val['color'][:2] == '0x' else val['color']
+            c = val['color']
+            return '#' + c[2:] if c[:2] == '0x' else c
+    c = config.get('colors/x')[-1]['color']
+    return '#' + c[2:] if c[:2] == '0x' else c
+
+
+@xvm.export('xvm.totalDamageColor', deterministic=False)
+def xvm_totalDamageColor():
+    return _color_from_x_scale(te.totalDamage)
+
+
+# wormuZZ: EXPROMT battleLabelsTemplates.xc uses these colors; without them XVM logs
+# NotImplementedError and the fields lose color (ported from the mir_tanki_mods copy).
+@xvm.export('xvm.totalBlockedColor', deterministic=False)
+def xvm_totalBlockedColor():
+    return _color_from_x_scale(te.totalBlocked)
+
+
+@xvm.export('xvm.totalAssistColor', deterministic=False)
+def xvm_totalAssistColor():
+    return _color_from_x_scale(te.totalAssist)
+
+
+@xvm.export('xvm.totalStunColor', deterministic=False)
+def xvm_totalStunColor():
+    return _color_from_x_scale(te.totalStun)
+
+
+@xvm.export('xvm.detectionColor', deterministic=False)
+def xvm_detectionColor():
+    # Spotting is a count; scale it to a damage equivalent for the X color scale.
+    spotted = te.ribbonTypes.get('spotted', 0) or 0
+    return _color_from_x_scale(spotted * 200 if spotted else 0)
 
 
 @xvm.export('xvm.totalDamage', deterministic=False)

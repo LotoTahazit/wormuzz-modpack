@@ -24,7 +24,7 @@
   "battle_overlay_y": 0.64,
   "battle_overlay_width": 620,
   "battle_overlay_duration": 3.5,
-  "battle_overlay_font_size": 18,
+  "battle_overlay_font_size": 14,
   "battle_overlay_fallback_panel": false,
   "battle_overlay_duplicate_to_panel": false,
   "battle_overlay_safe_fallback": false,

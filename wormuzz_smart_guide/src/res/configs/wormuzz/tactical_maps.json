@@ -963,48 +963,6 @@
   }, 
   "mines": {
     "north": {
-      "arty_support": {
-        "opening": [
-          {
-            "vehicle_class": "mt", 
-            "fireline_from": "A1", 
-            "square": "A1", 
-            "fireline_to": "F5", 
-            "pos": [
-              0.0031, 
-              0.0031
-            ], 
-            "reason": "wotstat_imported", 
-            "fallback_pos": [
-              0.1656, 
-              0.0031
-            ], 
-            "fallback": "A2", 
-            "hold": "A1-F5"
-          }
-        ]
-      }, 
-      "generic": {
-        "opening": [
-          {
-            "vehicle_class": "unknown", 
-            "fireline_from": "A1", 
-            "square": "A1", 
-            "fireline_to": "F5", 
-            "pos": [
-              0.0031, 
-              0.0031
-            ], 
-            "reason": "wotstat_imported", 
-            "fallback_pos": [
-              0.1656, 
-              0.0031
-            ], 
-            "fallback": "A2", 
-            "hold": "A1-F5"
-          }
-        ]
-      }, 
       "td_sniper": {
         "opening": [
           {

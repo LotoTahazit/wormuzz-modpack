@@ -195,15 +195,8 @@ def _show(result):
         silent = bool(sc_cfg.battle_minimap_only())
     except Exception:
         silent = False
-    # Silent: маркер только от opening (класс+роль+своя база), не от dmg/situ.
-    opening_ok = False
-    if plan:
-        opening_ok = (
-            plan.get('phase') == 'opening'
-            and plan.get('vehicle_class') not in (None, '', 'unknown')
-            and plan.get('subrole') not in (None, '', 'generic')
-            and bool(plan.get('marker')))
-    if not plan and not silent:
+    # Silent (тихий режим): те же метки «куда ехать», что и в обычном, только без текста.
+    if not plan:
         try:
             from gui.mods.smart_guide import tactical_map_planner as tmp
             from gui.mods.smart_guide.smart_coach import live_features
@@ -212,8 +205,6 @@ def _show(result):
                 msg = tmp.inject_square_into_advice(msg, plan)
         except Exception as ex:
             common.log_info('hint %s plan_err=%s' % (rid, unicode(ex)))
-    if silent and not opening_ok:
-        plan = None
     try:
         from gui.mods.smart_guide.smart_coach import minimap_contract as mmc
         if plan and plan.get('marker'):
@@ -308,15 +299,15 @@ def _reschedule_greet(tries):
         pass
 
 
-def _fire_clutch(enemies):
-    """Поддержка в клатче (остался один против N)."""
+def _fire_clutch(snap):
+    """Остался последним (1 на 1 / 1 против N): тактика, не только поддержка."""
     try:
         from gui.mods.smart_guide.smart_coach import voice, settings as sc_cfg
-        if sc_cfg.battle_voice() < 1 or sc_cfg.battle_minimap_only():
+        if sc_cfg.battle_minimap_only():
             return
-        line = voice.clutch(enemies)
+        line = voice.clutch(snap)
         if line:
-            common.show_battle_hint(line, hint_id='coach_clutch')
+            common.show_battle_hint(line, hint_id='coach_clutch', duration=10.0)
     except Exception:
         pass
 
@@ -437,12 +428,6 @@ def _maybe_refresh_marker(snap):
     global _last_marker_t, _last_marker_rid
     if not snap:
         return
-    try:
-        from gui.mods.smart_guide.smart_coach import settings as sc_cfg
-        if sc_cfg.battle_minimap_only():
-            return
-    except Exception:
-        pass
     stale_sec = int(snap.get('stale_sec', 0) or 0)
     urgent = snap.get('alone') or snap.get('low_hp') or (snap.get('stale') and stale_sec >= 60)
     if not urgent:
@@ -454,7 +439,9 @@ def _maybe_refresh_marker(snap):
         from gui.mods.smart_guide import tactical_map_planner as tmp
         from gui.mods.smart_guide import minimap_tactics as mmt
         rid = _last_marker_rid or 'battle_alone'
-        if snap.get('low_hp'):
+        if rid.startswith('tactical_dynamic_'):
+            pass  # точка динамического совета = его текст в CoachBox
+        elif snap.get('low_hp'):
             rid = 'battle_low_hp'
         elif snap.get('alone'):
             rid = 'battle_alone'
@@ -510,24 +497,27 @@ def _ensure_silent_opening_marker(snap):
         snap['spawn_side'] = snap.get('spawn_side') or tmp.get_spawn_side(snap)
         plan = tmp.choose_opening_position(snap)
         if not plan or not (plan.get('target_pos') or []):
+            if cls == 'td' and not tmp._spawn_pos():
+                return False  # ПТ: точка у респа появится, когда станет известна позиция
+            # карты нет в базе: один раз за бой — общий текст класса без метки (не фейковая точка)
             common.log_info('[SmartCoach][silent] opening no_map_data map=%s spawn=%s cls=%s subrole=%s' % (
                 tmp.get_map_key(snap) or '-', snap.get('spawn_side') or '-', cls, sub))
-            return False
-        ok = mmt.force_plan_attention(plan)
-        common.log_info(
-            '[SmartCoach][silent] opening map=%s spawn=%s cls=%s subrole=%s sq=%s ping=%s' % (
-                plan.get('map'), plan.get('spawn'), cls, sub,
-                plan.get('target_square') or '-', '1' if ok else '0'))
-        if not ok:
-            return False
+        else:
+            ok = mmt.force_plan_attention(plan)
+            common.log_info(
+                '[SmartCoach][silent] opening map=%s spawn=%s cls=%s subrole=%s sq=%s ping=%s' % (
+                    plan.get('map'), plan.get('spawn'), cls, sub,
+                    plan.get('target_square') or '-', '1' if ok else '0'))
+            if not ok:
+                return False
+            tmp._ACTIVE = plan
+            if plan.get('target_square'):
+                tmp._LAST_SQUARE = plan.get('target_square')
+            _last_marker_t = _now()
+            _last_marker_rid = 'tactical_opening'
         _silent_opening_shown = True
-        tmp._OPENING_DONE = True
-        tmp._ACTIVE = plan
-        if plan.get('target_square'):
-            tmp._LAST_SQUARE = plan.get('target_square')
-        _last_marker_t = _now()
-        _last_marker_rid = 'tactical_opening'
-        txt = plan.get('text')
+        tmp._OPENING_DONE = True  # иначе планировщик выпустит свой tactical_opening вторым текстом
+        txt = (plan or {}).get('text')
         if txt and not sc_cfg.battle_minimap_only():
             common.show_battle_hint(u' '.join(txt) if isinstance(txt, list) else txt,
                                     hint_id='battle_tactic_opening', force_visible=True)
@@ -592,14 +582,15 @@ def on_tick(p, veh, still_since=None):
     snap = _enrich_snap(live_features.build(p, veh, _still_since, _battle_start))
     _apply_tactic_role(snap)
     _ensure_silent_opening_marker(snap)
-    # Silent local test: только Attention-клик, никаких советов/движка.
-    if sc_cfg.battle_minimap_only():
-        live_features.set_prev(snap)
+    # Тихий режим НЕ глушит движок: метки идут, текст режут _show/show_battle_hint.
+    if snap.get('enemies_alive') == 0:
+        live_features.set_prev(snap)  # врагов не осталось — победа, советы не нужны
         return
-    if not _clutch_fired[0] and snap.get('allies_alive', -1) == 0 \
-            and snap.get('enemies_alive', 0) >= 1 and not sc_cfg.hard_stabilize():
-        _clutch_fired[0] = True
-        _fire_clutch(snap.get('enemies_alive', 1))
+    # клатч: заново при каждом изменении числа врагов (1x3 → 1x2 → 1x1)
+    if snap.get('allies_alive', -1) == 0 and snap.get('enemies_alive', 0) >= 1 \
+            and _clutch_fired[0] != snap.get('enemies_alive') and not sc_cfg.hard_stabilize():
+        _clutch_fired[0] = snap.get('enemies_alive')
+        _fire_clutch(snap)
     old = live_features.prev()
     triggers = live_features.diff_triggers(snap, old)
     now = _now()
@@ -645,8 +636,6 @@ def on_tick(p, veh, still_since=None):
 def note_damage(p, veh, still_since=None):
     from gui.mods.smart_guide.smart_coach import settings as sc_cfg
     if not sc_cfg.enabled() or not sc_cfg.battle_hints():
-        return
-    if sc_cfg.battle_minimap_only():
         return
     if not common.hints_combat_active():
         return

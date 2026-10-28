@@ -1,0 +1,11 @@
+{
+  "name": "capture_enemy_on_our_base",
+  "type": "capture",
+  "team": 1,
+  "points": {"65": [40, 30, 2, false], "130": [0, 0, 0, false]},
+  "expected": {
+    "enemy_base_capturing": true,
+    "enemy_capture_points": 40,
+    "ally_base_capturing": false
+  }
+}

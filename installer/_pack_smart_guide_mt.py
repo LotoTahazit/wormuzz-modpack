@@ -13,10 +13,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', 'wormuzz_smart_guide', 'src')
 OUT_DIR = os.path.join(HERE, 'mir_tanki_mods', 'smart_guide', 'mods', 'payload')
 OUT_MTMOD = os.path.join(OUT_DIR, 'wormuzz.smart_guide.mtmod')
+# API для Lesta — из Винтика (Светофор снят из модпака).
 _LESTA_DEPS = (
-    os.path.join(HERE, u'\u0421\u0432\u0435\u0442\u043e\u0444\u043e\u0440', 'Lesta', 'mods', 'payload',
+    os.path.join(HERE, u'\u0412\u0438\u043d\u0442\u0438\u043a', 'Lesta', 'mods', 'payload',
                  'izeberg.modssettingsapi_1.7.0.mtmod'),
-    os.path.join(HERE, u'\u0421\u0432\u0435\u0442\u043e\u0444\u043e\u0440', 'Lesta', 'mods', 'payload',
+    os.path.join(HERE, u'\u0412\u0438\u043d\u0442\u0438\u043a', 'Lesta', 'mods', 'payload',
                  'me.poliroid.modslistapi_1.6.01.mtmod'),
 )
 

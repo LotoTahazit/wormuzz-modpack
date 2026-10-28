@@ -1,0 +1,17 @@
+{
+  "name": "mt_flank_broken_unspotted_break_away",
+  "vehicle_class": "mt",
+  "subrole": "medium_flex",
+  "map": "prokhorovka",
+  "spawn": "north",
+  "battle_elapsed": 300,
+  "support_available": false,
+  "allies_near_radius": 0,
+  "nearest_ally_m": 420,
+  "enemy_flank_seen_s": 60,
+  "enemies_near": 0,
+  "team_spot": 0,
+  "expected": {
+    "require_dynamic_intent": "break_away"
+  }
+}

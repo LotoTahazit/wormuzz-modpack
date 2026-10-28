@@ -1,39 +1,63 @@
 # -*- coding: utf-8 -*-
-"""Не задирать пушку на близкие дома/стены (WG / Lesta, py2.7) — wormuZZ.
+"""Ne zadirat pushku na blizkie doma/steny (WG / Lesta, py2.7) - wormuZZ.
 
-Ваниль: луч прицела бьёт в стену в 10–40 м → пушка поднимается «в дом».
-Мод: короткий удар в статику с подъёмом выше дула заменяем точкой
-вдоль ГОРИЗОНТАЛИ камеры на рабочей дистанции, Y = высота дула.
+Vanilla: luch pricela bet v stenu v 10-40 m -> pushka podnimaetsya v dom.
+Mod: korotkiy udar v STATICHESKUYU MODEL (dom/stena/kamen) s podyomom vyshe
+dula zamenyaem tochkoj vdol GORIZONTALI kamery na rabochej distancii,
+Y = vysota dula.
 
-Важно: нельзя уводить точку вдоль direction.y камеры — смотришь в стену
-вверх → «фикс» улетает в небо → дуло задирается бесконечно.
+0.1.5: obyortka gunRotator.shotPointSourceFunctor (instans, kazhdyy boy).
+  VehicleGunRotator.__onTick: shotPoint = functor() -> __updateShotPointOnServer
+  -> updateRotationAndGunMarker. V 0.1.3/0.1.4 patchili updateRotationAndGunMarker
+  POSLE otpravki na server: menyalsya tolko klientskiy pricel/model', a server
+  (i snaryad) shli v staruyu tochku. Functor - edinstvennoe mesto, kotoroe vidyat oba.
+  setShotPosition ne patchim (tam shotPos = DULO, server marker).
+0.1.4: ref dula = mirovaya tochka (getCurShotPosition / node gun); rel'ef
+  (heightmap: holmy, dyuny, sklony) NE trogaem - tolko modeli; NEAR 40 m.
+  Net dula / proverki rel'efa -> vanilla.
 
-Вражескую технику вблизи не трогаем. Не фиксация E / не баллистика.
-Всегда внешний слой над баллистикой: при чужом wrapper — перепатч поверх.
+Cepochka functor: kazhdaya obyortka wormuZZ hranit vnutrenniy v _wormuzz_inner i
+metku; stavim, tolko esli nashey metki v cepochke net (poryadok s ballistikoy
+ne vazhen, cepochka ne rastyot).
+
+Vrazheskuyu tehniku vblizi ne trogaem. Ne fiksacija E / ne ballistika.
 """
 from __future__ import print_function
 
 import logging
 import BigWorld
 
-_VERSION = '0.1.2'
+_VERSION = '0.1.5'
 _log = logging.getLogger('wormuzz.no_elevate')
 
-# Ближе этого — кандидат на «стена/дом», не цель на дистанции.
-NEAR_M = 80.0
-# Минимальный подъём точки наводки над дулом, м (задирание).
+# Blizhe etogo - kandidat na stenu/dom, ne cel na distancii.
+NEAR_M = 40.0
+# Minimalnyy podyom tochki navodki nad dulom, m (zadiranie).
 ELEVATE_Y = 0.25
-# Если ещё не было дальней точки — куда смотреть по горизонту.
+# Esli eshchyo ne bylo dalney tochki - kuda smotret po gorizontu.
 DEFAULT_AIM_M = 180.0
+# Vertikalnyy zond rel'efa vokrug tochki pricela, m.
+TERRAIN_PROBE_M = 3.0
+# Tochka v predelah etogo ot heightmap = zemlya, ne model.
+TERRAIN_EPS_M = 1.0
+# wg_collideSegment(..., 128, 8) = tolko rel'ef (kak AimingSystems.__collideTerrainOnly).
+_TERRAIN_FLAGS = (128, 8)
+_TERRAIN_RECHECK_S = 1.0
 PERIOD = 0.5
 _LOG_SUPPRESS_EVERY = 2.0
+# Metka nashey obyortki i ssylka na vnutrenniy functor (obshchaya s ballistikoy).
+_MARK = 'wormuzz_no_elevate_spsf'
+_INNER = '_wormuzz_inner'
+_CHAIN_MAX = 32
 
 _initialized = False
 _running = False
-_patched_cls = None
-_orig_ssp = None
 _last_far = 0.0
 _last_suppress_log = 0.0
+_last_keep_log = 0.0
+# None = ne provereno, True = zond rel'efa rabotaet, False = API slomano.
+_terrain_api = None
+_terrain_check_t = 0.0
 
 
 def _info(msg):
@@ -54,18 +78,28 @@ def _dist(a, b):
     return (dx * dx + dy * dy + dz * dz) ** 0.5
 
 
-def _shot_pos_index(args):
-    if not args:
-        return None
-    if _is_vec3(args[0]):
-        return 0
-    if len(args) > 1 and _is_vec3(args[1]):
-        return 1
-    return None
+def _now():
+    try:
+        return BigWorld.time()
+    except Exception:
+        return 0.0
 
 
 def _gun_ref(rotator, player=None):
+    """Mirovaya tochka dula ili None.
+
+    __gunPosition / typeDescriptor.activeGunShotPosition - LOKALNYY ofset
+    bashni, ne mirovaya tochka. Koordinaty korpusa / kamery tozhe ne dulo.
+    """
     if rotator is not None:
+        fn = getattr(rotator, 'getCurShotPosition', None)
+        if callable(fn):
+            try:
+                p = fn()[0]
+                if _is_vec3(p):
+                    return p
+            except Exception:
+                pass
         for name in ('_VehicleGunRotator__startPoint', 'startPoint', '_startPoint'):
             p = getattr(rotator, name, None)
             if _is_vec3(p):
@@ -75,17 +109,17 @@ def _gun_ref(rotator, player=None):
             player = BigWorld.player()
         except Exception:
             player = None
-    if player is not None:
+    vehicle = getattr(player, 'vehicle', None) if player is not None else None
+    if vehicle is not None:
         try:
-            m = player.getOwnVehicleMatrix()
-            if m is not None:
-                return m.translation
+            import Math
+            node = vehicle.appearance.compoundModel.node('gun')
+            p = Math.Matrix(node).translation
+            if _is_vec3(p):
+                return p
         except Exception:
             pass
-    try:
-        return BigWorld.camera().position
-    except Exception:
-        return None
+    return None
 
 
 def _enemy_target_near(player, near_m):
@@ -118,6 +152,52 @@ def _enemy_target_near(player, near_m):
         return False
 
 
+def _terrain_y(x, y, z):
+    """Vysota heightmap v [y-PROBE, y+PROBE] (bez domov/kamney) ili None."""
+    import Math
+    res = BigWorld.wg_collideSegment(
+        BigWorld.player().spaceID,
+        Math.Vector3(x, y + TERRAIN_PROBE_M, z),
+        Math.Vector3(x, y - TERRAIN_PROBE_M, z),
+        *_TERRAIN_FLAGS)
+    if res is None:
+        return None
+    return float(res.closestPoint.y)
+
+
+def _terrain_api_ok(player):
+    """Zond rel'efa dolzhen nayti zemlyu pod svoim tankom, inache ne doveryaem."""
+    global _terrain_api, _terrain_check_t
+    if _terrain_api is not None:
+        return _terrain_api
+    now = _now()
+    if now and (now - _terrain_check_t) < _TERRAIN_RECHECK_S:
+        return False
+    _terrain_check_t = now
+    try:
+        import Math
+        base = Math.Matrix(player.getOwnVehicleMatrix()).translation
+        y = _terrain_y(base.x, base.y, base.z)
+    except Exception as ex:
+        _terrain_api = False
+        _info('terrain probe API fail (%s) -> flatten OFF' % ex)
+        return False
+    # Na mostu / v dome zemli pod tankom net - prosto proverim pozzhe.
+    if y is not None and abs(y - base.y) <= 2.0:
+        _terrain_api = True
+        _info('terrain probe ok dy=%.2f' % (y - base.y))
+        return True
+    return False
+
+
+def _on_terrain(sp):
+    try:
+        y = _terrain_y(sp.x, sp.y, sp.z)
+    except Exception:
+        return True
+    return y is not None and abs(y - sp.y) <= TERRAIN_EPS_M
+
+
 def _cam_dir():
     try:
         cam = BigWorld.camera()
@@ -131,20 +211,26 @@ def _cam_dir():
     return None, 0.0
 
 
-def _log_suppress(d, elev, aim_d):
+def _log_suppress(d, elev, aim_d, via):
     global _last_suppress_log
-    try:
-        now = BigWorld.time()
-    except Exception:
-        now = 0.0
+    now = _now()
     if now and (now - _last_suppress_log) < _LOG_SUPPRESS_EVERY:
         return
     _last_suppress_log = now
-    _info('suppress d=%.1f elev=%.2f -> flat aim_d=%.0f' % (d, elev, aim_d))
+    _info('suppress via=%s d=%.1f elev=%.2f -> flat aim_d=%.0f' % (via, d, elev, aim_d))
 
 
-def _fix_shot_point(ref, sp):
-    """Короткий подъём в статику → горизонтальная точка на высоте дула."""
+def _log_keep_terrain(d, elev):
+    global _last_keep_log
+    now = _now()
+    if now and (now - _last_keep_log) < _LOG_SUPPRESS_EVERY:
+        return
+    _last_keep_log = now
+    _info('keep terrain d=%.1f elev=%.2f (vanilla)' % (d, elev))
+
+
+def _fix_shot_point(ref, sp, via='spsf'):
+    """Korotkiy podyom v model' -> gorizontalnaya tochka na vysote dula."""
     global _last_far
     if ref is None or not _is_vec3(sp):
         return sp
@@ -155,19 +241,27 @@ def _fix_shot_point(ref, sp):
     if d < 0.5:
         return sp
     elev = sp.y - ref.y
-    # Не задирает — земля / низкая точка.
+    # Ne zadiraet - zemlya / nizkaya tochka.
     if elev < ELEVATE_Y:
         return sp
     try:
         player = BigWorld.player()
     except Exception:
         player = None
-    if player is not None and _enemy_target_near(player, NEAR_M):
+    if player is None:
+        return sp
+    if _enemy_target_near(player, NEAR_M):
+        return sp
+    # Holm / dyuna / sklon - vanilla; tolko doma/steny/kamni.
+    if not _terrain_api_ok(player):
+        return sp
+    if _on_terrain(sp):
+        _log_keep_terrain(d, elev)
         return sp
     direction, _n = _cam_dir()
     if direction is None:
         return sp
-    # Только XZ: Y камеры в небо = бесконечное задирание.
+    # Tolko XZ: Y kamery v nebo = beskonechnoe zadiranie.
     hx = float(direction.x)
     hz = float(direction.z)
     hn = (hx * hx + hz * hz) ** 0.5
@@ -177,65 +271,75 @@ def _fix_shot_point(ref, sp):
     s = aim_d / hn
     import Math
     out = Math.Vector3(ref.x + hx * s, ref.y, ref.z + hz * s)
-    _log_suppress(d, elev, aim_d)
+    _log_suppress(d, elev, aim_d, via)
     return out
 
 
-def _is_our_wrapper(fn):
-    return fn is not None and getattr(fn, 'wormuzz_no_elevate', False)
+def _chain_has(fn, mark):
+    n = 0
+    while fn is not None and n < _CHAIN_MAX:
+        if getattr(fn, mark, False):
+            return True
+        fn = getattr(fn, _INNER, None)
+        n += 1
+    return False
 
 
-def _patch_class(cls):
-    """Внешний слой: если наш wrapper уже сверху — ок; иначе патч поверх текущего."""
-    global _patched_cls, _orig_ssp
-    if cls is None:
+def _shot_point_hook(p):
+    if not _is_vec3(p):
+        return p
+    try:
+        player = BigWorld.player()
+        rot = getattr(player, 'gunRotator', None)
+        return _fix_shot_point(_gun_ref(rot, player), p, via='spsf')
+    except Exception:
+        return p
+
+
+def _install(rotator):
+    """Obyortka istochnika tochki pricela: eyo poluchayut i server, i klient."""
+    try:
+        cur = rotator.shotPointSourceFunctor
+    except Exception:
         return False
-    cur = getattr(cls, 'setShotPosition', None)
     if cur is None:
         return False
-    if _is_our_wrapper(cur):
-        _patched_cls = cls
+    if _chain_has(cur, _MARK):
         return True
+    inner = cur
 
-    orig = cur
+    def functor(*args, **kw):
+        return _shot_point_hook(inner(*args, **kw))
 
-    def wrapper(self, *args, **kw):
-        try:
-            idx = _shot_pos_index(args)
-            if idx is not None:
-                ref = _gun_ref(self)
-                new_sp = _fix_shot_point(ref, args[idx])
-                if new_sp is not args[idx]:
-                    args = args[:idx] + (new_sp,) + args[idx + 1:]
-        except Exception:
-            pass
-        return orig(self, *args, **kw)
-
-    wrapper.wormuzz_no_elevate = True
-    cls.setShotPosition = wrapper
-    _patched_cls = cls
-    _orig_ssp = orig
-    _info('gunRotator patched: %s' % cls.__name__)
+    setattr(functor, _MARK, True)
+    setattr(functor, _INNER, inner)
+    try:
+        rotator.shotPointSourceFunctor = functor
+    except Exception:
+        return False
+    _info('shotPointSourceFunctor wrapped: %s' % type(rotator).__name__)
     return True
+
+
+def _uninstall(rotator):
+    """Snimaem, tolko esli nasha obyortka sverhu (chuzhuyu ne rvyom)."""
+    try:
+        cur = rotator.shotPointSourceFunctor
+        if getattr(cur, _MARK, False):
+            rotator.shotPointSourceFunctor = getattr(cur, _INNER, None)
+    except Exception:
+        pass
 
 
 def _try_patch():
     try:
-        from VehicleGunRotator import VehicleGunRotator
-        if _patch_class(VehicleGunRotator):
-            return True
-    except Exception:
-        pass
-    try:
         player = BigWorld.player()
     except Exception:
-        player = None
-    if player is None:
         return False
-    gr = getattr(player, 'gunRotator', None)
-    if gr is None:
+    rot = getattr(player, 'gunRotator', None) if player is not None else None
+    if rot is None:
         return False
-    return _patch_class(gr.__class__)
+    return _install(rot)
 
 
 def _tick():
@@ -258,7 +362,7 @@ def init():
         return
     _initialized = True
     _running = True
-    _info('init v%s NEAR=%.0f ELEV_Y=%.2f flat_horiz=1' % (
+    _info('init v%s NEAR=%.0f ELEV_Y=%.2f flat_horiz=1 spsf=1 terrain_skip=1' % (
         _VERSION, NEAR_M, ELEVATE_Y))
     try:
         BigWorld.callback(1.0, _tick)
@@ -267,17 +371,14 @@ def init():
 
 
 def fini():
-    global _running, _patched_cls, _orig_ssp, _initialized, _last_far
+    global _running, _initialized, _last_far
     _running = False
     _initialized = False
     _last_far = 0.0
-    if _patched_cls is not None and _orig_ssp is not None:
-        try:
-            cur = getattr(_patched_cls, 'setShotPosition', None)
-            if _is_our_wrapper(cur):
-                _patched_cls.setShotPosition = _orig_ssp
-        except Exception:
-            pass
-    _patched_cls = None
-    _orig_ssp = None
+    try:
+        rot = getattr(BigWorld.player(), 'gunRotator', None)
+        if rot is not None:
+            _uninstall(rot)
+    except Exception:
+        pass
     _info('fini')

@@ -107,6 +107,23 @@ def _appdata():
         pass
     return u''
 
+def _client_prefs_path():
+    """preferences.xml по пути самого клиента (BigWorld API WG/Lesta).
+    Раньше путь собирался только из %APPDATA% через ctypes — в клиенте WG это
+    давало «preferences.xml not found», хотя файл на месте."""
+    try:
+        p = BigWorld.wg_getPreferencesFilePath()
+        if isinstance(p, str):
+            p = p.decode('utf-8', 'ignore')
+        if p:
+            p = unicode(p).replace('/', '\\')
+            if _isfile(p):
+                return p
+    except Exception:
+        pass
+    return None
+
+
 def _find_preset_xml(preset_rel):
     for roots in ((), ('..',), ('..', '..')):
         p = _join(*(roots + preset_rel))
@@ -213,13 +230,14 @@ def _try_apply_once():
     if not preset:
         _log('skip (' + label + '): reticle preset xml not found')
         return
-    base = _appdata()
-    prefs_path = None
-    if base:
-        for p in path_fn(base):
-            if _isfile(p):
-                prefs_path = p
-                break
+    prefs_path = _client_prefs_path()
+    if not prefs_path:
+        base = _appdata()
+        if base:
+            for p in path_fn(base):
+                if _isfile(p):
+                    prefs_path = p
+                    break
     if not prefs_path:
         _log('skip (' + label + '): preferences.xml not found')
         return
@@ -234,6 +252,12 @@ def _try_apply_once():
             return
         if _marker_exists(prefs_path):
             _log('skip (' + label + '): user reticle customized after modpack apply')
+            return
+        # Только «голый» клиент (как ApplyReticlePresetIfNaked в установщике): свои
+        # arcade/sniper у игрока не перетираем.
+        if replay is not None and (replay.find('arcade') is not None or replay.find('sniper') is not None):
+            _write_marker(prefs_path)
+            _log('skip (' + label + '): user already has own reticle settings')
             return
         if _apply_to_prefs(prefs_path, preset):
             _write_marker(prefs_path)
