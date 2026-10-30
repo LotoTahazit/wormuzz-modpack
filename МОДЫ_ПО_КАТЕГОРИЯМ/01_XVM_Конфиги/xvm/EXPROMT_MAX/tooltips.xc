@@ -10,6 +10,9 @@
     // true - Hide text at bottom of tooltip showing quantity of used eqipment, optional devices and crew.
     // true - Спрятать текст внизу подсказки показывающий количество используемого оборудования, доп. модулей и экипаж.
     "hideBottomText": true,
+    // false - XVM 14.0.0.0004 cannot add missing XP to research into WG 2.4.1 / Lesta 1.46 tooltips (TypeError in python.log).
+    // false - XVM 14.0.0.0004 не может дописать недостающий опыт для исследования в подсказку WG 2.4.1 / Мир танков 1.46 (ошибка в python.log).
+    "showXpToUnlockVeh": false,
 
     "lightTank":    [
                     "maxHealth",

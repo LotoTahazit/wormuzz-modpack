@@ -113,10 +113,11 @@ def log_vehicle_class(snapshot=None, veh=None, subrole=None):
                 'vehicle_class_conflict': idn['blocked'],
             })
         sub = idn['subrole']
-        common.log_info(
-            '[SmartCoach][vehicle_class] source=%s cls=%s subrole=%s blocked=%s' % (
-                idn['source'], idn['cls'], sub,
-                'true' if idn['blocked'] else 'false'))
+        state = (idn['source'], idn['cls'], sub,
+                 'true' if idn['blocked'] else 'false')
+        common.log_info_every(
+            ('vehicle_class',) + state,
+            '[SmartCoach][vehicle_class] source=%s cls=%s subrole=%s blocked=%s' % state)
         return idn['cls'], sub, idn['blocked']
     except Exception:
         pass
@@ -127,9 +128,10 @@ def log_vehicle_class(snapshot=None, veh=None, subrole=None):
     elif sub is None:
         sub = 'generic'
     blocked = cls == 'unknown'
-    common.log_info(
-        '[SmartCoach][vehicle_class] source=%s cls=%s subrole=%s blocked=%s' % (
-            src, cls, sub, 'true' if blocked else 'false'))
+    state = (src, cls, sub, 'true' if blocked else 'false')
+    common.log_info_every(
+        ('vehicle_class',) + state,
+        '[SmartCoach][vehicle_class] source=%s cls=%s subrole=%s blocked=%s' % state)
     return cls, sub, blocked
 
 

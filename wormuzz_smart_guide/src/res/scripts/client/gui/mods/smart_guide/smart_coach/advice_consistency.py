@@ -464,11 +464,16 @@ def log_decision(rule_id, problem_id, snap, intent, confidence, action, blocked)
 
 
 def log_consistency(rule_id, problem_id, snap, ok, reason):
-    common.log_info(
-        '[SmartCoach][consistency] %sid=%s problem=%s ok=%s reason=%s %s' % (
-            _trace_prefix(snap),
-            rule_id or '?', problem_id or '?',
-            'true' if ok else 'false', reason, evidence_dump(snap)))
+    msg = '[SmartCoach][consistency] %sid=%s problem=%s ok=%s reason=%s %s' % (
+        _trace_prefix(snap),
+        rule_id or '?', problem_id or '?',
+        'true' if ok else 'false', reason, evidence_dump(snap))
+    if _audit():
+        common.log_info(msg)
+        return
+    # Проверка идёт каждый тик: без аудита — одна строка на исход раз в минуту.
+    common.log_info_every(
+        ('consistency', rule_id, problem_id, bool(ok), reason), msg)
 
 
 def log_downgrade(rule_id, from_intent, to_intent, reason):

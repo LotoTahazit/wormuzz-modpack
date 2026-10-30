@@ -408,6 +408,44 @@ def test_style_defaults_and_unknown_keys():
     _ok('style defaults, unknown keys, startup log')
 
 
+def test_tick_logs_once_a_minute():
+    _LOGS[:] = []
+    _reset_settings()
+    common = sys.modules['gui.mods.smart_guide.common']
+    now = [1000.0]
+
+    class _Clock(object):
+        @staticmethod
+        def time():
+            return now[0]
+
+    real_time = common.time
+    common.time = _Clock
+    common._log_every_last.clear()
+    try:
+        from gui.mods.smart_guide.smart_coach import advice_consistency as ac
+        from gui.mods.smart_guide import tactical_map_planner as tmp
+        snap = ac.snapshot(None)
+        for _ in range(5):
+            ac.log_consistency('battle_low_hp', 'low_hp', snap, True, 'shown')
+            tmp.log_vehicle_class({'vehicle_class': 'heavyTank'})
+            now[0] += 0.45
+        ac.log_consistency('battle_low_hp', 'low_hp', snap, False, 'cooldown')
+        now[0] += 60.0
+        ac.log_consistency('battle_low_hp', 'low_hp', snap, True, 'shown')
+        tmp.log_vehicle_class({'vehicle_class': 'heavyTank'})
+    finally:
+        common.time = real_time
+    cons = [x for x in _LOGS if '[SmartCoach][consistency]' in x]
+    vcls = [x for x in _LOGS if '[SmartCoach][vehicle_class]' in x]
+    if len(cons) != 3:
+        _fail('consistency per tick: want 3 lines (shown, cooldown, shown after 60 s), got %d' % len(cons))
+    elif len(vcls) != 2:
+        _fail('vehicle_class per tick: want 2 lines (first, after 60 s), got %d' % len(vcls))
+    else:
+        _ok('tick logs: one line per state per minute')
+
+
 def main():
     global _TMP
     _TMP = tempfile.mkdtemp(prefix='smart_coach_smoke_')
@@ -429,6 +467,7 @@ def main():
         test_legacy_urgent_gate()
         test_rule_engine_without_legacy()
         test_style_defaults_and_unknown_keys()
+        test_tick_logs_once_a_minute()
     finally:
         os.chdir(old_cwd)
         shutil.rmtree(_TMP, ignore_errors=True)

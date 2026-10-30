@@ -5,6 +5,7 @@ from __future__ import print_function
 import json
 import logging
 import os
+import time
 
 import BigWorld
 
@@ -40,6 +41,7 @@ _COACH_OVERLAY_CID = 'wormuzz_sc_coach_overlay'
 _coach_overlay_ready = False
 _coach_overlay_token = 0
 _coach_overlay_verified = False
+_log_every_last = {}
 
 
 def info(msg):
@@ -61,6 +63,18 @@ def log_info(msg):
         print(line)
     except Exception:
         pass
+
+
+def log_info_every(key, msg, window=60.0):
+    # Строки, которые тренер пишет каждый тик (класс танка, проверка совета),
+    # были пятой частью python.log: одинаковое состояние — раз в window секунд.
+    now = time.time()
+    last = _log_every_last.get(key)
+    if last is not None and 0.0 <= now - last < window:
+        return False
+    _log_every_last[key] = now
+    log_info(msg)
+    return True
 
 
 def deliver_postbattle(text):
