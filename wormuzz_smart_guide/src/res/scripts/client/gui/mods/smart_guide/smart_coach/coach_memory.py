@@ -54,6 +54,10 @@ SUPPORT_CHECK_T = (25.0, 45.0)  # сек боя: союзники уже раз�
 _PROJECT_S = 45.0               # куда союзник доедет при той же скорости
 _PROJECT_MAX_M = 300.0
 _MOVED_M = 40.0
+# Итоги боя, из которого вышли раньше конца: сервер отдаёт их только когда бой кончится.
+PENDING_MAX_S = 3 * 3600.0
+_POLL_DELAYS = (15.0, 30.0, 60.0)
+_POLL_EVERY = 120.0
 
 # «Хороший» урон за бой по уровню — нормировка урона/ассиста.
 _TIER_DMG = {1: 250, 2: 350, 3: 450, 4: 550, 5: 700, 6: 900, 7: 1150, 8: 1500,
@@ -73,6 +77,7 @@ _token = 0
 _cache_gen = 0
 _awaiting = set()
 _orphans = {}
+_inflight = {}
 _hooked = False
 
 
@@ -1222,6 +1227,18 @@ def _on_results(*args, **kwargs):
             _log('results err=%s' % ex)
 
 
+def resume_pending():
+    """Бои без итогов сервера (недавние, из файла) — снова ждать их итоги (перезапуск клиента)."""
+    now = time.time()
+    for rec in load()['battles'][-50:]:
+        aid = rec.get('arena')
+        if aid is None or rec.get('src') == 'server':
+            continue
+        if now - float(rec.get('ts') or 0) <= PENDING_MAX_S:
+            _awaiting.add(aid)
+    return len(_awaiting)
+
+
 def _cached_root(arena_id):
     """Итоги боя из локального кэша клиента (fullForm), если событие не пришло."""
     try:
@@ -1246,32 +1263,90 @@ def _cached_root(arena_id):
     return None
 
 
-def _poll_cache(gen, attempt):
+def _request_results(aid):
+    """Запросить итоги у сервера, как окно «Результаты боя» (до конца боя сервер их не даёт)."""
+    try:
+        import BigWorld
+        cache = getattr(BigWorld.player(), 'battleResultsCache', None)
+        if cache is None:
+            return False  # в бою (не аккаунт) — спросим из ангара
+        if time.time() - _inflight.get(aid, 0.0) < 60.0:
+            return True
+
+        def done(*args):
+            _inflight.pop(aid, None)
+            for a in args:
+                if isinstance(a, dict) and apply_results(a):
+                    _log('results via=request arena=%s' % aid)
+                    return
+        _inflight[aid] = time.time()
+        cache.get(int(aid), done)
+        return True
+    except Exception as ex:
+        _inflight.pop(aid, None)
+        _log('results request err=%s' % ex)
+        return False
+
+
+def _poll_results(gen, attempt):
+    """Ждём итоги боёв, из которых вышли раньше конца: кэш клиента → запрос серверу."""
     if gen != _cache_gen or not _awaiting or not learning_enabled():
         return
+    now = time.time()
     for aid in list(_awaiting):
+        rec = _find(aid)
+        if rec is None or rec.get('src') == 'server':
+            _awaiting.discard(aid)
+            continue
+        if now - float(rec.get('ts') or 0) > PENDING_MAX_S:
+            _awaiting.discard(aid)
+            _log('results gave up arena=%s map=%s (local score kept)' % (aid, rec.get('map')))
+            continue
         root = _cached_root(aid)
         if root is not None and apply_results(root):
-            _log('results from cache arena=%s' % aid)
-    if _awaiting and attempt < 8:
+            _log('results via=cache arena=%s' % aid)
+            continue
+        _request_results(aid)
+    if _awaiting:
+        delay = _POLL_DELAYS[attempt] if attempt < len(_POLL_DELAYS) else _POLL_EVERY
         try:
             import BigWorld
-            BigWorld.callback(20.0, lambda: _poll_cache(gen, attempt + 1))
+            BigWorld.callback(delay, lambda: _poll_results(gen, attempt + 1))
         except Exception:
             pass
 
 
-def _on_hangar(*_a, **_k):
+def _start_poll(delay=15.0):
     global _cache_gen
-    if not _awaiting:
-        return
     _cache_gen += 1
     gen = _cache_gen
     try:
         import BigWorld
-        BigWorld.callback(15.0, lambda: _poll_cache(gen, 0))
+        BigWorld.callback(delay, lambda: _poll_results(gen, 0))
     except Exception:
         pass
+
+
+def _on_hangar(*_a, **_k):
+    if not learning_enabled():
+        return
+    resume_pending()  # вход в игру: бои прошлой сессии без итогов
+    if _awaiting:
+        _log('waiting results battles=%d' % len(_awaiting))
+        _start_poll()
+
+
+def _on_client_update(diff=None, *_a, **_k):
+    """Бой закончился для аккаунта (арена ушла из potapovQuestIDs) — итоги уже есть на сервере."""
+    try:
+        ids = ((diff or {}).get('cache') or {}).get('potapovQuestIDs') or {}
+        ended = [aid for aid, v in ids.iteritems() if v is None and aid in _awaiting]
+    except Exception:
+        return
+    if not ended:
+        return
+    _log('battle over arena=%s, requesting results' % ','.join(str(a) for a in ended))
+    _start_poll(3.0)
 
 
 _EVENTS = (
@@ -1279,6 +1354,7 @@ _EVENTS = (
     ('onAvatarBecomeNonPlayer', _on_leave),
     ('onBattleResultsReceived', _on_results),
     ('onAccountShowGUI', _on_hangar),
+    ('onClientUpdated', _on_client_update),
 )
 
 
@@ -1293,8 +1369,8 @@ def init():
             if ev is not None:
                 ev += fn
         _hooked = True
-        _log('hooked learn=%s battles=%d' % (
-            'on' if learning_enabled() else 'off', len(load()['battles'])))
+        _log('hooked learn=%s battles=%d pending=%d' % (
+            'on' if learning_enabled() else 'off', len(load()['battles']), resume_pending()))
     except Exception as ex:
         _log('hook failed err=%s' % ex)
 
@@ -1334,6 +1410,7 @@ def qa_reset_state():
     _live = None
     _awaiting.clear()
     _orphans.clear()
+    _inflight.clear()
 
 
 def qa_record(map_key, cls, square, pos, spawn, won=True, alive=True, dmg=1500, tier=8,
@@ -1364,6 +1441,47 @@ def qa_fake_results(arena_id, won=True, alive=True, dmg=2000, life=300, team=1, 
         'common': {'winnerTeam': team if won else (3 - team), 'duration': 420, 'bonusType': 1},
         'personal': {'avatar': {'team': team}, (comp or 4097): veh},
     }
+
+
+def qa_drive_late_results(arena_id, fail_tries=2, signal=False, **res_kw):
+    """QA: итоги отдаются не сразу (бой ещё идёт) — опрос из ангара их дожидается. → число запросов."""
+    import BigWorld
+    calls, queue = [], []
+
+    class _Cache(object):
+        def get(self, aid, cb):
+            calls.append(aid)
+            if aid != arena_id or calls.count(aid) <= fail_tries:
+                cb(-1, None)  # сервер: бой ещё не закончен
+            else:
+                cb(1, qa_fake_results(aid, **res_kw))
+
+    class _Account(object):
+        battleResultsCache = _Cache()
+
+    saved = dict((k, getattr(BigWorld, k)) for k in ('player', 'callback') if hasattr(BigWorld, k))
+    BigWorld.player = lambda: _Account()
+    BigWorld.callback = lambda delay, fn: queue.append(fn)
+    _inflight.clear()
+    try:
+        if signal:
+            _on_client_update({'cache': {'potapovQuestIDs': {arena_id: None}}})
+        else:
+            _on_hangar()
+        n = 0
+        while queue and n < 40:
+            queue.pop(0)()
+            _inflight.clear()  # без минутной паузы между повторами
+            n += 1
+            if arena_id not in _awaiting:
+                break  # дождались; остальные бои ещё идут
+    finally:
+        for k in ('player', 'callback'):
+            if k in saved:
+                setattr(BigWorld, k, saved[k])
+            elif hasattr(BigWorld, k):
+                delattr(BigWorld, k)
+    return calls.count(arena_id)
 
 
 def sanity_run_memory_tests():
@@ -1479,6 +1597,34 @@ def sanity_run_memory_tests():
                       alive=False, death_t=50, dmg=0, spotted=0)
         qa_record('malinovka', 'lt', u'E5', [0.45, 0.45], home, won=True, dmg=2000, spotted=4)
         tests.append((recommend('lost_city', 'lt', [0.1, 0.1]) is not None, 'unknown_map_bad_square_none'))
+        # погиб рано и вышел: итоги приходят через минуты (после конца боя), даже после перезапуска
+        fresh('late')
+        for aid in (301, 302):
+            s_late = new_session(aid, 'malinovka', 1)
+            s_late.update({'cls': 'mt', 'tier': 8, 'died_t': 90})
+            add_sample(s_late, None, [0.52, 0.88])
+            add_sample(s_late, 60, [0.45, 0.65])
+            store(record_from_session(s_late))
+        tests.append((301 not in _awaiting, 'pending_after_local_record'))
+        qa_reset_state()
+        resume_pending()
+        tests.append((301 not in _awaiting or 302 not in _awaiting, 'pending_survives_restart'))
+        n = qa_drive_late_results(301, fail_tries=2, won=True, alive=False, dmg=1900, life=90)
+        r = _find(301) or {}
+        tests.append((r.get('src') != 'server' or r.get('won') is not True or r.get('dmg') != 1900
+                      or 301 in _awaiting or n < 3, 'late_results_polled'))
+        qa_drive_late_results(302, fail_tries=0, signal=True, won=False, alive=False, dmg=300, life=90)
+        r = _find(302) or {}
+        tests.append((r.get('src') != 'server' or r.get('won') is not False or _awaiting,
+                      'late_results_on_battle_over_signal'))
+        old_s = new_session(303, 'malinovka', 1)
+        old_s.update({'cls': 'mt', 'ts': int(time.time() - PENDING_MAX_S - 60)})
+        add_sample(old_s, None, [0.52, 0.88])
+        add_sample(old_s, 60, [0.45, 0.65])
+        store(record_from_session(old_s))
+        qa_reset_state()
+        resume_pending()
+        tests.append((303 in _awaiting or (_find(303) or {}).get('src') != 'local', 'old_pending_kept_local'))
         # у вражеской базы стартовую метку не ставим
         fresh('enemy')
         for _ in range(4):

@@ -1,0 +1,123 @@
+{
+  "name": "coach_memory_results_later",
+  "type": "coach_memory",
+  "steps": [
+    {
+      "session": {
+        "arena": 701,
+        "map": "malinovka",
+        "cls": "mt",
+        "tier": 8,
+        "spawn": [
+          0.52,
+          0.88
+        ],
+        "path": [
+          [
+            1,
+            25,
+            0.52,
+            0.82
+          ],
+          [
+            25,
+            90,
+            0.45,
+            0.65
+          ]
+        ],
+        "died_t": 90
+      },
+      "expect_record": {
+        "arena": 701,
+        "square": "G5",
+        "src": "local",
+        "alive": false
+      },
+      "expect_pending": {
+        "701": true
+      }
+    },
+    {
+      "session": {
+        "arena": 702,
+        "map": "malinovka",
+        "cls": "mt",
+        "tier": 8,
+        "spawn": [
+          0.52,
+          0.88
+        ],
+        "path": [
+          [
+            1,
+            25,
+            0.52,
+            0.82
+          ],
+          [
+            25,
+            90,
+            0.45,
+            0.65
+          ]
+        ],
+        "died_t": 80
+      },
+      "expect_pending": {
+        "701": true,
+        "702": true
+      }
+    },
+    {
+      "restart": true,
+      "expect_pending": {
+        "701": true,
+        "702": true
+      },
+      "total": 2
+    },
+    {
+      "results_later": {
+        "arena": 701,
+        "fail_tries": 3,
+        "won": true,
+        "alive": false,
+        "dmg": 2100,
+        "life": 90
+      },
+      "expect_record": {
+        "arena": 701,
+        "won": true,
+        "src": "server",
+        "alive": false,
+        "scored": true,
+        "count": 1
+      },
+      "expect_pending": {
+        "701": false,
+        "702": true
+      }
+    },
+    {
+      "results_later": {
+        "arena": 702,
+        "fail_tries": 0,
+        "signal": true,
+        "won": false,
+        "alive": false,
+        "dmg": 400,
+        "life": 80
+      },
+      "expect_record": {
+        "arena": 702,
+        "won": false,
+        "src": "server"
+      },
+      "expect_pending": {
+        "702": false
+      },
+      "total": 2
+    }
+  ]
+}

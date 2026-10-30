@@ -795,6 +795,20 @@ def _run_coach_memory(mods, sc, exp, res):
                 rec = _memory_session(cm, step['session'])
                 if step.get('expect_no_record') and rec is not None:
                     res.fail('%s: recorded while it must not' % tag)
+            if step.get('restart'):  # перезапуск клиента: память с диска, ожидание итогов из файла
+                cm.qa_reset_state()
+                cm.resume_pending()
+            if step.get('results_later'):
+                r = dict(step['results_later'])
+                aid = r.pop('arena')
+                tries = int(r.pop('fail_tries', 2))
+                n = cm.qa_drive_late_results(aid, fail_tries=tries, signal=bool(r.pop('signal', False)), **r)
+                if n <= tries:
+                    res.fail('%s: results requested %d times, server failed %d' % (tag, n, tries))
+            if 'expect_pending' in step:
+                for aid, want in sorted(step['expect_pending'].items()):
+                    if (int(aid) in cm._awaiting) != bool(want):
+                        res.fail('%s: arena %s pending=%s want %s' % (tag, aid, int(aid) in cm._awaiting, want))
             if step.get('results'):
                 r = step['results']
                 cm.apply_results(cm.qa_fake_results(
