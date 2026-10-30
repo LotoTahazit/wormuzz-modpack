@@ -10,11 +10,16 @@
 BattleTeamsBasesController.invalidateTeamBasePoints подменяем звук в его __sounds[baseTeam] — дальше
 игра сама глушит его, когда захват сбит или кончился. Нашу базу захватили — «банкрот»
 (invalidateTeamBaseCaptured), отдельная галочка.
+
+1.2.0: выстрел САУ (Vehicle.showShooting) — курица / «пиу» / вперемешку: случайный звук без повтора подряд,
+новые события банка XVM wormuzz_arty_* (installer/_build_capture_chimes.py). Звуки XVM плоские (без
+расстояния), поэтому чужая арта — только ближе ARTY_RANGE_M, своя — всегда.
 """
+import random
 import BigWorld
 
 LINKAGE = 'wormuzz.capture_sound'
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 _PREFIX = '[wormuzz.capture_sound] '
 _CHOICES = (  # (подпись, событие); None = сирена клиента
     (u'Таймер', 'wormuzz_capture_timer'),
@@ -23,7 +28,12 @@ _CHOICES = (  # (подпись, событие); None = сирена клиен
     (u'Без звука', 'wormuzz_capture_off'),
 )
 _SLOTS = (('ours', '_BASE_CAPTURE_SOUND_NAME_ALLY'), ('enemy', '_BASE_CAPTURE_SOUND_NAME_ENEMY'))
-DEFAULTS = {'enabled': True, 'ours': 0, 'enemy': 3, 'bankrupt': True}
+DEFAULTS = {'enabled': True, 'ours': 0, 'enemy': 3, 'bankrupt': True, 'arty': 0}
+_ARTY_CHOICES = (u'Курица', u'«Пиу-пиу»', u'Вперемешку', u'Выключено')
+_CHICKEN = tuple('wormuzz_arty_chicken_%d' % i for i in range(1, 8))
+_PIU = tuple('wormuzz_arty_piu_%d' % i for i in range(1, 4))
+ARTY_RANGE_M = 300.0
+_ARTY_DEDUP_S = 0.5  # предсказанный выстрел + серверный — один звук
 # последние URGENT_S секунд захвата — тот же звук вдвое чаще; сирена и тишина — без ускорения
 URGENT_S = 10.0
 _FAST = {'wormuzz_capture_timer': 'wormuzz_capture_timer_fast',
@@ -38,6 +48,9 @@ _orig = {}  # исходные методы BattleTeamsBasesController
 _urgent = {}  # baseTeam -> звук «последних секунд», который мы поставили
 _bankrupt_done = set()
 _keep = []  # держим «банкрот», пока звучит
+_arty_last = {}  # vid -> время последнего звука
+_arty_prev = [None]  # последний звук — не повторяем подряд
+_arty_keep = []
 
 
 def _log(msg):
@@ -70,12 +83,14 @@ def apply_settings():
         event = _event(key) if _settings.get('enabled', True) else None
         setattr(tbc, attr, event or _vanilla[attr])
     _patch_ctrl(tbc)
-    _log('ours=%s enemy=%s' % tuple(getattr(tbc, a, '?') for _, a in _SLOTS))
+    _patch_vehicle()
+    _log('ours=%s enemy=%s arty=%s' % (tuple(getattr(tbc, a, '?') for _, a in _SLOTS)
+                                       + (_settings.get('arty', 0),)))
 
 
 def _patch_ctrl(tbc):
     cls = getattr(tbc, 'BattleTeamsBasesController', None)
-    if cls is None or _orig:
+    if cls is None or 'points' in _orig:
         return
     _orig['points'] = cls.invalidateTeamBasePoints
     _orig['captured'] = cls.invalidateTeamBaseCaptured
@@ -162,6 +177,73 @@ def _bankrupt(ctrl, base_team, rest):
         _log('bankrupt base=%s' % base_team)
 
 
+def _patch_vehicle():
+    if 'shoot' in _orig:
+        return
+    try:
+        from Vehicle import Vehicle
+    except ImportError as ex:
+        _log('Vehicle unavailable: %s' % ex)
+        return
+    _orig['shoot'] = Vehicle.showShooting
+    Vehicle.showShooting = _shoot_hook
+
+
+def _arty_pool():
+    if not _settings.get('enabled', True):
+        return ()
+    try:
+        mode = int(_settings.get('arty', 0))
+    except (TypeError, ValueError):
+        mode = 0
+    return {0: _CHICKEN, 1: _PIU, 2: _CHICKEN + _PIU}.get(mode, ())
+
+
+def _is_spg(veh):
+    try:
+        return 'SPG' in veh.typeDescriptor.type.tags
+    except Exception:
+        return False
+
+
+def _far(veh):
+    """Дальше ARTY_RANGE_M от камеры (своя арта — никогда)."""
+    try:
+        if veh.id == BigWorld.player().playerVehicleID:
+            return False
+        p, c = veh.position, BigWorld.camera().position
+        return (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2 > ARTY_RANGE_M ** 2
+    except Exception:
+        return False
+
+
+def _arty(veh):
+    pool = _arty_pool()
+    if not pool or not _is_spg(veh) or _far(veh):
+        return
+    now = BigWorld.time()
+    vid = getattr(veh, 'id', None)
+    if now - _arty_last.get(vid, -100.0) < _ARTY_DEDUP_S:
+        return
+    _arty_last[vid] = now
+    event = random.choice([e for e in pool if e != _arty_prev[0]] or list(pool))
+    _arty_prev[0] = event
+    snd = _sound2d(event)
+    if snd is not None:
+        snd.play()
+        _arty_keep.append(snd)
+        del _arty_keep[:-4]
+
+
+def _shoot_hook(self, *args, **kwargs):
+    out = _orig['shoot'](self, *args, **kwargs)
+    try:
+        _arty(self)
+    except Exception as ex:
+        _log('arty failed: %s' % ex)
+    return out
+
+
 def _captured_hook(self, base_team, *args, **kwargs):
     try:
         _bankrupt(self, base_team, args)
@@ -174,17 +256,21 @@ def _template(templates):
     names = [c[0] for c in _CHOICES]
     return {
         'modDisplayName': u'wormuZZ · Звук захвата базы',
-        'settingsVersion': 2,
+        'settingsVersion': 3,
         'enabled': bool(_settings.get('enabled', True)),
         'column1': [
             templates.createDropdown(u'Захватывают нашу базу', 'ours', names, _settings['ours']),
             templates.createDropdown(u'Мы захватываем базу врага', 'enemy', names, _settings['enemy']),
             templates.createCheckbox(u'«Банкрот», когда нашу базу захватили', 'bankrupt',
                                      bool(_settings.get('bankrupt', True))),
+            templates.createDropdown(u'Выстрел арты (своя и рядом)', 'arty', list(_ARTY_CHOICES),
+                                     _settings.get('arty', 0)),
         ],
         'column2': [
             templates.createLabel(u'Таймер и сердцебиение повторяются, пока идёт захват, '
                                   u'а последние 10 секунд — вдвое чаще. «Сирена» — звук самой игры.'),
+            templates.createLabel(u'Выстрел арты: каждый раз другой звук. Чужая САУ — ближе 300 м, '
+                                  u'своя — всегда. Сам выстрел остаётся.'),
         ],
     }
 
@@ -252,8 +338,11 @@ def fini():
         for attr, name in _vanilla.items():
             setattr(tbc, attr, name)
         cls = getattr(tbc, 'BattleTeamsBasesController', None)
-        if cls is not None and _orig:
+        if cls is not None and 'points' in _orig:
             cls.invalidateTeamBasePoints = _orig.pop('points')
             cls.invalidateTeamBaseCaptured = _orig.pop('captured')
+        if 'shoot' in _orig:
+            from Vehicle import Vehicle
+            Vehicle.showShooting = _orig.pop('shoot')
     except Exception:
         pass

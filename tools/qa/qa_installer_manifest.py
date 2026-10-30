@@ -217,6 +217,17 @@ _CHIME_BANKS = (
 )
 
 
+_ARTY_EVENTS = (['wormuzz_arty_chicken_%d' % i for i in range(1, 8)]
+                + ['wormuzz_arty_piu_%d' % i for i in range(1, 4)])
+
+
+def _fnv(name):
+    h = 2166136261
+    for c in bytearray(name.lower().encode('ascii')):
+        h = ((h * 16777619) & 0xFFFFFFFF) ^ c
+    return h
+
+
 def _check_capture_chime(res):
     """Захват базы без сирены: EXPROMT soundMapping + PCM в банке XVM (_build_capture_chimes.py)."""
     import struct
@@ -260,6 +271,28 @@ def _check_capture_chime(res):
             p += 5 + size
         if ok != set(_CHIME_SOUNDS):
             res.fail('%s: capture sounds missing (XVM siren back?) - run installer/_build_capture_chimes.py' % rel)
+        # выстрел арты: новые события wormuzz_arty_* -> Play -> Sound (PCM, медиа в DIDX)
+        objs, p = {}, o + 4
+        for _ in range(struct.unpack_from('<I', raw, o)[0]):
+            otype = ord(raw[p:p + 1])
+            size, oid = struct.unpack_from('<II', raw, p + 1)
+            objs[oid] = (otype, raw[p + 5:p + 5 + size])
+            p += 5 + size
+        missing = []
+        for name in _ARTY_EVENTS:
+            try:
+                ev = objs[_fnv(name)]
+                act = objs[struct.unpack_from('<I', ev[1], 5)[0]]
+                snd = objs[struct.unpack_from('<I', act[1], 6)[0]]
+                plugin = struct.unpack_from('<I', snd[1], 4)[0]
+                src, msize = struct.unpack_from('<II', snd[1], 9)
+                if not (ev[0] == 4 and act[0] == 3 and snd[0] == 2 and plugin == 0x00010001
+                        and didx.get(src, (0, -1))[1] == msize):
+                    missing.append(name)
+            except (KeyError, struct.error):
+                missing.append(name)
+        if missing:
+            res.fail('%s: arty sounds missing %s - run installer/_build_capture_chimes.py' % (rel, missing))
 
 
 def _check_lesta_reticle(res):
@@ -303,7 +336,7 @@ def _check_capture_sound_mod(res):
     src = os.path.join(INSTALLER_DIR, '..', 'wormuzz_capture_sound', 'src', 'res', 'scripts', 'client', 'gui', 'mods',
                        'mod_wormuzz_capture_sound.py')
     names = ('BigWorld', 'gui', 'gui.battle_control', 'gui.battle_control.controllers',
-             'gui.battle_control.controllers.team_bases_ctrl', 'gui.modsSettingsApi', 'SoundGroups')
+             'gui.battle_control.controllers.team_bases_ctrl', 'gui.modsSettingsApi', 'SoundGroups', 'Vehicle')
     saved = dict((n, sys.modules.get(n)) for n in names)
     try:
         bw = types.ModuleType('BigWorld')
@@ -339,10 +372,30 @@ def _check_capture_sound_mod(res):
         tbc.BattleTeamsBasesController = _Ctrl
         sg = types.ModuleType('SoundGroups')
         sg.g_instance = type('G', (object,), {'getSound2D': lambda s, name: _Snd(name)})()
+        clock = [100.0]
+        bw.time = lambda: clock[0]
+
+        class _P(object):
+            def __init__(self, x, z):
+                self.x, self.y, self.z = x, 0.0, z
+
+        bw.camera = lambda: type('Cam', (object,), {'position': _P(0.0, 0.0)})()
+        bw.player = lambda: type('Pl', (object,), {'playerVehicleID': 7, 'team': 1})()
+
+        class _Veh(object):
+            def __init__(self, vid, tags, x):
+                self.id, self.position = vid, _P(x, 0.0)
+                self.typeDescriptor = type('D', (object,), {'type': type('T', (object,), {'tags': frozenset(tags)})()})()
+
+            def showShooting(self, *args):
+                pass
+        vmod = types.ModuleType('Vehicle')
+        vmod.Vehicle = _Veh
         for n in names[:5]:
             sys.modules[n] = types.ModuleType(n)
         sys.modules['BigWorld'] = bw
         sys.modules['SoundGroups'] = sg
+        sys.modules['Vehicle'] = vmod
         sys.modules[names[4]] = tbc
         sys.modules[names[3]].team_bases_ctrl = tbc
         sys.modules.pop('gui.modsSettingsApi', None)
@@ -394,7 +447,44 @@ def _check_capture_sound_mod(res):
         c2.invalidateTeamBaseCaptured(1, 1)
         if played:
             res.fail('capture_sound: "bankrupt" off in settings must stay silent')
+        # 1.2.0: выстрел арты — курица / «пиу», без повтора подряд, чужая — только рядом
+        mod._on_changed(mod.LINKAGE, {'arty': 0})
+        spg, tank = _Veh(21, ['SPG'], 120.0), _Veh(22, ['mediumTank'], 50.0)
+        far_spg, own_far = _Veh(23, ['SPG'], 600.0), _Veh(7, ['SPG'], 900.0)
+        del played[:]
+        for _ in range(12):
+            clock[0] += 3.0
+            spg.showShooting(1, 0)
+        if len(played) != 12 or any(not p.startswith('wormuzz_arty_chicken_') for p in played):
+            res.fail('capture_sound: SPG shot must cluck every time: %s' % played)
+        if any(a == b for a, b in zip(played, played[1:])) or len(set(played)) < 4:
+            res.fail('capture_sound: arty sounds must vary and not repeat in a row: %s' % played)
+        del played[:]
+        clock[0] += 3.0
+        spg.showShooting(1, 0)
+        spg.showShooting(1, 0)  # предсказанный + серверный выстрел — один звук
+        tank.showShooting(1, 0)
+        far_spg.showShooting(1, 0)
+        if len(played) != 1:
+            res.fail('capture_sound: one sound per SPG shot, none for tanks / far SPG: %s' % played)
+        own_far.showShooting(1, 0)
+        if len(played) != 2:
+            res.fail('capture_sound: own SPG must cluck at any distance: %s' % played)
+        mod._on_changed(mod.LINKAGE, {'arty': 1})
+        del played[:]
+        clock[0] += 3.0
+        spg.showShooting(1, 0)
+        if not played or not played[0].startswith('wormuzz_arty_piu_'):
+            res.fail('capture_sound: "piu" mode must play piu: %s' % played)
+        mod._on_changed(mod.LINKAGE, {'arty': 3})
+        del played[:]
+        clock[0] += 3.0
+        spg.showShooting(1, 0)
+        if played:
+            res.fail('capture_sound: arty sound off must stay silent: %s' % played)
         mod.fini()
+        if getattr(_Veh.showShooting, '__name__', '') == '_shoot_hook':
+            res.fail('capture_sound: fini must restore Vehicle.showShooting')
         xc = read_text(os.path.join(INSTALLER_DIR, 'EXPROMT_MAX', 'sounds.xc'))
         for _, ev in mod._CHOICES:
             if ev and not re.search(r'"%s"\s*:' % ev, xc):

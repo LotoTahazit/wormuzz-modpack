@@ -7,7 +7,11 @@ wormuzz_capture_timer / _heartbeat / _off, EXPROMT sounds.xc (XVM soundMapping) 
 xvm_battleEnd_5_sec / xvm_battleEnd_30_sec / тишину. Эти события XVM в EXPROMT выключены; скрипт кладёт
 в банк XVM на их место дорожки по 2 минуты. Последние 10 секунд захвата мод переключает на ту же дорожку
 вдвое чаще (wormuzz_capture_*_fast -> xvm_battleEnd_1_min / _2_min), а захват нашей базы — «банкрот»
-(wormuzz_capture_bankrupt -> xvm_battleEnd_3_min, свой синтез: нисходящие «духовые», не запись из передачи). Новых объектов в банк не добавляем: меняются только DIDX/DATA
+(wormuzz_capture_bankrupt -> xvm_battleEnd_3_min, свой синтез: нисходящие «духовые», не запись из передачи).
+Выстрел САУ (тот же мод, «Выстрел арты»): клипы installer/sounds/arty_*.wav (≤1 с, источники — README.txt)
+кладутся в банк XVM как НОВЫЕ события wormuzz_arty_chicken_N / wormuzz_arty_piu_N (Sound + Play + Event по
+образцу xvm_battleEnd_5_sec, ребёнок того же actor-mixer -> Master Audio Bus). Свои события XVM не трогаем.
+Id новых объектов — FNV-1 от имени (событие вызывается по имени), повторный запуск только обновляет звук. Новых объектов в банк не добавляем: меняются только DIDX/DATA
 и у двух Sound-объектов кодек Vorbis -> PCM и размер. Повторный запуск даёт тот же результат.
 
   python _build_capture_chimes.py [папка для wav-превью]
@@ -19,6 +23,7 @@ import math
 import os
 import struct
 import sys
+import wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BANKS = (
@@ -47,6 +52,12 @@ FAST_LENGTH = 20.0  # хватает с запасом: игра глушит з
 PEAK = 0.9  # громкость дорожек (доля полной шкалы); было 0.6 / 0.7 — тонуло в бою
 PEAK_FAST = 0.95
 BRASS = ((1, 1.0), (2, 0.62), (3, 0.45), (4, 0.3), (5, 0.2), (6, 0.12), (7, 0.07))
+# Выстрел арты: новые события банка XVM (имя события -> клип installer/sounds/<имя без wormuzz_>.wav)
+SOUNDS_DIR = os.path.join(HERE, 'sounds')
+ARTY_EVENTS = (['wormuzz_arty_chicken_%d' % i for i in range(1, 8)]
+               + ['wormuzz_arty_piu_%d' % i for i in range(1, 4)])
+TEMPLATE_EVENT = 'xvm_battleEnd_5_sec'  # Play -> Sound (in-memory) в actor-mixer XVM: образец новых
+MIXER = 609692383  # actor-mixer XVM -> Master Audio Bus
 
 
 def _hit(freq, partials, seconds, attack, sweep=None):
@@ -121,10 +132,35 @@ def _bankrupt():
     return struct.pack('<%dh' % total, *[int(round(v * g * 32767)) for v in out])
 
 
+def _clip(name):
+    """PCM-клип из installer/sounds (16 кГц моно 16 бит, ≤1 с)."""
+    w = wave.open(os.path.join(SOUNDS_DIR, name), 'rb')
+    assert (w.getframerate(), w.getnchannels(), w.getsampwidth()) == (SR, 1, 2), name
+    pcm = w.readframes(w.getnframes())
+    assert len(pcm) <= SR * 2, '%s longer than 1 s' % name
+    return pcm
+
+
+def fnv(name):
+    """Id Wwise по имени (FNV-1 32 от строки в нижнем регистре)."""
+    h = 2166136261
+    for c in bytearray(name.lower().encode('ascii')):
+        h = ((h * 16777619) & 0xFFFFFFFF) ^ c
+    return h
+
+
+def arty_ids(name):
+    """(событие, действие Play, Sound, медиа) для нового события."""
+    return fnv(name), fnv(name + '_act'), fnv(name + '_snd'), fnv(name + '_wem')
+
+
 def sounds():
-    return {SOUND_TIMER: _timer(), SOUND_HEARTBEAT: _heartbeat(),
-            SOUND_TIMER_FAST: _timer_fast(), SOUND_HEARTBEAT_FAST: _heartbeat_fast(),
-            SOUND_BANKRUPT: _bankrupt()}
+    out = {SOUND_TIMER: _timer(), SOUND_HEARTBEAT: _heartbeat(),
+           SOUND_TIMER_FAST: _timer_fast(), SOUND_HEARTBEAT_FAST: _heartbeat_fast(),
+           SOUND_BANKRUPT: _bankrupt()}
+    for name in ARTY_EVENTS:
+        out[arty_ids(name)[2]] = _clip(name[len('wormuzz_'):] + '.wav')
+    return out
 
 
 def wem_pcm(pcm):
@@ -152,6 +188,135 @@ def _sections(raw):
         off += 8 + size
     assert off == len(raw), 'bank tail'
     return out
+
+
+def _objects(hirc):
+    """HIRC -> [[тип, id, тело]] (тело с id в начале)."""
+    out, p = [], 4
+    for _ in range(struct.unpack_from('<I', hirc, 0)[0]):
+        otype, size = hirc[p], struct.unpack_from('<I', hirc, p + 1)[0]
+        body = bytes(hirc[p + 5:p + 5 + size])
+        out.append([otype, struct.unpack_from('<I', body, 0)[0], body])
+        p += 5 + size
+    assert p == len(hirc), 'HIRC parse'
+    return out
+
+
+def _hirc_bytes(objs):
+    return struct.pack('<I', len(objs)) + b''.join(
+        struct.pack('<BI', t, len(b)) + b for t, _, b in objs)
+
+
+def node_parent(otype, body, layout='wg'):
+    """DirectParentID из NodeBaseParams.
+
+    wg (Wwise 2022): FX override, FX, metadata override, metadata, bus, parent;
+    lesta (старше): FX override, FX, override attachment, bus, parent — на байт короче."""
+    p = (18 if otype == 2 else 4) + 1
+    nfx = bytearray(body[p:p + 1])[0]
+    p += 1
+    if nfx:
+        p += 1 + nfx * 7
+    if layout == 'wg':
+        p += 1
+        nmeta = bytearray(body[p:p + 1])[0]
+        p += 1 + nmeta * 6
+    else:
+        p += 1
+    return struct.unpack_from('<I', body, p + 4)[0]
+
+
+def _layout(objs):
+    """Формат NodeBaseParams банка: тот, где родитель образцового звука — actor-mixer XVM."""
+    by_id = dict((o[1], o) for o in objs)
+    snd = by_id[SOUND_TIMER]
+    for layout in ('wg', 'lesta'):
+        if node_parent(2, snd[2], layout) == MIXER:
+            return layout
+    raise AssertionError('unknown NodeBaseParams layout')
+
+
+def _mixer_tail(objs):
+    layout = _layout(objs)
+    kids = sorted(i for t, i, b in objs if t in (2, 5) and node_parent(t, b, layout) == MIXER)
+    return kids, struct.pack('<I', len(kids)) + b''.join(struct.pack('<I', k) for k in kids)
+
+
+def add_events(raw, names):
+    """Новые события Play -> Sound по образцу TEMPLATE_EVENT (если ещё нет); медиа — заглушка, звук кладёт patch_bank."""
+    secs = _sections(raw)
+    by_tag = dict((t, i) for i, (t, _) in enumerate(secs))
+    objs = _objects(secs[by_tag[b'HIRC']][1])
+    by_id = dict((o[1], o) for o in objs)
+    tev = by_id[fnv(TEMPLATE_EVENT)]
+    assert tev[0] == 4 and bytearray(tev[2][4:5])[0] == 1 and len(tev[2]) == 9, 'template event'
+    tact = by_id[struct.unpack_from('<I', tev[2], 5)[0]]
+    assert tact[0] == 3 and struct.unpack_from('<H', tact[2], 4)[0] == 0x0403, 'template action is not Play'
+    tsnd = by_id[struct.unpack_from('<I', tact[2], 6)[0]]
+    assert tsnd[0] == 2 and node_parent(2, tsnd[2], _layout(objs)) == MIXER, 'template sound'
+    mixer = by_id[MIXER]
+    kids, tail = _mixer_tail(objs)
+    assert mixer[0] == 7 and mixer[2].endswith(tail), 'actor-mixer children layout'
+    didx = secs[by_tag[b'DIDX']][1]
+    entries = [struct.unpack_from('<III', didx, i) for i in range(0, len(didx), 12)]
+    new_snd, groups_new, media_new = [], [], []
+    for name in names:
+        eid, aid, sid, mid = arty_ids(name)
+        if eid in by_id:
+            assert by_id.get(sid, [0])[0] == 2, 'event %s exists without its sound' % name
+            continue
+        assert not ({aid, sid} & set(by_id)) and mid not in [e[0] for e in entries], 'id clash ' + name
+        sb = bytearray(tsnd[2])
+        struct.pack_into('<I', sb, 0, sid)
+        struct.pack_into('<I', sb, 9, mid)
+        struct.pack_into('<I', sb, 13, 0)
+        ab = bytearray(tact[2])
+        struct.pack_into('<I', ab, 0, aid)
+        struct.pack_into('<I', ab, 6, sid)
+        new_snd.append([2, sid, bytes(sb)])
+        groups_new.append((eid, [[3, aid, bytes(ab)], [4, eid, struct.pack('<IBI', eid, 1, aid)]]))
+        media_new.append(mid)
+    if not new_snd:
+        return raw
+    i_mix = objs.index(mixer)
+    kids2 = sorted(kids + [o[1] for o in new_snd])
+    mixer[2] = mixer[2][:-len(tail)] + struct.pack('<I', len(kids2)) + b''.join(
+        struct.pack('<I', k) for k in kids2)
+    head = objs[:i_mix] + new_snd + [mixer]
+    groups, cur = [], []
+    for o in objs[i_mix + 1:]:  # действия + событие, события по возрастанию id (как пишет Wwise)
+        cur.append(o)
+        if o[0] == 4:
+            groups.append((o[1], cur))
+            cur = []
+    assert not cur, 'objects after the last event'
+    groups = sorted(groups + groups_new, key=lambda g: g[0])
+    secs[by_tag[b'HIRC']][1] = _hirc_bytes(head + [o for _, g in groups for o in g])
+    entries = sorted(entries + [(m, 0, 0) for m in media_new])  # заглушки; DATA пересоберёт patch_bank
+    secs[by_tag[b'DIDX']][1] = b''.join(struct.pack('<III', *e) for e in entries)
+    return b''.join(t + struct.pack('<I', len(b)) + b for t, b in secs)
+
+
+def check_bank(raw):
+    """Самопроверка: секции, HIRC, медиа в DIDX/DATA, дети actor-mixer, новые события на месте."""
+    secs = dict(_sections(raw))
+    objs = _objects(secs[b'HIRC'])
+    by_id = dict((o[1], o) for o in objs)
+    didx = dict((struct.unpack_from('<I', secs[b'DIDX'], i)[0], struct.unpack_from('<II', secs[b'DIDX'], i + 4))
+                for i in range(0, len(secs[b'DIDX']), 12))
+    for mid, (off, size) in didx.items():
+        assert off + size <= len(secs[b'DATA']), 'DIDX outside DATA'
+    for t, i, b in objs:
+        if t == 2:
+            src, size = struct.unpack_from('<II', b, 9)
+            assert src in didx and didx[src][1] == size, 'sound %d media' % i
+    kids, tail = _mixer_tail(objs)
+    assert by_id[MIXER][2].endswith(tail), 'actor-mixer children'
+    for name in ARTY_EVENTS:
+        eid, aid, sid, mid = arty_ids(name)
+        assert by_id[eid][0] == 4 and by_id[aid][0] == 3 and by_id[sid][0] == 2, name
+        assert sid in kids, name
+    return True
 
 
 def patch_bank(raw, pcm_by_sound):
@@ -199,6 +364,7 @@ def main():
         names = {SOUND_TIMER: 'capture_timer.wav', SOUND_HEARTBEAT: 'capture_heartbeat.wav',
                  SOUND_TIMER_FAST: 'capture_timer_fast.wav', SOUND_HEARTBEAT_FAST: 'capture_heartbeat_fast.wav',
                  SOUND_BANKRUPT: 'capture_bankrupt.wav'}
+        names.update((arty_ids(n)[2], n[len('wormuzz_'):] + '.wav') for n in ARTY_EVENTS)
         for sid, data in pcm.items():
             with open(os.path.join(preview_dir, names[sid]), 'wb') as f:
                 f.write(wav_preview(data))
@@ -208,7 +374,8 @@ def main():
             continue
         with open(path, 'rb') as f:
             raw = f.read()
-        out = patch_bank(raw, pcm)
+        out = patch_bank(add_events(raw, ARTY_EVENTS), pcm)
+        check_bank(out)
         if out != raw:
             with open(path, 'wb') as f:
                 f.write(out)
