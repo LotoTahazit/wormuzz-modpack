@@ -71,19 +71,22 @@ def draw_traffic(d):
 
 
 def draw_clearshot(d):
-    # миникарта + яркий враг в LOS
+    # миникарта: враг на линии огня из твоего ствола горит и мигает голубым
     d.rectangle([18, 34, 150, 148], fill='#1A2A18', outline=GREY)
     for i in range(1, 4):
         d.line([(18 + i * 33, 34), (18 + i * 33, 148)], fill='#2A3A28')
         d.line([(18, 34 + i * 28), (150, 34 + i * 28)], fill='#2A3A28')
     d.ellipse([40, 110, 52, 122], fill=GREEN)  # свой
-    d.ellipse([108, 48, 124, 64], fill=RED)    # враг в LOS — ярче
-    d.ellipse([112, 52, 120, 60], fill=GOLD)
     d.line([(46, 116), (116, 56)], fill=GOLD, width=1)
-    ctext(d, (214, 70), 'LOS', 18, GOLD, True)
-    ctext(d, (214, 98), 'прострел', 13, WHITE)
-    ctext(d, (214, 122), 'ярче на карте', 12, GREY)
-    ctext(d, (144, 150), 'без своих маркеров', 11, GREY)
+    d.ellipse([98, 38, 134, 74], outline=BLUE, width=2)  # голубая вспышка
+    d.ellipse([104, 44, 128, 68], outline='#1C6EA8', width=1)
+    d.ellipse([108, 48, 124, 64], fill=RED)  # враг — горит
+    d.ellipse([111, 51, 121, 61], fill='#FF8A80')
+    d.ellipse([70, 64, 82, 76], fill='#7A2A24')  # враг за камнем — без подсветки
+    ctext(d, (218, 66), 'есть прострел', 14, WHITE, True)
+    ctext(d, (218, 90), 'враг мигает', 12, GREY)
+    ctext(d, (218, 108), 'голубым', 13, BLUE, True)
+    ctext(d, (218, 136), 'видно только тебе', 11, GREY)
 
 
 def draw_gunmarks(d):

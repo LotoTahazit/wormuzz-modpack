@@ -13,6 +13,7 @@ if not defined WORMUZZ_MT_PY27 if exist "%HERE%.cache\py27\tools\python.exe" set
 "%WORMUZZ_MT_PY27%" "%HERE%_pack_no_elevate_mt.py" || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%..\wormuzz_capture_sound\_pack.py" --mt || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%..\wormuzz_voice_retry\_pack.py" --mt || exit /b 1
+"%WORMUZZ_MT_PY27%" "%HERE%..\wormuzz_clear_shot\_pack.py" --mt || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%..\wormuzz_dispersion\_pack.py" --mt || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%..\wormuzz_responsive_reticle\_pack.py" --mt || exit /b 1
 "%WORMUZZ_MT_PY27%" "%HERE%_pack_nidin_mt.py" || exit /b 1

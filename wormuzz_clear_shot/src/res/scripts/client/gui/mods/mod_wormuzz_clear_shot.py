@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """Подсветка на миникарте прострела (wormuZZ).
 
+v1.5.0: и «Мир танков» (Lesta 1.46): там рельеф — BigWorld.collideSegment (без wg_, те же
+  аргументы); миникарта, gunRotator и collideDynamicAndStatic те же, что в WG. Голубая вспышка —
+  wormuzz.coach_marker.mtmod (теперь красит FirstTarget* и для Lesta).
 v1.4.2: иконка горит ровно (highlight) и раз в _PULSE_EVERY вспыхивает ванильной анимацией
   «враг обнаружен» (firstEnemy / enemySPG — getSpottedAnimation). Красная она как «Поддержите
   огнём» союзника — wormuzz.coach_marker (WG, ставится и с прострелом) красит её в голубой. В 1.4.1
@@ -40,7 +43,7 @@ import logging
 import BigWorld
 import Math
 
-_VERSION = '1.4.2'
+_VERSION = '1.5.0'
 _log = logging.getLogger('wormuzz.clear_shot')
 
 PERIOD = 0.2
@@ -270,11 +273,16 @@ def _hit_distance(collision, start):
         return None
 
 
+def _collide_segment():
+    """WG: wg_collideSegment; «Мир танков»: collideSegment (та же сигнатура и флаги)."""
+    return getattr(BigWorld, 'wg_collideSegment', None) or getattr(BigWorld, 'collideSegment', None)
+
+
 def _static_blocks(start, end, enemy_dist):
     """True if terrain/static segment hits clearly BEFORE the enemy."""
     try:
         space_id = BigWorld.player().spaceID
-        hit = BigWorld.wg_collideSegment(space_id, start, end, 128)
+        hit = _collide_segment()(space_id, start, end, 128)
     except Exception:
         return False, 'static_api_fail'
     if hit is None:

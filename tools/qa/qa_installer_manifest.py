@@ -101,6 +101,13 @@ def _check_shared_py_macro(res):
     if os.path.isfile(mt):
         _check_coach_marker(res, 'mir_tanki_mods/smart_guide/mods/payload/wormuzz.coach_marker.mtmod',
                             re.search(r'#define\s+LestaClientVersion\s+"([^"]+)"', read_text(mt)))
+        mt_src = _iss_active_source(read_text(mt))
+        cs_lines = [l for l in mt_src if 'wormuzz.clear_shot.mtmod' in l]
+        if not cs_lines or 'rvf\\clearshot' not in cs_lines[0]:
+            res.fail('Lesta installer must ship wormuzz.clear_shot.mtmod under rvf\\clearshot')
+        cm_lines = [l for l in mt_src if 'wormuzz.coach_marker.mtmod' in l]
+        if not cm_lines or 'rvf\\clearshot' not in cm_lines[0]:
+            res.fail('Lesta coach_marker must install with rvf\\clearshot too (blue clear-shot flash)')
 
 
 def _check_hit_colors_bc7(res):

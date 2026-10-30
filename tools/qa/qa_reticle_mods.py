@@ -459,7 +459,32 @@ def _check_clear_shot(cs, stubs, res):
     stubs['BigWorld'].player().gunRotator = None
     if cs._alive(_Veh(V(), alive=False)) or not cs._alive(my):
         res.fail('clear_shot: Vehicle.isAlive() is a method — dead/alive check broken')
+    _check_clear_shot_lesta(cs, stubs, res)
     _check_clear_shot_light(cs, stubs, res, _Veh)
+
+
+def _check_clear_shot_lesta(cs, stubs, res):
+    """1.5.0: «Мир танков» — рельеф BigWorld.collideSegment (без wg_): камень перед врагом режет прострел."""
+    bw = stubs['BigWorld']
+    orig = bw.wg_collideSegment
+    calls = []
+
+    class _Hit(object):
+        closestPoint = _V(4.0, 0.0, 0.0)
+
+    def _lesta(space, a, b, *flags):
+        calls.append(flags)
+        return _Hit()
+
+    del bw.wg_collideSegment
+    bw.collideSegment = _lesta
+    try:
+        blocked, why = cs._static_blocks(_V(0.0, 0.0, 0.0), _V(10.0, 0.0, 0.0), 10.0)
+        if not calls or not blocked:
+            res.fail('clear_shot: Lesta collideSegment not used -> rock before enemy counts as clear: %r' % (why,))
+    finally:
+        bw.wg_collideSegment = orig
+        del bw.collideSegment
 
 
 def _check_clear_shot_light(cs, stubs, res, Veh):

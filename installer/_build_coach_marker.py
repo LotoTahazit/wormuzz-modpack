@@ -8,9 +8,9 @@ gui/flash/battleStaticMarkers.swf (флаг над землёй, FlagMarkerUI), 
 У 3D-флага общие с «Внимание на точку» (AttentionMarkerUI / IconStatesUI) свечения НЕ трогаем:
 иначе посинеют и пинги союзников. Красим только столб и сам флажок.
 
-WG: ещё вспышка «враг обнаружен» (firstEnemy / enemySPG — FirstTarget*) — ею мигает прострел
-(clear_shot). Красная она один в один «Поддержите огнём» союзника (Attack — свои растры, не трогаем).
-Поэтому на WG пакет ставится и с компонентом прострела.
+Ещё вспышка «враг обнаружен» (firstEnemy / enemySPG — FirstTarget*) — ею мигает прострел
+(clear_shot, WG и Мир танков). Красная она один в один «Поддержите огнём» союзника (Attack — свои
+растры, не трогаем). Поэтому пакет ставится и с компонентом прострела.
 """
 import re
 import glob
@@ -26,8 +26,8 @@ SWF = 'gui/flash/minimapEntriesLibrary.swf'
 # (SWF, [(регэксп символа, усиление альфы, только WG)], символы, чьи растры не трогать)
 SWFS = (
     (SWF, ((r'^FlagPointEntryUI$', 1.5, False),
-           (r'\.FirstTarget_\d+$', 1.2, True),
-           (r'\.FirstTargetSPG_\d+$', 1.2, True)), ()),
+           (r'\.FirstTarget_\d+$', 1.2, False),
+           (r'\.FirstTargetSPG_\d+$', 1.2, False)), ()),
     ('gui/flash/battleStaticMarkers.swf', ((r'^FlagMarkerUI$', 1.0, False),),
      ('AttentionMarkerUI', 'IconStatesUI')),
 )
