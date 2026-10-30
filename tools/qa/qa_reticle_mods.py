@@ -9,6 +9,10 @@
   • no_elevate 0.1.4 / ballistic 0.13.0 — хук updateRotationAndGunMarker идёт ПОСЛЕ
     отправки точки на сервер: менялся только прицел, снаряд летел в старую точку.
     Теперь оба — в shotPointSourceFunctor; цепочка не растёт, сервер = прицел.
+  • no_elevate 0.1.6 — угол ствола у стены перечитывался каждый кадр: качка корпуса
+    и поправка на падение снаряда двигали прицел вверх-вниз; на Lesta нет
+    wg_collideSegment → зонд рельефа падал, мод спал. 0.1.7: угол от основания
+    ствола фиксируется на эпизод, точка на траектории, Lesta collideSegment.
 """
 from __future__ import print_function
 
@@ -198,7 +202,7 @@ def _check_no_elevate(ne, stubs, res):
     rot = C()
     ref = ne._gun_ref(rot)
     if ref is None or abs(ref.y - 2.2) > 1e-6:
-        res.fail('no_elevate: ref must be world muzzle (getCurShotPosition), got %r' % (ref,))
+        res.fail('no_elevate: ref must be the barrel base (getCurShotPosition()[0]), got %r' % (ref,))
         return
     bw.TERRAIN['fn'] = lambda x, z: max(0.0, (z - 10.0) * 0.2)
     sp = V(0.0, 4.0, 30.0)
@@ -215,6 +219,7 @@ def _check_no_elevate(ne, stubs, res):
     def _pitch(p):
         return math.atan2(p.y - ref.y, ((p.x - ref.x) ** 2 + (p.z - ref.z) ** 2) ** 0.5)
     for want in (0.12, -0.05):
+        ne._hold_pitch = None
         out = ne._fix_shot_point(ref, V(0.0, 6.0, 15.0), pitch=want)
         if not hasattr(out, 'y') or abs(_pitch(out) - want) > 1e-3:
             res.fail('no_elevate: barrel pitch %.2f not held at a close wall (got %r)' % (want, out))
@@ -223,6 +228,44 @@ def _check_no_elevate(ne, stubs, res):
     out = ne._fix_shot_point(ref, V(0.0, 6.0, 15.0))
     if not hasattr(out, 'y') or abs(_pitch(out) - 0.08) > 1e-3:
         res.fail('no_elevate: no barrel vector -> must hold the last angle before the wall: %r' % (out,))
+    # 0.1.7: угол берётся один раз на эпизод у стены — качка корпуса / поправка на падение
+    # снаряда сдвигают вектор ствола, но точка остаётся (иначе прицел «плавает» вверх-вниз)
+    wall = V(0.0, 6.0, 15.0)
+    ne._fix_shot_point(ref, far)
+    ne._fix_shot_point(ref, wall, pitch=0.05)
+    out = ne._fix_shot_point(ref, wall, pitch=0.09)
+    if not hasattr(out, 'y') or abs(_pitch(out) - 0.05) > 1e-3:
+        res.fail('no_elevate: held angle drifted with the barrel inside one wall episode: %r' % (out,))
+    ne._fix_shot_point(ref, far)
+    out = ne._fix_shot_point(ref, wall, pitch=0.09)
+    if not hasattr(out, 'y') or abs(_pitch(out) - 0.09) > 1e-3:
+        res.fail('no_elevate: angle latch not released after a far point: %r' % (out,))
+    # точка на траектории снаряда: getShotAngles баллистичен, иначе ствол встанет выше угла
+    ne._fix_shot_point(ref, far)
+    out = ne._fix_shot_point(ref, wall, pitch=0.05, ballistics=(300.0, 9.81))
+    hd = ((out.x - ref.x) ** 2 + (out.z - ref.z) ** 2) ** 0.5
+    t = hd / (300.0 * math.cos(0.05))
+    want_y = ref.y + math.tan(0.05) * hd - 0.5 * 9.81 * t * t
+    if abs(out.y - want_y) > 1e-6:
+        res.fail('no_elevate: held point not on the shell trajectory (y=%.3f want %.3f)' % (out.y, want_y))
+
+    class _Descr(object):
+        class shot(object):
+            gravity = 9.81
+
+    class _Pl(object):
+        def getVehicleDescriptor(self):
+            return _Descr()
+
+    class _Fast(object):
+        def getCurShotPosition(self):
+            return (V(0.0, 2.2, 3.0), V(0.0, 0.0, 250.0))
+    bal = ne._shot_ballistics(_Fast(), _Pl())
+    if not bal or abs(bal[0] - 250.0) > 1e-6 or abs(bal[1] - 9.81) > 1e-6:
+        res.fail('no_elevate: shell speed/gravity not read: %r' % (bal,))
+    if ne._shot_ballistics(_Fast(), object()) is not None:
+        res.fail('no_elevate: no descriptor must give no ballistics (straight line)')
+    ne._fix_shot_point(ref, far)
     ne._last_far_pitch = None
 
     class _Raised(object):
@@ -249,6 +292,19 @@ def _check_no_elevate(ne, stubs, res):
         res.fail('no_elevate: broken terrain probe must fall back to vanilla')
     bw.wg_collideSegment = orig
     ne._terrain_api = None
+    # Lesta 1.46: BigWorld.collideSegment (без wg_) с теми же флагами (128, 8)
+    del bw.wg_collideSegment
+    bw.collideSegment = orig
+    try:
+        ne._hold_pitch = None
+        sp = V(0.0, 6.0, 15.0)
+        if ne._fix_shot_point(ref, sp, pitch=0.0) is sp:
+            res.fail('no_elevate: Lesta collideSegment not used -> mod is off on Lesta')
+    finally:
+        bw.wg_collideSegment = orig
+        del bw.collideSegment
+        ne._terrain_api = None
+        ne._fix_shot_point(ref, V(0.0, 6.0, 60.0))
 
 
 def _check_ballistic(br, stubs, res):
