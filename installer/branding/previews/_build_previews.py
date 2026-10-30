@@ -239,7 +239,7 @@ def draw_capture(d):
         pts += [(x, y0), (x + 18, y0), (x + 23, y0 - 13), (x + 28, y0 + 6), (x + 33, y0), (x + 60, y0)]
     d.line(pts, fill=GREEN, width=2)
     ctext(d, (144, 94), 'таймер · сердцебиение · «банкрот»', 12)
-    ctext(d, (144, 115), 'чужая арта: курица / «пиу»', 12, GOLD, True)
+    ctext(d, (144, 115), 'арта врага: курица / «пиу»', 12, GOLD, True)
     for i in range(4):
         x = 60 + i * 9
         d.rectangle([x, 136 - 4 - i * 3, x + 5, 136], fill=GOLD if i == 3 else GREEN)

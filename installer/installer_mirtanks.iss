@@ -72,7 +72,7 @@ Name: "rvf\smartcoach"; Description: "  • Позиция на старте б�
 Name: "xvm"; Description: "▶ XVM 13 (под Мир танков)"; Types: custom
 Name: "xvm\expromt"; Description: "  • EXPROMT_MAX (основной XVM-конфиг wormuZZ)"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (макрос wormuZZ, battleLabels)"; Types: custom
-Name: "xvm\capturesound"; Description: "  • Звуки: захват базы и выстрел чужой арты (wormuZZ)"; Types: custom
+Name: "xvm\capturesound"; Description: "  • Звуки: захват базы и выстрел вражеской арты (wormuZZ)"; Types: custom
 
 [Files]
 ; Превью компонентов (страница выбора): генератор branding\previews\_build_previews.py
@@ -101,7 +101,7 @@ Source: "mir_tanki_mods\ballistic_reticle\mods\payload\wormuzz.ballistic_reticle
 Source: "mir_tanki_mods\no_elevate\mods\payload\wormuzz.no_elevate.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\noelevate"; Flags: ignoreversion skipifsourcedoesntexist
 ; Прострел на миникарте (wormuzz.clear_shot 1.5.0): голубая вспышка — из wormuzz.coach_marker.mtmod (ставится и с этим компонентом).
 Source: "mir_tanki_mods\clear_shot\mods\payload\wormuzz.clear_shot.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\clearshot"; Flags: ignoreversion
-; Звуки боя (wormuzz.capture_sound 1.3.0): захват базы (таймер, 10 с, «банкрот») и выстрел чужой арты;
+; Звуки боя (wormuzz.capture_sound 1.3.1): захват базы (таймер, 10 с, «банкрот») и выстрел вражеской арты;
 ;   звуки — банк XVM + EXPROMT sounds.xc, поэтому компонент внутри xvm.
 Source: "mir_tanki_mods\capture_sound\mods\payload\wormuzz.capture_sound.mtmod"; DestDir: "{code:GetModsDir}"; Components: "xvm\capturesound"; Flags: ignoreversion
 ; Голосовая связь (wormuzz.voice_retry 1.0.0, всегда; отдельной галки нет): повтор подключения Vivox при разовом
@@ -245,7 +245,7 @@ begin
     15: Txt := 'Тащометр: шкала «насколько ты тащишь» в бою (урон, фраги, захват, ассисты, танкование). Перетаскивается мышью.';
     16: Txt := 'Звуки боя (wormuZZ).' + #13#10 + #13#10
       + 'Захват базы: вместо сирены (похожа на воздушную тревогу) — негромкий «таймер»: «тук» раз в секунду, пока захватывают нашу базу, а последние 10 секунд — вдвое чаще. Базу всё-таки взяли — звук «банкрот». Когда базу захватываем мы — без звука.' + #13#10 + #13#10
-      + 'Выстрел чужой арты: курица или детское «пиу» — каждый раз другой звук. Чем ближе к тебе летит снаряд, тем громче: издалека тихо, в тебя — во весь голос. Своя арта молчит.' + #13#10 + #13#10
+      + 'Выстрел вражеской арты: курица или детское «пиу» — каждый раз другой звук. Чем ближе к тебе летит снаряд, тем громче: издалека тихо, в тебя — во весь голос. Своя и союзная арта молчат.' + #13#10 + #13#10
       + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — звук для нашей базы и базы врага (таймер, сердцебиение, сирена или без звука), «банкрот» и выстрел арты (курица, «пиу», вперемешку или выключено). Окно настроек ставится вместе с Винтиком или Отметками.' + #13#10 + #13#10
       + 'Звуки лежат в банке XVM, поэтому нужен XVM с EXPROMT_MAX.';
   end;
