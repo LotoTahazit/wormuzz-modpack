@@ -790,7 +790,8 @@ def _run_coach_memory(mods, sc, exp, res):
                                  won=b.get('won', True), alive=b.get('alive', True),
                                  dmg=b.get('dmg', 1500), tier=b.get('tier', 8),
                                  death_t=b.get('death_t'), spotted=b.get('spotted', 1),
-                                 assist=b.get('assist', 0), support=b.get('support'))
+                                 assist=b.get('assist', 0), support=b.get('support'),
+                                 veh=b.get('veh'), role=b.get('role'))
             if step.get('session'):
                 rec = _memory_session(cm, step['session'])
                 if step.get('expect_no_record') and rec is not None:
@@ -849,7 +850,8 @@ def _run_coach_memory(mods, sc, exp, res):
             q = step.get('query')
             if q:
                 got = cm.recommend(q['map'], q['cls'], q.get('spawn'), db_entry=q.get('db'),
-                                   support=_support_fn(cm, q.get('support')))
+                                   support=_support_fn(cm, q.get('support')),
+                                   veh=q.get('veh'), role=q.get('role'))
                 want = step.get('expect') or {}
                 if want.get('none'):
                     if got is not None:

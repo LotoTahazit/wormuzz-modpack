@@ -38,6 +38,11 @@ MIN_OVERRIDE = 3  # своя клетка вместо клетки из баз�
 MIN_UNKNOWN = 2   # карта/класс без базы — своя клетка от 2 боёв
 MIN_LINE = 2      # строку «по вашему опыту» показываем от 2 боёв
 SAME_TANK_W = 1.5
+# Нет боёв на этом танке — опыт роли (у нового танка роль есть сразу, по характеристикам):
+# та же роль 1.0, роль не записана 0.7, другая роль того же класса 0.3.
+ROLE_W_SAME = 1.0
+ROLE_W_UNKNOWN = 0.7
+ROLE_W_OTHER = 0.3
 HALF_LIFE = 400.0
 SIDE_R = 0.3
 ENEMY_BASE_R = 0.25
@@ -267,7 +272,7 @@ def new_session(arena_id, map_key, bonus=None):
     return {
         'arena': arena_id, 'map': map_key, 'bonus': bonus, 'ts': int(time.time()),
         'cells': {}, 'last_sq': u'', 'last_pos': None, 'spawn_pos': None, 'side': u'',
-        'veh': None, 'cls': u'', 'tier': 0, 'tank': u'',
+        'veh': None, 'cls': u'', 'tier': 0, 'tank': u'', 'role': u'',
         'seen_alive': False, 'died_t': None, 'alive_end': None, 'last_t': 0,
         'won': None, 'draw': False, 'ended': False,
         # союзники/враги рядом на старте; респы союзников — понять, кто куда поехал
@@ -456,6 +461,7 @@ def record_from_session(live):
         'side': live.get('side') or u'', 'spawn': list(live['spawn_pos']),
         'bonus': live.get('bonus'), 'veh': live.get('veh'), 'tank': live.get('tank') or u'',
         'cls': live.get('cls') or u'', 'tier': int(live.get('tier') or 0),
+        'role': live.get('role') or u'',
         'square': sq, 'pos': pos, 'share': share,
         'won': live.get('won'), 'draw': bool(live.get('draw')),
         'alive': False if died is not None else live.get('alive_end'),
@@ -614,7 +620,19 @@ def _cell():
 
 
 def _bstat():
-    return {'n': 0, 'known': 0, 'wins': 0, 'alive': 0, 'early': 0, 'w': 0.0, 's': 0.0}
+    return {'n': 0, 'known': 0, 'wins': 0, 'alive': 0, 'early': 0, 'tank': 0,
+            'ne': 0.0, 'w': 0.0, 's': 0.0}
+
+
+def _role_weight(rec, veh=None, role=None):
+    """Насколько бой похож на нынешний танк: тот же танк > та же роль > другая роль класса."""
+    if veh and rec.get('veh') == veh:
+        return SAME_TANK_W
+    if not role:
+        return 1.0
+    if not rec.get('role'):
+        return ROLE_W_UNKNOWN
+    return ROLE_W_SAME if rec.get('role') == role else ROLE_W_OTHER
 
 
 def _same_side(rec, spawn_pos, side):
@@ -626,8 +644,11 @@ def _same_side(rec, spawn_pos, side):
     return True
 
 
-def evidence(map_key, cls, spawn_pos=None, side=None, bonus=None, veh=None):
-    """Опыт игрока по клеткам для (карта, свой респ, класс): {клетка: {'b': {условие: счётчики}}}."""
+def evidence(map_key, cls, spawn_pos=None, side=None, bonus=None, veh=None, role=None):
+    """Опыт игрока по клеткам для (карта, свой респ, класс): {клетка: {'b': {условие: счётчики}}}.
+
+    Бои взвешены по похожести танка (_role_weight); в счёт «N боёв» идут тот же танк и та же роль.
+    """
     cells = {}
     rows = load()['battles']
     last = len(rows) - 1
@@ -649,20 +670,22 @@ def evidence(map_key, cls, spawn_pos=None, side=None, bonus=None, veh=None):
             c['py'] += float(pos[1])
             c['pn'] += 1
         st = c['b'].setdefault(rec.get('sup_b') if rec.get('sup_b') in BUCKETS else '?', _bstat())
-        st['n'] += 1
-        if rec.get('won') is not None:
-            st['known'] += 1
-            st['wins'] += 1 if rec.get('won') else 0
-        if rec.get('alive'):
-            st['alive'] += 1
-        elif rec.get('alive') is False and 0 < int(rec.get('death_t') or 0) < EARLY_DEATH_S:
-            st['early'] += 1
+        rw = _role_weight(rec, veh, role)
+        st['ne'] += rw
+        if rw >= ROLE_W_UNKNOWN:
+            st['n'] += 1
+            st['tank'] += 1 if veh and rec.get('veh') == veh else 0
+            if rec.get('won') is not None:
+                st['known'] += 1
+                st['wins'] += 1 if rec.get('won') else 0
+            if rec.get('alive'):
+                st['alive'] += 1
+            elif rec.get('alive') is False and 0 < int(rec.get('death_t') or 0) < EARLY_DEATH_S:
+                st['early'] += 1
         sc = rec.get('score')
         if sc is None:
             continue
-        w = 0.5 ** ((last - i) / HALF_LIFE)
-        if veh and rec.get('veh') == veh:
-            w *= SAME_TANK_W
+        w = 0.5 ** ((last - i) / HALF_LIFE) * rw
         st['w'] += w
         st['s'] += w * float(sc)
     return cells
@@ -684,8 +707,8 @@ def _bshare(b, cur_b):
 
 def view(c, cur_b=None):
     """Опыт клетки при нынешней поддержке: бои (доля > 0), n_eff и с кем он набран (need)."""
-    out = {'n': 0, 'known': 0, 'wins': 0, 'alive': 0, 'early': 0, 'n_eff': 0.0, 'w': 0.0,
-           'need': None}
+    out = {'n': 0, 'known': 0, 'wins': 0, 'alive': 0, 'early': 0, 'tank': 0, 'n_eff': 0.0,
+           'w': 0.0, 'need': None}
     sup = alone = 0
     for b, st in ((c or {}).get('b') or {}).iteritems():
         if b in ('few', 'group'):
@@ -695,9 +718,9 @@ def view(c, cur_b=None):
         f = _bshare(b, cur_b)
         if f <= 0:
             continue
-        for k in ('n', 'known', 'wins', 'alive', 'early'):
+        for k in ('n', 'known', 'wins', 'alive', 'early', 'tank'):
             out[k] += st[k]
-        out['n_eff'] += f * st['n']
+        out['n_eff'] += f * st['ne']
         out['w'] += f * st['w']
     if sup + alone:
         if sup >= 0.7 * (sup + alone):
@@ -723,12 +746,22 @@ def _mean(sq, cells, prior, cur_b=None):
     return (prior * PRIOR_K + s) / (PRIOR_K + w)
 
 
-def experience_line(sq, v, cur_b=None):
-    """«По вашему опыту: E5 — 4 боя, 3 победы.» (от MIN_LINE боёв; «с союзниками», если так и было)."""
+def _role_label(role):
+    try:
+        from gui.mods.smart_guide import tactical_map_planner as tmp
+        return tmp._role_label(role)
+    except Exception:
+        return role
+
+
+def experience_line(sq, v, cur_b=None, role=None):
+    """«По вашему опыту: E5 — 4 боя, 3 победы.» (от MIN_LINE боёв; «с союзниками», если так и было;
+    «(ТТ пуш)» — опыт в основном с других танков этой роли)."""
     n = int((v or {}).get('n') or 0)
     if n < MIN_LINE:
         return u''
-    head = u'По вашему опыту: %s — %d %s' % (sq, n, _plural(n, u'бой', u'боя', u'боёв'))
+    who = u' (%s)' % _role_label(role) if role and int(v.get('tank') or 0) * 2 < n else u''
+    head = u'По вашему опыту%s: %s — %d %s' % (who, sq, n, _plural(n, u'бой', u'боя', u'боёв'))
     if n >= 3 and v.get('early', 0) * 2 > n:
         return head + u', рано гибли в %d: осторожнее.' % v['early']
     if v.get('known'):
@@ -752,7 +785,7 @@ def _near_spawn(pos, spawn_pos, min_norm=None):
 
 
 def recommend(map_key, cls, spawn_pos=None, db_entry=None, side=None, veh=None, bonus=None,
-              support=None, min_norm=None):
+              support=None, min_norm=None, role=None):
     """Клетка старта по опыту игрока.
 
     support(pos) — сколько союзников будет у точки (известно, когда команда разъехалась);
@@ -763,13 +796,21 @@ def recommend(map_key, cls, spawn_pos=None, db_entry=None, side=None, veh=None, 
     if not map_key or not cls or cls == 'unknown' or not learning_enabled():
         return None
     live = _live or {}
+    if live.get('map') == map_key and live.get('veh') is None:
+        try:  # стартовую метку могут спросить раньше первого тика памяти
+            own = common.player_own_vehicle()
+            if own is not None:
+                _fill_vehicle(live, own)
+        except Exception:
+            pass
     if live.get('map') == map_key:
         veh = veh or live.get('veh')
+        role = role or live.get('role')
         bonus = bonus if bonus is not None else live.get('bonus')
         spawn_pos = spawn_pos or live.get('spawn_pos')
     if cls == 'spg':
         support = None  # САУ своим флангом не живёт
-    cells = evidence(map_key, cls, spawn_pos, side, bonus, veh)
+    cells = evidence(map_key, cls, spawn_pos, side, bonus, veh, role)
     if not cells:
         return None
     base = baseline(cls)
@@ -821,16 +862,17 @@ def recommend(map_key, cls, spawn_pos=None, db_entry=None, side=None, veh=None, 
         'square': sq, 'pos': list(pos or []), 'source': source, 'mean': round(mean, 3),
         'base': round(base, 3), 'battles': v['n'], 'wins': v['wins'], 'known': v['known'],
         'alive': v['alive'], 'need': v['need'], 'bucket': cur_b, 'allies': allies,
-        'line': experience_line(sq, v, cur_b),
+        'tank_battles': v['tank'], 'role': role, 'line': experience_line(sq, v, cur_b, role),
     }
-    _log('pick map=%s cls=%s db=%s pick=%s src=%s n=%d wins=%d/%d need=%s now=%s mean=%.2f '
-         'base=%.2f total=%d' % (map_key, cls, db_sq or '-', sq, source, v['n'], v['wins'],
-                                 v['known'], v['need'] or '-', cur_b or '-', mean, base, total))
+    _log('pick map=%s cls=%s role=%s db=%s pick=%s src=%s n=%d tank=%d wins=%d/%d need=%s now=%s '
+         'mean=%.2f base=%.2f total=%d' % (map_key, cls, role or '-', db_sq or '-', sq, source,
+                                           v['n'], v['tank'], v['wins'], v['known'], v['need'] or '-',
+                                           cur_b or '-', mean, base, total))
     return out
 
 
 def decide_support(map_key, cls, spawn_pos, plan_sq, plan_pos, support, db_entry=None,
-                   team=None, my_pos=None, min_norm=None):
+                   team=None, my_pos=None, min_norm=None, veh=None, role=None):
     """Команда разъехалась: держать ли стартовую клетку.
 
     Клетка «работала с союзниками», а сейчас туда никто не едет → не толкать туда:
@@ -844,7 +886,10 @@ def decide_support(map_key, cls, spawn_pos, plan_sq, plan_pos, support, db_entry
     cur_b = support_bucket(float(support(plan_pos)))
     if cur_b != 'alone':
         return keep
-    cells = evidence(map_key, cls, spawn_pos)
+    live = _live or {}
+    if live.get('map') == map_key:
+        veh, role = veh or live.get('veh'), role or live.get('role')
+    cells = evidence(map_key, cls, spawn_pos, veh=veh, role=role)
     v_all = view(cells.get(plan_sq))
     v_now = view(cells.get(plan_sq), cur_b)
     base = baseline(cls)
@@ -853,7 +898,8 @@ def decide_support(map_key, cls, spawn_pos, plan_sq, plan_pos, support, db_entry
             v_now['n_eff'] >= 1.0 and _mean(plan_sq, cells, base, cur_b) >= base):
         return keep
     head = u'На %s своих нет — там вы играли с союзниками.' % plan_sq
-    rec = recommend(map_key, cls, spawn_pos, db_entry, support=support, min_norm=min_norm)
+    rec = recommend(map_key, cls, spawn_pos, db_entry, support=support, min_norm=min_norm,
+                    veh=veh, role=role)
     if (rec and rec['square'] != plan_sq and rec.get('bucket') != 'alone'
             and not _near_spawn(rec['pos'], my_pos, min_norm)):
         return {'action': 'redirect', 'square': rec['square'], 'pos': rec['pos'],
@@ -926,11 +972,23 @@ def _fill_vehicle(live, veh):
             live['cls'] = cls
     except Exception:
         pass
+    try:  # роль по характеристикам танка — есть и у нового танка без своих боёв
+        from gui.mods.smart_guide.smart_coach.tactics.tank_roles import (
+            get_vehicle_role, vehicle_info_from_entity)
+        vi = vehicle_info_from_entity(veh)
+        role = get_vehicle_role(vi).get('role') if vi else None
+        if role and role != 'unknown':
+            live['role'] = role
+    except Exception:
+        pass
     if live.get('veh'):
         s = vehicle_summary(live['veh'])
-        _log('session tank=%s cls=%s tier=%s memory tank_battles=%d maps=%d total=%d' % (
-            live['veh'], live.get('cls') or '-', live.get('tier'), s['battles'], s['maps'],
-            len(load()['battles'])))
+        same_role = sum(1 for r in load()['battles']
+                        if live.get('role') and r.get('role') == live['role'])
+        _log('session tank=%s cls=%s role=%s tier=%s memory tank_battles=%d role_battles=%d '
+             'maps=%d total=%d' % (live['veh'], live.get('cls') or '-', live.get('role') or '-',
+                                   live.get('tier'), s['battles'], same_role, s['maps'],
+                                   len(load()['battles'])))
 
 
 def _info_cls(info):
@@ -1438,7 +1496,8 @@ def qa_reset_state():
 
 
 def qa_record(map_key, cls, square, pos, spawn, won=True, alive=True, dmg=1500, tier=8,
-              death_t=None, veh=None, bonus=None, assist=0, spotted=1, arena=None, support=None):
+              death_t=None, veh=None, bonus=None, assist=0, spotted=1, arena=None, support=None,
+              role=None):
     """Готовый бой с итогами (для QA): клетка старта, союзников рядом (support), исход."""
     rec = {
         'arena': arena, 'ts': 0, 'map': map_key, 'side': u'', 'spawn': list(spawn),
@@ -1447,6 +1506,7 @@ def qa_record(map_key, cls, square, pos, spawn, won=True, alive=True, dmg=1500, 
         'alive': alive, 'death_t': None if alive else (death_t or 120), 'battle_t': 420,
         'dmg': dmg, 'assist': assist, 'spotted': spotted, 'src': 'server',
         'sup': support, 'sup_b': support_bucket(support), 'sup_cls': {}, 'foes': 0,
+        'role': role or u'',
     }
     rec['score'] = battle_score(rec)
     load()['battles'].append(rec)
@@ -1710,6 +1770,20 @@ def sanity_run_memory_tests():
         for _ in range(4):
             qa_record('lost_city', 'td', u'K6', [0.55, 0.92], [0.5, 0.95], won=True, dmg=2500)
         tests.append((recommend('lost_city', 'td', [0.5, 0.95]) is not None, 'learned_near_spawn_rejected'))
+        # новый танк без своих боёв — опыт его роли; другая роль класса почти не считается
+        fresh('role')
+        for _ in range(3):
+            qa_record('malinovka', 'ht', u'G5', [0.45, 0.65], home, won=True, dmg=2500, veh=111,
+                      role='heavy_push')
+        r = recommend('malinovka', 'ht', home, db, veh=222, role='heavy_push') or {}
+        tests.append((r.get('square') != u'G5' or r.get('source') != 'learned',
+                      'new_tank_uses_role_experience'))
+        tests.append((u'(ТТ пуш)' not in (r.get('line') or u''), 'role_experience_line'))
+        r = recommend('malinovka', 'ht', home, db, veh=333, role='heavy_anchor') or {}
+        tests.append((r.get('square') == u'G5', 'other_role_not_enough'))
+        r = recommend('malinovka', 'ht', home, db, veh=111, role='heavy_push') or {}
+        tests.append((r.get('square') != u'G5' or u'(ТТ пуш)' in (r.get('line') or u''),
+                      'same_tank_experience_line'))
         # лимит и схема файла
         fresh('cap')
         for i in range(MAX_BATTLES + 5):

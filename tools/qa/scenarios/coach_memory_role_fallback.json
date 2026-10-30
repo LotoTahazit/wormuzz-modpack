@@ -1,0 +1,114 @@
+{
+  "name": "coach_memory_role_fallback",
+  "type": "coach_memory",
+  "steps": [
+    {
+      "add": [
+        {
+          "map": "malinovka",
+          "cls": "ht",
+          "square": "G5",
+          "pos": [
+            0.45,
+            0.65
+          ],
+          "spawn": [
+            0.5,
+            0.9
+          ],
+          "won": true,
+          "dmg": 2500,
+          "veh": 1001,
+          "role": "heavy_push",
+          "repeat": 2
+        },
+        {
+          "map": "malinovka",
+          "cls": "ht",
+          "square": "G5",
+          "pos": [
+            0.45,
+            0.65
+          ],
+          "spawn": [
+            0.5,
+            0.9
+          ],
+          "won": true,
+          "dmg": 2500,
+          "veh": 1002,
+          "role": "heavy_push"
+        }
+      ],
+      "query": {
+        "map": "malinovka",
+        "cls": "ht",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "F8",
+          "pos": [
+            0.75,
+            0.55
+          ]
+        },
+        "veh": 2001,
+        "role": "heavy_push"
+      },
+      "expect": {
+        "source": "learned",
+        "square": "G5",
+        "battles": 3,
+        "line_contains": "(ТТ пуш)"
+      }
+    },
+    {
+      "query": {
+        "map": "malinovka",
+        "cls": "ht",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "F8",
+          "pos": [
+            0.75,
+            0.55
+          ]
+        },
+        "veh": 2002,
+        "role": "heavy_anchor"
+      },
+      "expect": {
+        "source": "db",
+        "square": "F8"
+      }
+    },
+    {
+      "query": {
+        "map": "malinovka",
+        "cls": "ht",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "F8",
+          "pos": [
+            0.75,
+            0.55
+          ]
+        },
+        "veh": 1001,
+        "role": "heavy_push"
+      },
+      "expect": {
+        "source": "learned",
+        "square": "G5"
+      }
+    }
+  ]
+}
