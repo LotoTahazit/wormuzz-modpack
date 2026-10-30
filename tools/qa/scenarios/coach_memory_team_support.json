@@ -1,0 +1,243 @@
+{
+  "name": "coach_memory_team_support",
+  "type": "coach_memory",
+  "steps": [
+    {
+      "add": [
+        {
+          "map": "malinovka",
+          "square": "G5",
+          "pos": [
+            0.45,
+            0.65
+          ],
+          "spawn": [
+            0.5,
+            0.9
+          ],
+          "cls": "mt",
+          "won": true,
+          "dmg": 2500,
+          "support": 2.5,
+          "repeat": 3
+        },
+        {
+          "map": "malinovka",
+          "square": "G5",
+          "pos": [
+            0.45,
+            0.65
+          ],
+          "spawn": [
+            0.5,
+            0.9
+          ],
+          "cls": "mt",
+          "won": false,
+          "alive": false,
+          "dmg": 800,
+          "support": 2.0
+        }
+      ],
+      "query": {
+        "map": "malinovka",
+        "cls": "mt",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "F8",
+          "pos": [
+            0.75,
+            0.55
+          ]
+        },
+        "support": {
+          "default": 3
+        }
+      },
+      "expect": {
+        "source": "learned",
+        "square": "G5",
+        "line_contains": "4 боя, 3 победы"
+      }
+    },
+    {
+      "query": {
+        "map": "malinovka",
+        "cls": "mt",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "F8",
+          "pos": [
+            0.75,
+            0.55
+          ]
+        },
+        "support": {
+          "G5": 0,
+          "default": 3
+        }
+      },
+      "expect": {
+        "not_square": "G5",
+        "square": "F8",
+        "source": "db"
+      }
+    },
+    {
+      "query": {
+        "map": "malinovka",
+        "cls": "mt",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "F8",
+          "pos": [
+            0.75,
+            0.55
+          ]
+        }
+      },
+      "expect": {
+        "square": "G5",
+        "line_contains": "(с союзниками)"
+      }
+    },
+    {
+      "team_check": {
+        "map": "malinovka",
+        "cls": "mt",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "F8",
+          "pos": [
+            0.75,
+            0.55
+          ]
+        },
+        "plan": {
+          "square": "G5",
+          "pos": [
+            0.45,
+            0.65
+          ]
+        },
+        "support": {
+          "G5": 0,
+          "default": 3
+        },
+        "my_pos": [
+          0.5,
+          0.85
+        ]
+      },
+      "expect": {
+        "action": "redirect",
+        "square": "F8",
+        "text_contains": "На G5 своих нет"
+      }
+    },
+    {
+      "team_check": {
+        "map": "malinovka",
+        "cls": "mt",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "plan": {
+          "square": "G5",
+          "pos": [
+            0.45,
+            0.65
+          ]
+        },
+        "support": {
+          "default": 0
+        },
+        "team": {
+          "square": "H8",
+          "pos": [
+            0.75,
+            0.7
+          ],
+          "allies": 3
+        },
+        "my_pos": [
+          0.5,
+          0.85
+        ]
+      },
+      "expect": {
+        "action": "redirect",
+        "square": "H8",
+        "text_contains": "туда едут 3 союзника"
+      }
+    },
+    {
+      "team_check": {
+        "map": "malinovka",
+        "cls": "mt",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "plan": {
+          "square": "G5",
+          "pos": [
+            0.45,
+            0.65
+          ]
+        },
+        "support": {
+          "default": 0
+        },
+        "my_pos": [
+          0.5,
+          0.85
+        ]
+      },
+      "expect": {
+        "action": "warn",
+        "text_contains": "Фланг пустой"
+      }
+    },
+    {
+      "team_check": {
+        "map": "malinovka",
+        "cls": "mt",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "plan": {
+          "square": "G5",
+          "pos": [
+            0.45,
+            0.65
+          ]
+        },
+        "support": {
+          "default": 3
+        },
+        "my_pos": [
+          0.5,
+          0.85
+        ]
+      },
+      "expect": {
+        "action": "keep"
+      }
+    }
+  ]
+}

@@ -7,10 +7,10 @@
         {
           "map": "qa_unknown_map",
           "cls": "lt",
-          "square": "C3",
+          "square": "D4",
           "pos": [
-            0.25,
-            0.25
+            0.35,
+            0.35
           ],
           "spawn": [
             0.1,
@@ -38,10 +38,10 @@
         {
           "map": "qa_unknown_map",
           "cls": "lt",
-          "square": "C3",
+          "square": "D4",
           "pos": [
-            0.26,
-            0.24
+            0.36,
+            0.34
           ],
           "spawn": [
             0.1,
@@ -62,7 +62,7 @@
       },
       "expect": {
         "source": "learned",
-        "square": "C3",
+        "square": "D4",
         "battles": 2,
         "line_contains": "2 боя, 2 победы"
       }

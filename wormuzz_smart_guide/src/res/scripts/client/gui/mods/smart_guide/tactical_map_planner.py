@@ -1224,8 +1224,49 @@ def _own_base_ok(pos, home):
     return _dist2(pos, home) <= _dist2(pos, (1.0 - float(home[0]), 1.0 - float(home[1])))
 
 
+MIN_START_M = 150.0  # стартовая метка — реальная цель, а не точка прямо перед танком
+
+
+def _arena_size_m():
+    try:
+        import BigWorld
+        from gui.mods.smart_guide import tactical_recorder as tr
+        bbox = tr._arena_bbox(BigWorld.player().arena)
+        if bbox:
+            return max(bbox[2] - bbox[0], 1.0), max(bbox[3] - bbox[1], 1.0)
+    except Exception:
+        pass
+    return 1000.0, 1000.0
+
+
+def _start_min_norm():
+    return MIN_START_M / _arena_size_m()[0]
+
+
+def _cell_rc(pos):
+    return min(9, max(0, int(float(pos[1]) * 10.0))), min(9, max(0, int(float(pos[0]) * 10.0)))
+
+
+def _near_start(pos, home=None):
+    """→ метры до точки, если она «прямо перед танком» (ближе MIN_START_M или та же/соседняя
+    клетка от места старта), иначе None."""
+    home = home or _spawn_pos()
+    if not home or not pos or len(pos) < 2:
+        return None
+    w, h = _arena_size_m()
+    dist = ((float(pos[0]) - float(home[0])) ** 2 * w * w
+            + (float(pos[1]) - float(home[1])) ** 2 * h * h) ** 0.5
+    a, b = _cell_rc(pos), _cell_rc(home)
+    if dist < MIN_START_M or (abs(a[0] - b[0]) <= 1 and abs(a[1] - b[1]) <= 1):
+        return dist
+    return None
+
+
 def _pick_map_entry(map_key, spawn, subrole, phase, cls=None):
-    """Точки WoTStat: роль → класс; только у своей базы (по реальному респауну). generic = копия точки СТ."""
+    """Точки WoTStat: роль → класс; только у своей базы (по реальному респауну). generic = копия точки СТ.
+
+    Точка «прямо перед танком» (у респа) — только если дальше ничего нет, с флагом near_spawn.
+    """
     cls = cls or _vehicle_cls({'vehicle_subrole': subrole})
     if cls == 'unknown':
         return None
@@ -1237,6 +1278,7 @@ def _pick_map_entry(map_key, spawn, subrole, phase, cls=None):
     tiers = [keys, same_cls]
     if cls not in ('ht', 'spg'):
         tiers.append(('generic',))
+    near = None
     for tier in tiers:
         best = None
         for side in sides:
@@ -1249,13 +1291,61 @@ def _pick_map_entry(map_key, spawn, subrole, phase, cls=None):
                     if not _own_base_ok(e.get('pos'), home):
                         continue
                     d = _dist2(e['pos'], home) if home else 0.0
+                    slot = dict(e)
+                    slot['subrole'], slot['vehicle_class'] = sk, cls
+                    if _near_start(e.get('pos'), home) is not None:
+                        if near is None:
+                            slot['near_spawn'] = True
+                            near = slot
+                        continue
                     if best is None or d < best[0]:
-                        slot = dict(e)
-                        slot['subrole'], slot['vehicle_class'] = sk, cls
                         best = (d, slot)
         if best:
             return best[1]
-    return None
+    return near
+
+
+def _hold_base_plan(plan, cls, entry=None, dist=None):
+    """Точка у самого респа → без метки «прямо перед танком»: ПТ/САУ — «стой у базы», остальным — текст класса."""
+    out = dict(plan)
+    label = _role_label(out.get('subrole'))
+    if cls in ('td', 'spg'):
+        aim = (entry or {}).get('fireline_to') or out.get('fireline_to') or u''
+        hold = (entry or {}).get('hold') or out.get('hold_sector') or u''
+        lines = [u'%s: стой у базы на второй линии.' % label]
+        if aim:
+            lines.append(u'Держи прострел на %s.' % aim)
+        elif hold:
+            lines.append(u'Держи сектор %s.' % hold)
+        else:
+            lines.append(u'Работай по засвету союзников.')
+        lines.append(u'Не выезжай вперёд первым.')
+        out['hold_base'] = True
+        out['reason'] = 'hold_base'
+    else:
+        lines = list(_generic_class_text(cls))
+        out['reason'] = 'start_too_close'
+    common.log_info(
+        '[SmartCoach][tactical] start marker suppressed reason=near_spawn sq=%s dist=%s cls=%s '
+        'text=%s' % (plan.get('target_square') or (entry or {}).get('square') or '-',
+                     '%dm' % int(dist) if dist is not None else '-', cls,
+                     'hold_base' if out.get('hold_base') else 'class'))
+    out.update({
+        'text': lines, 'target_square': u'', 'target_pos': [], 'marker': False,
+        'movement_blocked': True, 'generic': True, 'fallback_square': u'', 'fallback_pos': [],
+        'fireline_from': u'', 'confidence': min(int(out.get('confidence') or 55), 55),
+    })
+    return out
+
+
+def _no_near_start(plan, cls, entry=None):
+    """Финальная проверка стартовой метки (после куста): ближе MIN_START_M — без метки."""
+    if not plan or not plan.get('target_pos'):
+        return plan
+    dist = _near_start(plan.get('target_pos'))
+    if dist is None:
+        return plan
+    return _hold_base_plan(plan, cls, entry, dist)
 
 
 _DYNAMIC_SECTIONS = {
@@ -1522,7 +1612,8 @@ def _memory_pick(map_key, cls, entry):
     if key not in _MEM_PICK:
         try:
             from gui.mods.smart_guide.smart_coach import coach_memory as cm
-            _MEM_PICK[key] = cm.recommend(map_key, cls, home, db_entry=entry)
+            _MEM_PICK[key] = cm.recommend(map_key, cls, home, db_entry=entry,
+                                          min_norm=_start_min_norm())
         except Exception as ex:
             _log_db('memory pick err=%s' % ex)
             _MEM_PICK[key] = None
@@ -1584,19 +1675,27 @@ def choose_opening_position(snapshot):
     entry = None
     if map_key:
         entry = _pick_map_entry(map_key, spawn, subrole, 'opening', cls)
+    near = entry if entry and entry.get('near_spawn') else None
+    db = None if near else entry
     # память тренера: клетка, которая лучше работает у этого игрока (и на картах без базы)
-    mem = _memory_pick(map_key, cls, entry)
+    mem = _memory_pick(map_key, cls, db)
     if mem and mem.get('source') == 'learned':
-        entry = _memory_entry(mem, entry, subrole, cls)
+        entry = _memory_entry(mem, db, subrole, cls)
+    elif near:
+        # в базе только точка у самого респа — не «стой тут»: ПТ/САУ «у базы», остальным текст класса
+        plan = _plan_from_entry(map_key, spawn, 'opening', snapshot, near, False, unknown_map=False)
+        return _hold_base_plan(plan, cls, near, _near_start(near.get('pos')))
     if entry:
         plan = _plan_from_entry(map_key, spawn, 'opening', snapshot, entry, False, unknown_map=False)
         if plan and plan.get('vehicle_class') == cls and _subrole_matches_class(
                 plan.get('subrole'), cls):
-            return _with_memory(plan, mem)
-    # Нет слота роли на своей стороне — waypoint у своей базы по классу.
-    return _plan_from_entry(
+            if db and db.get('square'):
+                plan['db_entry'] = {'square': db['square'], 'pos': list(db.get('pos') or [])}
+            return _no_near_start(_with_memory(plan, mem), cls, entry)
+    # Нет слота роли на своей стороне — waypoint у своей базы по классу (не у самого танка).
+    return _no_near_start(_plan_from_entry(
         map_key or '', spawn, 'opening', snapshot, None, True,
-        unknown_map=not _map_is_known(map_key))
+        unknown_map=not _map_is_known(map_key)), cls)
 
 
 def choose_fallback_position(snapshot, current):
@@ -1990,8 +2089,22 @@ def sanity_run_tactical_tests():
     tests.append((bool(plan2.get('target_pos')), 'waypoint_needs_spawn_pos'))
     global _SPAWN_POS
     _SPAWN_POS = [0.85, 0.92]
-    wp = _spawn_waypoint_pos('td')
-    tests.append((not wp or abs(wp[1] - 0.836) > 0.01, 'td_waypoint_near_spawn'))
+    tests.append((_near_start([0.84, 0.86]) is None or _near_start([0.95, 0.92]) is None
+                  or _near_start([0.55, 0.62]) is not None, 'near_start_rule'))
+    # ПТ без точки в базе: куст у самого респа — не метка «прямо перед танком», а «стой у базы»
+    g['_cover_snap'] = lambda *a, **k: ([0.83, 0.88], u'J9')
+    try:
+        hold = choose_opening_position({
+            'arena_name': 'lost_city_ctf', 'vehicle_class': 'td', 'class': 'td',
+            'vehicle_subrole': 'td_sniper', 'battle_elapsed': 5}) or {}
+    finally:
+        g['_cover_snap'] = saved[0]
+    tests.append((hold.get('marker') or hold.get('target_pos'), 'td_no_marker_near_spawn'))
+    tests.append((u'стой у базы' not in u' '.join(hold.get('text') or []), 'td_hold_base_text'))
+    ht_spawn = choose_opening_position({
+        'arena_name': 'lost_city_ctf', 'vehicle_class': 'ht', 'class': 'ht',
+        'vehicle_subrole': 'heavy_anchor', 'battle_elapsed': 5}) or {}
+    tests.append((ht_spawn.get('marker') or ht_spawn.get('target_pos'), 'ht_no_marker_at_spawn'))
     tests.append((bool(_spawn_waypoint_pos('spg')), 'spg_no_waypoint'))
     tests.append((bool(_spawn_waypoint_pos('ht') or _spawn_waypoint_pos('mt')), 'ht_mt_no_blind_waypoint'))
     prev_spawn = g.get('_spawn_pos')
@@ -2010,9 +2123,16 @@ def sanity_run_tactical_tests():
                   'own_base_filter'))
     tests.append((bool(_pick_map_entry('north_america', 'south', 'heavy_anchor', 'opening', 'ht')),
                   'enemy_base_point_rejected'))
-    _SPAWN_POS = [0.1, 0.08]
+    _SPAWN_POS = [0.1, 0.08]  # точка ТТ A1 в базе — прямо на респе
     e = _pick_map_entry('north_america', 'north', 'heavy_anchor', 'opening', 'ht') or {}
-    tests.append((e.get('square') != 'A1', 'wotstat_mislabeled_side_used_by_home'))
+    tests.append((not e.get('near_spawn'), 'db_point_at_spawn_flagged'))
+    na = choose_opening_position({
+        'arena_name': 'north_america', 'vehicle_class': 'ht', 'class': 'ht',
+        'vehicle_subrole': 'heavy_anchor', 'battle_elapsed': 5}) or {}
+    tests.append((na.get('marker') or na.get('target_square') == 'A1', 'db_point_at_spawn_no_marker'))
+    _SPAWN_POS = [0.35, 0.12]
+    e = _pick_map_entry('north_america', 'north', 'heavy_anchor', 'opening', 'ht') or {}
+    tests.append((e.get('square') != 'A1' or e.get('near_spawn'), 'wotstat_mislabeled_side_used_by_home'))
     _SPAWN_POS = [0.85, 0.92]
     tests.append((bool(_pick_map_entry('czech', 'south', 'td_support', 'opening', 'td')), 'czech_td_no_enemy_half'))
     pk = _plan_from_entry('karelia', 'south', 'opening', {

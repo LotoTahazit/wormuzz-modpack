@@ -127,6 +127,7 @@ def _run_tactical(mods, sc, exp, res):
         _seed_user_db(mods, sc.get('user_db'))
     live = _build_live(sc)
     mods['tmp'].reset_battle()
+    mods['tmp']._SPAWN_POS = sc.get('spawn_pos')  # место старта: метка не «прямо перед танком»
     ss = mods.get('ss')
     if ss:
         ss.reset_battle()
@@ -215,6 +216,14 @@ def _run_tactical(mods, sc, exp, res):
         for phrase in exp['forbidden_text']:
             if phrase.lower() in blob:
                 res.fail('%s: forbidden text "%s"' % (sc['name'], phrase))
+    if exp.get('required_text'):
+        blob = _plan_text_blob(plan or {}).lower()
+        for phrase in exp['required_text']:
+            if phrase.lower() not in blob:
+                res.fail(u'%s: missing text "%s"' % (sc['name'], phrase))
+    if exp.get('forbid_marker_near_spawn') and plan and sc.get('spawn_pos'):
+        if plan.get('marker') or mods['tmp']._near_start(plan.get('target_pos'), sc['spawn_pos']) is not None:
+            res.fail('%s: start marker near spawn %s' % (sc['name'], plan.get('target_square')))
     if exp.get('forbid_marker'):
         pf = mods['tmp'].plan_for_advice('tactical_opening', live)
         if pf and pf.get('marker'):
@@ -252,6 +261,7 @@ def _run_tactical(mods, sc, exp, res):
                 res.fail('%s: coach square %s != plan %s' % (sc['name'], sq, ts))
     if sc.get('user_db'):
         _seed_user_db(mods, [])
+    mods['tmp']._SPAWN_POS = None
 
 
 def _run_minimap(mods, sc, exp, res):
@@ -751,6 +761,13 @@ def _memory_session(cm, spec):
     return cm.close_session()
 
 
+def _support_fn(cm, spec):
+    """{"G5": 0, "default": 3} → союзников у точки (по клетке)."""
+    if spec is None:
+        return None
+    return lambda pos: float(spec.get(cm._square(pos), spec.get('default', 0)))
+
+
 def _run_coach_memory(mods, sc, exp, res):
     """Память тренера по шагам: бои, старт боя, итоги, запрос совета, сброс, выкл обучения."""
     import shutil
@@ -773,7 +790,7 @@ def _run_coach_memory(mods, sc, exp, res):
                                  won=b.get('won', True), alive=b.get('alive', True),
                                  dmg=b.get('dmg', 1500), tier=b.get('tier', 8),
                                  death_t=b.get('death_t'), spotted=b.get('spotted', 1),
-                                 assist=b.get('assist', 0))
+                                 assist=b.get('assist', 0), support=b.get('support'))
             if step.get('session'):
                 rec = _memory_session(cm, step['session'])
                 if step.get('expect_no_record') and rec is not None:
@@ -799,9 +816,26 @@ def _run_coach_memory(mods, sc, exp, res):
                     res.fail('%s: record without score' % tag)
             if 'total' in step and len(cm.battles()) != step['total']:
                 res.fail('%s: memory has %d battles, want %d' % (tag, len(cm.battles()), step['total']))
+            tc = step.get('team_check')
+            if tc:
+                team = tc.get('team')
+                dec = cm.decide_support(
+                    tc['map'], tc['cls'], tc.get('spawn'), tc['plan']['square'], tc['plan']['pos'],
+                    _support_fn(cm, tc.get('support')), db_entry=tc.get('db'),
+                    team=(team['pos'], team['square'], team['allies']) if team else None,
+                    my_pos=tc.get('my_pos'))
+                want = step.get('expect') or {}
+                for k in ('action', 'square'):
+                    if k in want and dec.get(k) != want[k]:
+                        res.fail('%s: team check %s=%r want %r' % (tag, k, dec.get(k), want[k]))
+                text = u' '.join(dec.get('lines') or [])
+                if want.get('text_contains') and want['text_contains'] not in text:
+                    res.fail(u'%s: team check text %r lacks %r' % (tag, text, want['text_contains']))
+                continue
             q = step.get('query')
             if q:
-                got = cm.recommend(q['map'], q['cls'], q.get('spawn'), db_entry=q.get('db'))
+                got = cm.recommend(q['map'], q['cls'], q.get('spawn'), db_entry=q.get('db'),
+                                   support=_support_fn(cm, q.get('support')))
                 want = step.get('expect') or {}
                 if want.get('none'):
                     if got is not None:
@@ -813,6 +847,8 @@ def _run_coach_memory(mods, sc, exp, res):
                 for k in ('source', 'square', 'battles', 'wins'):
                     if k in want and got.get(k) != want[k]:
                         res.fail('%s: %s=%r want %r' % (tag, k, got.get(k), want[k]))
+                if want.get('not_square') and got.get('square') == want['not_square']:
+                    res.fail('%s: %s recommended though support differs' % (tag, want['not_square']))
                 if want.get('line_contains') and want['line_contains'] not in (got.get('line') or u''):
                     res.fail(u'%s: line %r lacks %r' % (tag, got.get('line'), want['line_contains']))
                 if want.get('no_line') and got.get('line'):

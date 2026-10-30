@@ -42,6 +42,18 @@ HALF_LIFE = 400.0
 SIDE_R = 0.3
 ENEMY_BASE_R = 0.25
 EARLY_DEATH_S = 180
+START_MIN_NORM = 0.15  # стартовая клетка не «прямо перед танком» (~150 м на карте 1 км)
+
+# Поддержка команды: союзник «на моём фланге» — ближе SUPPORT_R (норма отрыва роли, как
+# _ALONE_M в dynamic_intents). Опыт делится по условиям: один / пара / группа (2+);
+# успех с группой не считается успехом в одиночку (и наоборот).
+SUPPORT_R = {'ht': 180.0, 'mt': 220.0, 'lt': 260.0, 'td': 300.0}
+ENEMY_R = 350.0
+BUCKETS = ('alone', 'few', 'group')
+SUPPORT_CHECK_T = (25.0, 45.0)  # сек боя: союзники уже разъехались — проверить свою клетку
+_PROJECT_S = 45.0               # куда союзник доедет при той же скорости
+_PROJECT_MAX_M = 300.0
+_MOVED_M = 40.0
 
 # «Хороший» урон за бой по уровню — нормировка урона/ассиста.
 _TIER_DMG = {1: 250, 2: 350, 3: 450, 4: 550, 5: 700, 6: 900, 7: 1150, 8: 1500,
@@ -249,6 +261,9 @@ def new_session(arena_id, map_key, bonus=None):
         'veh': None, 'cls': u'', 'tier': 0, 'tank': u'',
         'seen_alive': False, 'died_t': None, 'alive_end': None, 'last_t': 0,
         'won': None, 'draw': False, 'ended': False,
+        # союзники/враги рядом на старте; респы союзников — понять, кто куда поехал
+        'sup_n': 0, 'sup_sum': 0.0, 'sup_cls': {}, 'foes': 0, 'ally_spawn': {},
+        'checks': [], 'team_note': False,
     }
 
 
@@ -294,6 +309,100 @@ def settle(live):
     if live and live.get('last_sq') and live.get('last_pos'):
         return live['last_sq'], [round(v, 3) for v in live['last_pos']], 0.0
     return u'', None, 0.0
+
+
+def support_bucket(allies):
+    """Союзников рядом в среднем → 'alone' / 'few' (один-два) / 'group' (2+)."""
+    if allies is None:
+        return None
+    a = float(allies)
+    if a < 0.75:
+        return 'alone'
+    if a < 1.75:
+        return 'few'
+    return 'group'
+
+
+def _bucket_share(rec_b, cur_b):
+    """Сколько опыта из условий rec_b переносится на нынешние cur_b (группа → один: 0)."""
+    if cur_b is None:
+        return 1.0
+    if rec_b not in BUCKETS:
+        return 0.5
+    d = abs(BUCKETS.index(rec_b) - BUCKETS.index(cur_b))
+    return 1.0 if d == 0 else (0.5 if d == 1 else 0.0)
+
+
+def add_support_sample(live, allies, by_cls=None, foes=0):
+    """Одна точка старта: союзники рядом (по классам) и враги, пришедшие на фланг."""
+    live['sup_n'] = int(live.get('sup_n') or 0) + 1
+    live['sup_sum'] = float(live.get('sup_sum') or 0.0) + float(allies)
+    cls_sum = live.setdefault('sup_cls', {})
+    for c, n in (by_cls or {}).iteritems():
+        cls_sum[c] = cls_sum.get(c, 0) + n
+    live['foes'] = max(int(live.get('foes') or 0), int(foes or 0))
+
+
+def support_summary(live):
+    """→ (союзников рядом в среднем, условие, {класс: в среднем}) за окно старта."""
+    n = int((live or {}).get('sup_n') or 0)
+    if not n:
+        return None, None, {}
+    avg = float(live.get('sup_sum') or 0.0) / n
+    by_cls = dict((c, round(v / float(n), 1)) for c, v in (live.get('sup_cls') or {}).iteritems()
+                  if v / float(n) >= 0.1)
+    return round(avg, 2), support_bucket(avg), by_cls
+
+
+def _xz(pos):
+    if hasattr(pos, 'x'):
+        return float(pos.x), float(pos.z)
+    return float(pos[0]), float(pos[2])
+
+
+def _seg_dist(pt, a, b):
+    vx, vz = b[0] - a[0], b[1] - a[1]
+    ll = vx * vx + vz * vz
+    u = 0.0 if ll <= 0 else max(0.0, min(1.0, ((pt[0] - a[0]) * vx + (pt[1] - a[1]) * vz) / ll))
+    return math.hypot(pt[0] - (a[0] + u * vx), pt[1] - (a[1] + u * vz))
+
+
+def team_spread(vehicles, spawns, t):
+    """Союзники без САУ: (класс, где сейчас, куда доедут, едет ли) — мировые x, z.
+
+    Направление — смещение от респа; прогноз на _PROJECT_S с той же скоростью (≤ _PROJECT_MAX_M).
+    """
+    out = []
+    for vid, (x, z, ally, cls) in vehicles.iteritems():
+        if not ally or cls == 'spg':
+            continue
+        sx, sz = spawns.get(vid, (x, z))
+        dx, dz = x - sx, z - sz
+        moved = math.hypot(dx, dz)
+        if moved < _MOVED_M:
+            out.append((cls, (x, z), (x, z), False))
+            continue
+        k = min(_PROJECT_S / max(float(t or 0), 5.0), _PROJECT_MAX_M / moved)
+        out.append((cls, (x, z), (x + dx * k, z + dz * k), True))
+    return out
+
+
+def support_at(spread, world_pos, radius):
+    """Сколько союзников будет у точки: уже рядом или едут через неё."""
+    return sum(1 for _c, cur, proj, _m in spread if _seg_dist(world_pos, cur, proj) <= radius)
+
+
+def team_target(spread, radius):
+    """Куда едет больше всего союзников → ((x, z), сколько) или None (меньше двоих)."""
+    pts = [proj for _c, _cur, proj, moving in spread if moving]
+    best = []
+    for c in pts:
+        near = [q for q in pts if math.hypot(q[0] - c[0], q[1] - c[1]) <= radius]
+        if len(near) > len(best):
+            best = near
+    if len(best) < 2:
+        return None
+    return (sum(q[0] for q in best) / len(best), sum(q[1] for q in best) / len(best)), len(best)
 
 
 def battle_score(rec):
@@ -345,6 +454,8 @@ def record_from_session(live):
         'battle_t': int(live.get('last_t') or 0) if live.get('ended') else None,
         'dmg': None, 'assist': None, 'spotted': None, 'src': 'local',
     }
+    sup, sup_b, sup_cls = support_summary(live)
+    rec.update({'sup': sup, 'sup_b': sup_b, 'sup_cls': sup_cls, 'foes': int(live.get('foes') or 0)})
     rec['score'] = battle_score(rec)
     return rec
 
@@ -389,10 +500,12 @@ def store(rec):
     if old.get('src') != 'server' and old.get('arena') is not None:
         _awaiting.add(old.get('arena'))
     ok = save()
-    _log('recorded map=%s side=%s cls=%s tier=%s sq=%s share=%.2f won=%s alive=%s score=%s src=%s total=%d' % (
-        old.get('map'), old.get('side') or '-', old.get('cls') or '-', old.get('tier'),
-        old.get('square'), float(old.get('share') or 0), old.get('won'), old.get('alive'),
-        old.get('score'), old.get('src'), len(data['battles'])))
+    _log('recorded map=%s side=%s cls=%s tier=%s sq=%s share=%.2f allies=%s(%s) foes=%s '
+         'won=%s alive=%s score=%s src=%s total=%d' % (
+             old.get('map'), old.get('side') or '-', old.get('cls') or '-', old.get('tier'),
+             old.get('square'), float(old.get('share') or 0), old.get('sup'), old.get('sup_b') or '-',
+             old.get('foes'), old.get('won'), old.get('alive'), old.get('score'), old.get('src'),
+             len(data['battles'])))
     return ok
 
 
@@ -488,8 +601,11 @@ def _plural(n, one, few, many):
 
 
 def _cell():
-    return {'n': 0, 'known': 0, 'wins': 0, 'alive': 0, 'early': 0,
-            'px': 0.0, 'py': 0.0, 'pn': 0, 'w': 0.0, 's': 0.0}
+    return {'n': 0, 'px': 0.0, 'py': 0.0, 'pn': 0, 'b': {}}
+
+
+def _bstat():
+    return {'n': 0, 'known': 0, 'wins': 0, 'alive': 0, 'early': 0, 'w': 0.0, 's': 0.0}
 
 
 def _same_side(rec, spawn_pos, side):
@@ -502,7 +618,7 @@ def _same_side(rec, spawn_pos, side):
 
 
 def evidence(map_key, cls, spawn_pos=None, side=None, bonus=None, veh=None):
-    """Опыт игрока по клеткам для (карта, свой респ, класс): {клетка: счётчики}."""
+    """Опыт игрока по клеткам для (карта, свой респ, класс): {клетка: {'b': {условие: счётчики}}}."""
     cells = {}
     rows = load()['battles']
     last = len(rows) - 1
@@ -518,26 +634,28 @@ def evidence(map_key, cls, spawn_pos=None, side=None, bonus=None, veh=None):
             continue
         c = cells.setdefault(sq, _cell())
         c['n'] += 1
-        if rec.get('won') is not None:
-            c['known'] += 1
-            c['wins'] += 1 if rec.get('won') else 0
-        if rec.get('alive'):
-            c['alive'] += 1
-        elif rec.get('alive') is False and 0 < int(rec.get('death_t') or 0) < EARLY_DEATH_S:
-            c['early'] += 1
         pos = rec.get('pos')
         if pos and len(pos) >= 2:
             c['px'] += float(pos[0])
             c['py'] += float(pos[1])
             c['pn'] += 1
+        st = c['b'].setdefault(rec.get('sup_b') if rec.get('sup_b') in BUCKETS else '?', _bstat())
+        st['n'] += 1
+        if rec.get('won') is not None:
+            st['known'] += 1
+            st['wins'] += 1 if rec.get('won') else 0
+        if rec.get('alive'):
+            st['alive'] += 1
+        elif rec.get('alive') is False and 0 < int(rec.get('death_t') or 0) < EARLY_DEATH_S:
+            st['early'] += 1
         sc = rec.get('score')
         if sc is None:
             continue
         w = 0.5 ** ((last - i) / HALF_LIFE)
         if veh and rec.get('veh') == veh:
             w *= SAME_TANK_W
-        c['w'] += w
-        c['s'] += w * float(sc)
+        st['w'] += w
+        st['s'] += w * float(sc)
     return cells
 
 
@@ -551,34 +669,86 @@ def baseline(cls):
     return max(0.3, min(0.7, (0.5 * 6.0 + s) / (6.0 + n)))
 
 
-def _mean(sq, cells, prior):
+def _bshare(b, cur_b):
+    return _bucket_share(None if b == '?' else b, cur_b)
+
+
+def view(c, cur_b=None):
+    """Опыт клетки при нынешней поддержке: бои (доля > 0), n_eff и с кем он набран (need)."""
+    out = {'n': 0, 'known': 0, 'wins': 0, 'alive': 0, 'early': 0, 'n_eff': 0.0, 'w': 0.0,
+           'need': None}
+    sup = alone = 0
+    for b, st in ((c or {}).get('b') or {}).iteritems():
+        if b in ('few', 'group'):
+            sup += st['n']
+        elif b == 'alone':
+            alone += st['n']
+        f = _bshare(b, cur_b)
+        if f <= 0:
+            continue
+        for k in ('n', 'known', 'wins', 'alive', 'early'):
+            out[k] += st[k]
+        out['n_eff'] += f * st['n']
+        out['w'] += f * st['w']
+    if sup + alone:
+        if sup >= 0.7 * (sup + alone):
+            out['need'] = 'support'
+        elif alone >= 0.7 * (sup + alone):
+            out['need'] = 'alone'
+        else:
+            out['need'] = 'mixed'
+    return out
+
+
+def _mean(sq, cells, prior, cur_b=None):
     w = s = 0.0
     for other, c in cells.iteritems():
         f = _share(other, sq)
-        if f > 0:
-            w += f * c['w']
-            s += f * c['s']
+        if f <= 0:
+            continue
+        for b, st in c['b'].iteritems():
+            g = f * _bshare(b, cur_b)
+            if g > 0:
+                w += g * st['w']
+                s += g * st['s']
     return (prior * PRIOR_K + s) / (PRIOR_K + w)
 
 
-def experience_line(sq, c):
-    """«По вашему опыту: E5 — 4 боя, 3 победы.» (от MIN_LINE боёв)."""
-    n = int((c or {}).get('n') or 0)
+def experience_line(sq, v, cur_b=None):
+    """«По вашему опыту: E5 — 4 боя, 3 победы.» (от MIN_LINE боёв; «с союзниками», если так и было)."""
+    n = int((v or {}).get('n') or 0)
     if n < MIN_LINE:
         return u''
     head = u'По вашему опыту: %s — %d %s' % (sq, n, _plural(n, u'бой', u'боя', u'боёв'))
-    if n >= 3 and c.get('early', 0) * 2 > n:
-        return head + u', рано гибли в %d: осторожнее.' % c['early']
-    if c.get('known'):
-        w = c.get('wins', 0)
-        return head + u', %d %s.' % (w, _plural(w, u'победа', u'победы', u'побед'))
-    return head + u', выжили в %d.' % c.get('alive', 0)
+    if n >= 3 and v.get('early', 0) * 2 > n:
+        return head + u', рано гибли в %d: осторожнее.' % v['early']
+    if v.get('known'):
+        w = v.get('wins', 0)
+        body = head + u', %d %s' % (w, _plural(w, u'победа', u'победы', u'побед'))
+    else:
+        body = head + u', выжили в %d' % v.get('alive', 0)
+    if cur_b is None and v.get('need') == 'support':
+        body += u' (с союзниками)'  # на отсчёте разъезд команды ещё не виден — честно об условии
+    return body + u'.'
 
 
-def recommend(map_key, cls, spawn_pos=None, db_entry=None, side=None, veh=None, bonus=None):
+def _near_spawn(pos, spawn_pos, min_norm=None):
+    """Точка «прямо перед танком»: ближе min_norm или в той же/соседней клетке."""
+    if not pos or not spawn_pos:
+        return False
+    if _d2(pos, spawn_pos) < float(min_norm or START_MIN_NORM) ** 2:
+        return True
+    a, b = _rc(_square(pos)), _rc(_square(spawn_pos))
+    return bool(a and b and abs(a[0] - b[0]) <= 1 and abs(a[1] - b[1]) <= 1)
+
+
+def recommend(map_key, cls, spawn_pos=None, db_entry=None, side=None, veh=None, bonus=None,
+              support=None, min_norm=None):
     """Клетка старта по опыту игрока.
 
-    → {'square', 'pos', 'source': 'db'|'learned', 'battles', 'wins', 'mean', 'line'} или None.
+    support(pos) — сколько союзников будет у точки (известно, когда команда разъехалась);
+    None — на отсчёте. Опыт с группой не переносится на клетку, где сейчас будешь один.
+    → {'square', 'pos', 'source': 'db'|'learned', 'battles', 'wins', 'mean', 'line', ...} или None.
     'db' — оставить клетку из базы (строка опыта, если он есть); 'learned' — своя клетка игрока.
     """
     if not map_key or not cls or cls == 'unknown' or not learning_enabled():
@@ -588,6 +758,8 @@ def recommend(map_key, cls, spawn_pos=None, db_entry=None, side=None, veh=None, 
         veh = veh or live.get('veh')
         bonus = bonus if bonus is not None else live.get('bonus')
         spawn_pos = spawn_pos or live.get('spawn_pos')
+    if cls == 'spg':
+        support = None  # САУ своим флангом не живёт
     cells = evidence(map_key, cls, spawn_pos, side, bonus, veh)
     if not cells:
         return None
@@ -603,7 +775,8 @@ def recommend(map_key, cls, spawn_pos=None, db_entry=None, side=None, veh=None, 
         if sq in cands or not c['pn']:
             continue
         pos = [round(c['px'] / c['pn'], 3), round(c['py'] / c['pn'], 3)]
-        if _near_enemy_base(pos, spawn_pos) or _forbidden(map_key, pos):
+        if (_near_enemy_base(pos, spawn_pos) or _forbidden(map_key, pos)
+                or _near_spawn(pos, spawn_pos, min_norm)):
             continue
         cands[sq] = pos
     scored = []
@@ -612,36 +785,81 @@ def recommend(map_key, cls, spawn_pos=None, db_entry=None, side=None, veh=None, 
         if db_sq:
             f = _share(db_sq, sq)
             prior += DB_BONUS if f >= 1.0 else (DB_NEAR_BONUS if f > 0 else 0.0)
-        mean = _mean(sq, cells, prior)
-        direct = cells[sq]['w'] if sq in cells else 0.0
-        ucb = mean + UCB_C * math.sqrt(math.log(1.0 + total) / (1.0 + direct))
-        scored.append((ucb, sq, mean, pos))
+        allies = float(support(pos)) if support is not None and pos else None
+        cur_b = support_bucket(allies)
+        mean = _mean(sq, cells, prior, cur_b)
+        v = view(cells.get(sq), cur_b)
+        ucb = mean + UCB_C * math.sqrt(math.log(1.0 + total) / (1.0 + v['w']))
+        scored.append((ucb, sq, mean, pos, v, cur_b, allies))
     scored.sort(key=lambda x: (-x[0], x[1]))
     pick = None
-    for _ucb, sq, mean, pos in scored:
-        n = cells[sq]['n'] if sq in cells else 0
+    for row in scored:
+        sq, mean, v = row[1], row[2], row[4]
         if sq == db_sq:
-            pick = (sq, mean, pos, 'db')
+            pick = row + ('db',)
             break
-        # 1–2 удачных боя не перебивают базу; на карте без базы — от 2 боёв и не хуже среднего
-        if n >= (MIN_OVERRIDE if db_sq else MIN_UNKNOWN) and mean >= base:
-            pick = (sq, mean, pos, 'learned')
+        # 1–2 удачных боя не перебивают базу; на карте без базы — от 2 боёв и не хуже среднего.
+        # Считаются только бои в похожих условиях поддержки (с группой ≠ одному).
+        if v['n_eff'] >= (MIN_OVERRIDE if db_sq else MIN_UNKNOWN) and mean >= base:
+            pick = row + ('learned',)
             break
     if pick is None:
-        _log('pick map=%s cls=%s db=%s none cands=%d total=%d' % (
-            map_key, cls, db_sq or '-', len(cands), total))
+        _log('pick map=%s cls=%s db=%s none cands=%d total=%d support=%s' % (
+            map_key, cls, db_sq or '-', len(cands), total, 'known' if support else '-'))
         return None
-    sq, mean, pos, source = pick
-    c = cells.get(sq) or _cell()
+    _ucb, sq, mean, pos, v, cur_b, allies, source = pick
     out = {
         'square': sq, 'pos': list(pos or []), 'source': source, 'mean': round(mean, 3),
-        'base': round(base, 3), 'battles': c['n'], 'wins': c['wins'], 'known': c['known'],
-        'alive': c['alive'], 'line': experience_line(sq, c),
+        'base': round(base, 3), 'battles': v['n'], 'wins': v['wins'], 'known': v['known'],
+        'alive': v['alive'], 'need': v['need'], 'bucket': cur_b, 'allies': allies,
+        'line': experience_line(sq, v, cur_b),
     }
-    _log('pick map=%s cls=%s db=%s pick=%s src=%s n=%d wins=%d/%d mean=%.2f base=%.2f total=%d' % (
-        map_key, cls, db_sq or '-', sq, source, c['n'], c['wins'], c['known'],
-        mean, base, total))
+    _log('pick map=%s cls=%s db=%s pick=%s src=%s n=%d wins=%d/%d need=%s now=%s mean=%.2f '
+         'base=%.2f total=%d' % (map_key, cls, db_sq or '-', sq, source, v['n'], v['wins'],
+                                 v['known'], v['need'] or '-', cur_b or '-', mean, base, total))
     return out
+
+
+def decide_support(map_key, cls, spawn_pos, plan_sq, plan_pos, support, db_entry=None,
+                   team=None, my_pos=None, min_norm=None):
+    """Команда разъехалась: держать ли стартовую клетку.
+
+    Клетка «работала с союзниками», а сейчас туда никто не едет → не толкать туда:
+    лучшая клетка с поддержкой (по опыту) или к своим (team = (pos, клетка, сколько едет)),
+    иначе прямо сказать, что фланг пустой. → {'action': 'keep'|'redirect'|'warn', ...}.
+    """
+    keep = {'action': 'keep'}
+    if (not plan_sq or not plan_pos or support is None or cls in ('spg', '', 'unknown')
+            or not learning_enabled()):
+        return keep
+    cur_b = support_bucket(float(support(plan_pos)))
+    if cur_b != 'alone':
+        return keep
+    cells = evidence(map_key, cls, spawn_pos)
+    v_all = view(cells.get(plan_sq))
+    v_now = view(cells.get(plan_sq), cur_b)
+    base = baseline(cls)
+    # работала только с поддержкой: в одиночку боёв нет или они хуже среднего
+    if v_all['need'] != 'support' or v_all['n'] < MIN_LINE or (
+            v_now['n_eff'] >= 1.0 and _mean(plan_sq, cells, base, cur_b) >= base):
+        return keep
+    head = u'На %s своих нет — там вы играли с союзниками.' % plan_sq
+    rec = recommend(map_key, cls, spawn_pos, db_entry, support=support, min_norm=min_norm)
+    if (rec and rec['square'] != plan_sq and rec.get('bucket') != 'alone'
+            and not _near_spawn(rec['pos'], my_pos, min_norm)):
+        return {'action': 'redirect', 'square': rec['square'], 'pos': rec['pos'],
+                'source': rec['source'],
+                'lines': [head, u'Езжай на %s — туда едут свои.' % rec['square'],
+                          rec.get('line') or u'Один на пустом фланге не стой.']}
+    if (team and team[1] and team[2] >= 2 and team[1] != plan_sq
+            and not _near_spawn(team[0], my_pos, min_norm)):
+        n = int(team[2])
+        return {'action': 'redirect', 'square': team[1], 'pos': list(team[0]), 'source': 'team',
+                'lines': [head, u'Езжай к своим на %s: туда едут %d %s.' % (
+                    team[1], n, _plural(n, u'союзник', u'союзника', u'союзников')),
+                          u'Один на пустом фланге не стой.']}
+    return {'action': 'warn', 'square': plan_sq,
+            'lines': [head, u'Фланг пустой — один туда не езжай.', u'Держись ближе к союзникам.']}
 
 
 def vehicle_summary(veh):
@@ -706,6 +924,152 @@ def _fill_vehicle(live, veh):
             len(load()['battles'])))
 
 
+def _info_cls(info):
+    try:
+        from gui.mods.smart_guide.smart_coach.vehicle_identity import _class_from_tags
+        return _class_from_tags(set(info['vehicleType'].type.tags)) or u''
+    except Exception:
+        return u''
+
+
+def _vehicles(p):
+    """vid → (x, z, союзник, класс): живые машины с известной позицией, кроме своей."""
+    out = {}
+    try:
+        import BigWorld
+        arena = p.arena
+        my = getattr(p, 'playerVehicleID', None)
+        far = getattr(arena, 'positions', None) or {}
+        for vid, info in (arena.vehicles or {}).iteritems():
+            if vid == my or not isinstance(info, dict) or info.get('isAlive') is False:
+                continue
+            ent = BigWorld.entity(vid)
+            pos = ent.position if ent is not None else (far.get(vid) or info.get('position'))
+            if pos is None:
+                continue
+            try:
+                x, z = _xz(pos)
+            except Exception:
+                continue
+            out[vid] = (x, z, info.get('team') == p.team, _info_cls(info))
+    except Exception:
+        pass
+    return out
+
+
+def _sample_support(p, own, live, vehicles):
+    """Союзники рядом со мной (по классам) и враги на моём фланге — точка окна старта."""
+    try:
+        me = _xz(own.position)
+    except Exception:
+        return
+    r = SUPPORT_R.get(live.get('cls'), 220.0)
+    allies, foes, by_cls = 0, 0, {}
+    for x, z, ally, cls in vehicles.itervalues():
+        d = math.hypot(x - me[0], z - me[1])
+        if ally and d <= r:
+            allies += 1
+            by_cls[cls or u'?'] = by_cls.get(cls or u'?', 0) + 1
+        elif not ally and d <= ENEMY_R:
+            foes += 1
+    add_support_sample(live, allies, by_cls, foes)
+
+
+def _to_world(bbox, pos):
+    return (bbox[0] + float(pos[0]) * (bbox[2] - bbox[0]),
+            bbox[1] + (1.0 - float(pos[1])) * (bbox[3] - bbox[1]))
+
+
+def _to_norm(bbox, w):
+    nx = (w[0] - bbox[0]) / max(bbox[2] - bbox[0], 1.0)
+    nz = (w[1] - bbox[1]) / max(bbox[3] - bbox[1], 1.0)
+    return [round(max(0.0, min(1.0, nx)), 4), round(max(0.0, min(1.0, 1.0 - nz)), 4)]
+
+
+def _team_point(p, live, spread, bbox, r):
+    """Куда едет больше всего союзников → (pos, клетка, сколько) или None."""
+    tt = team_target(spread, r)
+    if not tt:
+        return None
+    (wx, wz), n = tt
+    sp = live.get('spawn_pos')
+    if live.get('cls') == 'td' and sp:
+        hx, hz = _to_world(bbox, sp)  # ПТ — на вторую линию за своими
+        wx, wz = wx + (hx - wx) * 0.3, wz + (hz - wz) * 0.3
+    pos = _to_norm(bbox, (wx, wz))
+    try:
+        from gui.mods.smart_guide import tactical_map_planner as tmp
+        c = tmp._cover_snap(pos, live.get('cls'), {})
+        if c:
+            pos = list(c[0])
+    except Exception:
+        pass
+    if _forbidden(live.get('map'), pos):
+        return None
+    return pos, _square(pos), n
+
+
+def _apply_team_decision(plan, dec):
+    """Сменить стартовую метку/текст по разъезду команды (один раз за бой)."""
+    from gui.mods.smart_guide import tactical_map_planner as tmp
+    new = dict(plan)
+    new['text'] = list(dec.get('lines') or [])
+    new['reason'] = 'team_spread'
+    new['plan_id'] = (plan.get('plan_id') or 'opening') + '_team'
+    if dec['action'] == 'redirect':
+        new.update({'target_square': dec['square'], 'target_pos': list(dec['pos']),
+                    'marker': True, 'movement_blocked': False, 'fallback_square': u'',
+                    'fallback_pos': []})
+    else:
+        new.update({'target_square': u'', 'target_pos': [], 'marker': False,
+                    'movement_blocked': True})
+    tmp._ACTIVE = new
+    if new.get('target_square'):
+        tmp._LAST_SQUARE = new['target_square']
+    try:
+        from gui.mods.smart_guide import minimap_tactics as mmt
+        if new.get('marker'):
+            mmt.force_plan_attention(new)
+        else:
+            mmt.hide_tactical_marker('flank_empty')
+    except Exception as ex:
+        _log('team marker err=%s' % ex)
+    common.show_battle_hint(u' '.join(l for l in new['text'] if l),
+                            hint_id='battle_tactic_team', force_visible=True)
+
+
+def _support_check(p, live, t, vehicles):
+    """25/45 с: союзники разъехались — не толкать на клетку, где играл только с ними."""
+    try:
+        from gui.mods.smart_guide import tactical_map_planner as tmp
+        from gui.mods.smart_guide import tactical_recorder as tr
+        from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+        if live.get('team_note') or not sc_cfg.battle_hints():
+            return
+        plan = tmp.get_active_plan() or {}
+        if plan.get('dynamic_intent') or plan.get('phase') != 'opening' or not plan.get('target_square'):
+            return
+        bbox = tr._arena_bbox(p.arena)
+        spread = team_spread(vehicles, live.get('ally_spawn') or {}, t)
+        moving = sum(1 for s in spread if s[3])
+        if bbox is None or (moving < 3 and t < SUPPORT_CHECK_T[-1]):
+            return
+        r = SUPPORT_R.get(live.get('cls'), 220.0)
+        min_norm = 150.0 / max(bbox[2] - bbox[0], 1.0)
+        dec = decide_support(
+            live.get('map'), live.get('cls'), live.get('spawn_pos'), plan['target_square'],
+            plan.get('target_pos'), lambda pos: support_at(spread, _to_world(bbox, pos), r),
+            db_entry=plan.get('db_entry'), team=_team_point(p, live, spread, bbox, r),
+            my_pos=tr.get_current_minimap_pos(), min_norm=min_norm)
+        _log('team check t=%d sq=%s allies_moving=%d action=%s to=%s' % (
+            int(t), plan['target_square'], moving, dec['action'], dec.get('square') or '-'))
+        if dec['action'] != 'keep':
+            live['team_note'] = True
+            _apply_team_decision(plan, dec)
+    except Exception as ex:
+        _log('team check err=%s' % ex)
+
+
 def _note_end(p, live):
     if live.get('ended'):
         return
@@ -738,7 +1102,13 @@ def _tick(token):
     own = common.player_own_vehicle()
     if own is not None and live.get('veh') is None:
         _fill_vehicle(live, own)
-    if common.player_tank_alive():
+    alive = common.player_tank_alive()
+    vehicles = _vehicles(p) if (t is None or t <= OPEN_TO) else {}
+    spawns = live.setdefault('ally_spawn', {})
+    for vid, (x, z, ally, _cls) in vehicles.iteritems():
+        if ally and vid not in spawns:
+            spawns[vid] = (x, z)  # первое место, где видели союзника, — его респ
+    if alive:
         if t is not None:
             live['seen_alive'] = True
             live['last_t'] = max(int(live.get('last_t') or 0), int(t))
@@ -748,6 +1118,13 @@ def _tick(token):
             add_sample(live, t, pos)
             if not had_spawn and live.get('spawn_pos') is not None:
                 live['side'] = tr.get_current_spawn_side() or u''
+        if t is not None and _ROUTE_FROM <= t <= OPEN_TO and own is not None:
+            _sample_support(p, own, live, vehicles)
+        for ct in SUPPORT_CHECK_T:
+            if t is not None and t >= ct and ct not in live['checks']:
+                live['checks'].append(ct)
+                _support_check(p, live, t, vehicles)
+                break
     elif t is not None and live.get('seen_alive') and live.get('died_t') is None:
         live['died_t'] = int(t)
         _log('died t=%d last_sq=%s' % (int(t), live.get('last_sq') or '-'))
@@ -958,14 +1335,15 @@ def qa_reset_state():
 
 
 def qa_record(map_key, cls, square, pos, spawn, won=True, alive=True, dmg=1500, tier=8,
-              death_t=None, veh=None, bonus=None, assist=0, spotted=1, arena=None):
-    """Готовый бой с итогами (для QA): клетка старта + исход."""
+              death_t=None, veh=None, bonus=None, assist=0, spotted=1, arena=None, support=None):
+    """Готовый бой с итогами (для QA): клетка старта, союзников рядом (support), исход."""
     rec = {
         'arena': arena, 'ts': 0, 'map': map_key, 'side': u'', 'spawn': list(spawn),
         'bonus': bonus, 'veh': veh, 'tank': u'', 'cls': cls, 'tier': tier,
         'square': square, 'pos': list(pos), 'share': 1.0, 'won': won, 'draw': False,
         'alive': alive, 'death_t': None if alive else (death_t or 120), 'battle_t': 420,
         'dmg': dmg, 'assist': assist, 'spotted': spotted, 'src': 'server',
+        'sup': support, 'sup_b': support_bucket(support), 'sup_cls': {}, 'foes': 0,
     }
     rec['score'] = battle_score(rec)
     load()['battles'].append(rec)
@@ -1031,9 +1409,17 @@ def sanity_run_memory_tests():
         tests.append((not low or not high or low <= high, 'score_damage_by_tier'))
         # запись: локально при выходе, потом итоги сервера (одна запись на бой)
         live['ended'], live['alive_end'] = False, None
+        for allies, foes in ((2, 1), (3, 0), (2, 4), (1, 2)):
+            add_support_sample(live, allies, {'ht': allies}, foes)
         rec = record_from_session(live)
         tests.append((not rec or rec.get('square') != u'E5' or rec.get('src') != 'local',
                       'record_local_square'))
+        tests.append((not rec or rec.get('sup') != 2.0 or rec.get('sup_b') != 'group'
+                      or rec.get('foes') != 4 or rec.get('sup_cls', {}).get('ht') != 2.0,
+                      'record_support_context'))
+        tests.append((support_bucket(0.2) != 'alone' or support_bucket(1.0) != 'few'
+                      or support_bucket(2.0) != 'group' or _bucket_share('group', 'alone') != 0.0,
+                      'support_buckets'))
         store(rec)
         apply_results(qa_fake_results(111, won=True, alive=True, dmg=2600, comp=4097))
         rows = [r for r in battles() if r.get('arena') == 111]
@@ -1080,14 +1466,14 @@ def sanity_run_memory_tests():
         tests.append((_mean(u'A1', cells, 0.5) != 0.5, 'far_square_no_evidence'))
         # карта без базы: 1 бой — нет; 2 хороших — своя клетка; 2 плохих — нет
         fresh('unknown')
-        qa_record('lost_city', 'lt', u'C3', [0.25, 0.25], [0.1, 0.1], won=True, dmg=1800, spotted=5)
+        qa_record('lost_city', 'lt', u'D4', [0.35, 0.35], [0.1, 0.1], won=True, dmg=1800, spotted=5)
         tests.append((recommend('lost_city', 'lt', [0.1, 0.1]) is not None, 'unknown_map_one_battle_none'))
-        qa_record('lost_city', 'lt', u'C3', [0.26, 0.24], [0.1, 0.1], won=True, dmg=1600, spotted=4)
+        qa_record('lost_city', 'lt', u'D4', [0.36, 0.34], [0.1, 0.1], won=True, dmg=1600, spotted=4)
         r = recommend('lost_city', 'lt', [0.1, 0.1]) or {}
-        tests.append((r.get('source') != 'learned' or r.get('square') != u'C3', 'unknown_map_learned_square'))
+        tests.append((r.get('source') != 'learned' or r.get('square') != u'D4', 'unknown_map_learned_square'))
         fresh('unknown_bad')
         for _ in range(2):
-            qa_record('lost_city', 'lt', u'C3', [0.25, 0.25], [0.1, 0.1], won=False,
+            qa_record('lost_city', 'lt', u'D4', [0.35, 0.35], [0.1, 0.1], won=False,
                       alive=False, death_t=50, dmg=0, spotted=0)
         qa_record('malinovka', 'lt', u'E5', [0.45, 0.45], home, won=True, dmg=2000, spotted=4)
         tests.append((recommend('lost_city', 'lt', [0.1, 0.1]) is not None, 'unknown_map_bad_square_none'))
@@ -1096,6 +1482,53 @@ def sanity_run_memory_tests():
         for _ in range(4):
             qa_record('lost_city', 'mt', u'B2', [0.15, 0.15], [0.9, 0.9], won=True, dmg=3000)
         tests.append((recommend('lost_city', 'mt', [0.9, 0.9]) is not None, 'enemy_base_rejected'))
+        # поддержка команды: G5 работала только с союзниками — одному туда не советуем
+        fresh('support')
+        for _ in range(3):
+            qa_record('malinovka', 'mt', u'G5', [0.45, 0.65], home, won=True, dmg=2500, support=2.5)
+        qa_record('malinovka', 'mt', u'G5', [0.45, 0.65], home, won=False, alive=False, dmg=800,
+                  support=2.0)
+        r = recommend('malinovka', 'mt', home, db, support=lambda pos: 3) or {}
+        tests.append((r.get('square') != u'G5' or r.get('source') != 'learned', 'support_group_learned'))
+        r = recommend('malinovka', 'mt', home, db, support=lambda pos: 0) or {}
+        tests.append((r.get('square') == u'G5', 'support_group_not_alone'))
+        r = recommend('malinovka', 'mt', home, db) or {}
+        tests.append((u'(с союзниками)' not in (r.get('line') or u''), 'support_line_condition'))
+        d = decide_support('malinovka', 'mt', home, u'G5', [0.45, 0.65], lambda pos: 0,
+                           team=([0.75, 0.7], u'H8', 3), my_pos=[0.5, 0.85])
+        tests.append((d.get('action') != 'redirect' or d.get('square') != u'H8',
+                      'team_check_redirect_to_allies'))
+        tests.append((u'своих нет' not in u' '.join(d.get('lines') or []), 'team_check_says_flank_empty'))
+        d = decide_support('malinovka', 'mt', home, u'G5', [0.45, 0.65], lambda pos: 0,
+                           my_pos=[0.5, 0.85])
+        tests.append((d.get('action') != 'warn', 'team_check_warn_without_team'))
+        d = decide_support('malinovka', 'mt', home, u'G5', [0.45, 0.65], lambda pos: 3,
+                           team=([0.75, 0.7], u'H8', 3), my_pos=[0.5, 0.85])
+        tests.append((d.get('action') != 'keep', 'team_check_keep_with_support'))
+        fresh('support_alone')
+        for _ in range(3):
+            qa_record('malinovka', 'lt', u'G5', [0.45, 0.65], home, won=True, dmg=1800, spotted=4,
+                      support=0)
+        r = recommend('malinovka', 'lt', home, db, support=lambda pos: 0) or {}
+        tests.append((r.get('square') != u'G5', 'support_alone_point_ok_alone'))
+        d = decide_support('malinovka', 'lt', home, u'G5', [0.45, 0.65], lambda pos: 0)
+        tests.append((d.get('action') != 'keep', 'team_check_alone_point_kept'))
+        # разъезд команды: кто куда едет (мир, м)
+        spr = team_spread({1: (100.0, 0.0, True, 'ht'), 2: (0.0, 300.0, True, 'mt'),
+                           3: (0.0, 0.0, True, 'spg'), 4: (5.0, 5.0, False, 'ht'),
+                           5: (110.0, 20.0, True, 'mt')},
+                          {1: (0.0, 0.0), 2: (0.0, 200.0), 5: (0.0, 0.0)}, 20.0)
+        tests.append((len(spr) != 3 or support_at(spr, (250.0, 0.0), 100.0) != 2
+                      or support_at(spr, (-300.0, -300.0), 100.0) != 0, 'team_spread_support_at'))
+        tt = team_target(spr, 150.0)
+        tests.append((not tt or tt[1] != 2 or tt[0][0] < 200.0, 'team_target_cluster'))
+        # стартовая клетка не «прямо перед танком»
+        tests.append((not _near_spawn([0.52, 0.86], [0.5, 0.9]) or not _near_spawn([0.62, 0.9], [0.5, 0.9])
+                      or _near_spawn([0.45, 0.65], [0.5, 0.9]), 'near_spawn_rule'))
+        fresh('near_spawn')
+        for _ in range(4):
+            qa_record('lost_city', 'td', u'K6', [0.55, 0.92], [0.5, 0.95], won=True, dmg=2500)
+        tests.append((recommend('lost_city', 'td', [0.5, 0.95]) is not None, 'learned_near_spawn_rejected'))
         # лимит и схема файла
         fresh('cap')
         for i in range(MAX_BATTLES + 5):

@@ -1,0 +1,77 @@
+{
+  "name": "coach_memory_team_alone_ok",
+  "type": "coach_memory",
+  "steps": [
+    {
+      "add": [
+        {
+          "map": "malinovka",
+          "square": "G5",
+          "pos": [
+            0.45,
+            0.65
+          ],
+          "spawn": [
+            0.5,
+            0.9
+          ],
+          "cls": "lt",
+          "won": true,
+          "dmg": 1800,
+          "spotted": 4,
+          "support": 0,
+          "repeat": 3
+        }
+      ],
+      "query": {
+        "map": "malinovka",
+        "cls": "lt",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "F8",
+          "pos": [
+            0.75,
+            0.55
+          ]
+        },
+        "support": {
+          "default": 0
+        }
+      },
+      "expect": {
+        "source": "learned",
+        "square": "G5"
+      }
+    },
+    {
+      "team_check": {
+        "map": "malinovka",
+        "cls": "lt",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "plan": {
+          "square": "G5",
+          "pos": [
+            0.45,
+            0.65
+          ]
+        },
+        "support": {
+          "default": 0
+        },
+        "my_pos": [
+          0.5,
+          0.85
+        ]
+      },
+      "expect": {
+        "action": "keep"
+      }
+    }
+  ]
+}

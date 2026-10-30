@@ -155,11 +155,11 @@ def _check_coach_memory_planner(res):
         if plan_for(unk).get('target_square'):
             res.fail('coach memory planner: unknown map got a square without memory')
         for _ in range(2):
-            cm.qa_record('qa_unknown_map', 'lt', u'C3', [0.25, 0.25], [0.1, 0.1], won=True,
+            cm.qa_record('qa_unknown_map', 'lt', u'D4', [0.35, 0.35], [0.1, 0.1], won=True,
                          dmg=1800, spotted=5)
         pu = plan_for(unk)
-        if pu.get('target_square') != u'C3' or not pu.get('marker'):
-            res.fail('coach memory planner: unknown map ignores learned C3 (got %s)' % pu.get(
+        if pu.get('target_square') != u'D4' or not pu.get('marker'):
+            res.fail('coach memory planner: unknown map ignores learned D4 (got %s)' % pu.get(
                 'target_square'))
         cm.qa_set_learning(False)
         poff = plan_for(snap)

@@ -1,0 +1,37 @@
+{
+  "name": "start_hold_base_td",
+  "type": "tactical",
+  "map": "malinovka",
+  "spawn": "south",
+  "spawn_pos": [
+    0.55,
+    0.9
+  ],
+  "vehicle_class": "td",
+  "subrole": "td_sniper",
+  "battle_elapsed": 5,
+  "user_db": [
+    {
+      "map": "malinovka",
+      "spawn": "south",
+      "subrole": "td_sniper",
+      "vehicle_class": "td",
+      "phase": "opening",
+      "square": "J6",
+      "pos": [
+        0.55,
+        0.88
+      ],
+      "fireline_to": "E5",
+      "hold": "J6-E5"
+    }
+  ],
+  "expected": {
+    "forbid_marker_near_spawn": true,
+    "forbid_target_pos": true,
+    "required_text": [
+      "стой у базы",
+      "прострел на E5"
+    ]
+  }
+}
