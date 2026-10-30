@@ -419,6 +419,58 @@ def team_target(spread, radius):
     return (sum(q[0] for q in best) / len(best), sum(q[1] for q in best) / len(best)), len(best)
 
 
+# СТ на старте: клетка, куда стекаются тяжи, — клинч и броня, не их игра. Своя — с СТ/ЛТ.
+_HEAVY_LANE_MIN = 2
+_LANE_SPLIT_M = 250.0  # группа СТ/ЛТ должна ехать не туда же, где тяжи
+
+
+def lane_mix(spread, world_pos, radius):
+    """(тяжей, СТ/ЛТ) у точки: уже рядом или едут через неё."""
+    ht = mt = 0
+    for cls, cur, proj, _m in spread:
+        if _seg_dist(world_pos, cur, proj) <= radius:
+            if cls == 'ht':
+                ht += 1
+            elif cls in ('mt', 'lt'):
+                mt += 1
+    return ht, mt
+
+
+def medium_target(spread, radius, away_from=None):
+    """Куда едут союзные СТ/ЛТ не вместе с тяжами → ((x, z), сколько) или None."""
+    tt = team_target([s for s in spread if s[0] in ('mt', 'lt')], radius)
+    if not tt:
+        return None
+    if away_from is not None and math.hypot(
+            tt[0][0] - away_from[0], tt[0][1] - away_from[1]) < _LANE_SPLIT_M:
+        return None
+    return tt
+
+
+def decide_lane(cls, plan_sq, mix, med=None, my_pos=None, min_norm=None, learned=False):
+    """СТ: стартовая клетка — направление тяжей? → {'action': 'keep'|'redirect'|'note', ...}.
+
+    mix = (тяжей, СТ/ЛТ) у клетки; med = (pos, клетка, сколько) — группа СТ/ЛТ в другом месте.
+    Клетку, где игрок сам побеждал (learned), не трогаем."""
+    keep = {'action': 'keep'}
+    if cls != 'mt' or not plan_sq or learned:
+        return keep
+    ht, mt = mix
+    if ht < _HEAVY_LANE_MIN or ht <= mt:
+        return keep
+    head = u'На %s едут тяжи (%d) — СТ в их клинче делать нечего.' % (plan_sq, ht)
+    if (med and med[1] and med[1] != plan_sq and med[2] >= 2
+            and not _near_spawn(med[0], my_pos, min_norm)):
+        n = int(med[2])
+        return {'action': 'redirect', 'square': med[1], 'pos': list(med[0]), 'source': 'lane',
+                'lines': [head, u'Езжай к своим СТ на %s — туда едут %d %s.' % (
+                    med[1], n, _plural(n, u'машина', u'машины', u'машин')),
+                          u'Играй от обзора и манёвра, бей в борта.']}
+    return {'action': 'note', 'square': plan_sq,
+            'lines': [head, u'Играй за тяжами второй линией — в клинч не лезь.',
+                      u'Стреляй по засвету, ищи борта.']}
+
+
 def battle_score(rec):
     """Оценка боя 0..1 по классу: победа, выживание, урон+ассист к уровню, засвет."""
     cls = rec.get('cls') or ''
@@ -1089,7 +1141,7 @@ def _apply_team_decision(plan, dec):
         new.update({'target_square': dec['square'], 'target_pos': list(dec['pos']),
                     'marker': True, 'movement_blocked': False, 'fallback_square': u'',
                     'fallback_pos': []})
-    else:
+    elif dec['action'] != 'note':  # note: метка та же, меняется только совет
         new.update({'target_square': u'', 'target_pos': [], 'marker': False,
                     'movement_blocked': True})
     tmp._ACTIVE = new
@@ -1097,7 +1149,9 @@ def _apply_team_decision(plan, dec):
         tmp._LAST_SQUARE = new['target_square']
     try:
         from gui.mods.smart_guide import minimap_tactics as mmt
-        if new.get('marker'):
+        if dec['action'] == 'note':
+            pass
+        elif new.get('marker'):
             mmt.force_plan_attention(new)
         else:
             mmt.hide_tactical_marker('flank_empty')
@@ -1130,6 +1184,21 @@ def _support_check(p, live, t, vehicles):
             plan.get('target_pos'), lambda pos: support_at(spread, _to_world(bbox, pos), r),
             db_entry=plan.get('db_entry'), team=_team_point(p, live, spread, bbox, r),
             my_pos=tr.get_current_minimap_pos(), min_norm=min_norm)
+        if dec['action'] == 'keep' and live.get('cls') == 'mt' and plan.get('target_pos'):
+            here = _to_world(bbox, plan['target_pos'])
+            mix = lane_mix(spread, here, r)
+            med = medium_target(spread, r, away_from=here)
+            if med:
+                med_pos = _to_norm(bbox, med[0])
+                med = (med_pos, _square(med_pos), med[1])
+                if _forbidden(live.get('map'), med_pos):
+                    med = None
+            dec = decide_lane('mt', plan['target_square'], mix, med,
+                              my_pos=tr.get_current_minimap_pos(), min_norm=min_norm,
+                              learned=(plan.get('memory') or {}).get('source') == 'learned')
+            _log('lane check t=%d sq=%s heavies=%d mediums=%d action=%s to=%s' % (
+                int(t), plan['target_square'], mix[0], mix[1], dec['action'],
+                dec.get('square') or '-'))
         _log('team check t=%d sq=%s allies_moving=%d action=%s to=%s' % (
             int(t), plan['target_square'], moving, dec['action'], dec.get('square') or '-'))
         if dec['action'] != 'keep':
@@ -1754,6 +1823,27 @@ def sanity_run_memory_tests():
         tests.append((r.get('square') != u'G5', 'support_alone_point_ok_alone'))
         d = decide_support('malinovka', 'lt', home, u'G5', [0.45, 0.65], lambda pos: 0)
         tests.append((d.get('action') != 'keep', 'team_check_alone_point_kept'))
+        # СТ: к стартовой клетке едут тяжи — не туда (бой на «Карелии» 30.10: F0 у тяжей)
+        lane = decide_lane('mt', u'F0', (4, 1), ([0.2, 0.6], u'F3', 3), my_pos=[0.5, 0.1])
+        tests.append((lane.get('action') != 'redirect' or lane.get('square') != u'F3',
+                      'lane_mt_off_heavy_lane'))
+        tests.append((u'тяжи' not in u' '.join(lane.get('lines') or []), 'lane_mt_says_heavies'))
+        lane = decide_lane('mt', u'F0', (4, 1), None)
+        tests.append((lane.get('action') != 'note' or u'второй линией' not in u' '.join(
+            lane.get('lines') or []), 'lane_mt_note_without_medium_group'))
+        tests.append((decide_lane('mt', u'F0', (1, 3), ([0.2, 0.6], u'F3', 3)).get('action') != 'keep',
+                      'lane_mt_keep_medium_lane'))
+        tests.append((decide_lane('ht', u'F0', (4, 1), ([0.2, 0.6], u'F3', 3)).get('action') != 'keep',
+                      'lane_ht_keeps'))
+        tests.append((decide_lane('mt', u'F0', (4, 1), ([0.2, 0.6], u'F3', 3),
+                                  learned=True).get('action') != 'keep', 'lane_mt_learned_kept'))
+        heavy = [('ht', (900.0, 500.0), (950.0, 600.0), True)] * 3
+        meds = [('mt', (300.0, 500.0), (200.0, 600.0), True), ('lt', (310.0, 500.0), (210.0, 620.0), True)]
+        tests.append((lane_mix(heavy + meds, (950.0, 600.0), 220.0) != (3, 0), 'lane_mix_counts'))
+        mt_t = medium_target(heavy + meds, 220.0, away_from=(950.0, 600.0))
+        tests.append((not mt_t or mt_t[1] != 2, 'lane_medium_group_found'))
+        tests.append((medium_target(heavy + meds, 220.0, away_from=(205.0, 610.0)) is not None,
+                      'lane_medium_group_not_with_heavies'))
         # разъезд команды: кто куда едет (мир, м)
         spr = team_spread({1: (100.0, 0.0, True, 'ht'), 2: (0.0, 300.0, True, 'mt'),
                            3: (0.0, 0.0, True, 'spg'), 4: (5.0, 5.0, False, 'ht'),
