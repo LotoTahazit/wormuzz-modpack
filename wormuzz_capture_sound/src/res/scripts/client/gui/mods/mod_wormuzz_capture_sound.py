@@ -11,15 +11,16 @@ BattleTeamsBasesController.invalidateTeamBasePoints подменяем звук 
 игра сама глушит его, когда захват сбит или кончился. Нашу базу захватили — «банкрот»
 (invalidateTeamBaseCaptured), отдельная галочка.
 
-1.2.0: выстрел САУ (Vehicle.showShooting) — курица / «пиу» / вперемешку: случайный звук без повтора подряд,
-новые события банка XVM wormuzz_arty_* (installer/_build_capture_chimes.py). Звуки XVM плоские (без
-расстояния), поэтому чужая арта — только ближе ARTY_RANGE_M, своя — всегда.
+1.3.0: выстрел ЧУЖОЙ САУ — курица / «пиу» / вперемешку, случайный звук без повтора подряд (новые события банка
+XVM wormuzz_arty_<клип>_v<0..3>, installer/_build_capture_chimes.py). Своя арта молчит. Триггер — трассер снаряда
+(PlayerAvatar.showTracer: старт, скорость, гравитация — приходит и от далёкой арты): по траектории считаем, как
+близко снаряд пролетит к игроку, и берём громкость v0 (далеко, тихо) ... v3 («в тебя», громче всего).
 """
 import random
 import BigWorld
 
 LINKAGE = 'wormuzz.capture_sound'
-VERSION = '1.2.0'
+VERSION = '1.3.0'
 _PREFIX = '[wormuzz.capture_sound] '
 _CHOICES = (  # (подпись, событие); None = сирена клиента
     (u'Таймер', 'wormuzz_capture_timer'),
@@ -32,8 +33,10 @@ DEFAULTS = {'enabled': True, 'ours': 0, 'enemy': 3, 'bankrupt': True, 'arty': 0}
 _ARTY_CHOICES = (u'Курица', u'«Пиу-пиу»', u'Вперемешку', u'Выключено')
 _CHICKEN = tuple('wormuzz_arty_chicken_%d' % i for i in range(1, 8))
 _PIU = tuple('wormuzz_arty_piu_%d' % i for i in range(1, 4))
-ARTY_RANGE_M = 300.0
-_ARTY_DEDUP_S = 0.5  # предсказанный выстрел + серверный — один звук
+# пролёт снаряда от игрока, м -> уровень громкости (события *_v0..v3); дальше последнего — v0 (тихо)
+ARTY_LEVELS_M = (120.0, 35.0, 10.0)
+_TRACE_DT = 0.02
+_TRACE_MAX_S = 30.0
 # последние URGENT_S секунд захвата — тот же звук вдвое чаще; сирена и тишина — без ускорения
 URGENT_S = 10.0
 _FAST = {'wormuzz_capture_timer': 'wormuzz_capture_timer_fast',
@@ -48,8 +51,8 @@ _orig = {}  # исходные методы BattleTeamsBasesController
 _urgent = {}  # baseTeam -> звук «последних секунд», который мы поставили
 _bankrupt_done = set()
 _keep = []  # держим «банкрот», пока звучит
-_arty_last = {}  # vid -> время последнего звука
-_arty_prev = [None]  # последний звук — не повторяем подряд
+_arty_shots = set()  # shotID, по которым уже кудахтали
+_arty_prev = [None]  # последний клип — не повторяем подряд
 _arty_keep = []
 
 
@@ -83,7 +86,7 @@ def apply_settings():
         event = _event(key) if _settings.get('enabled', True) else None
         setattr(tbc, attr, event or _vanilla[attr])
     _patch_ctrl(tbc)
-    _patch_vehicle()
+    _patch_avatar()
     _log('ours=%s enemy=%s arty=%s' % (tuple(getattr(tbc, a, '?') for _, a in _SLOTS)
                                        + (_settings.get('arty', 0),)))
 
@@ -177,16 +180,18 @@ def _bankrupt(ctrl, base_team, rest):
         _log('bankrupt base=%s' % base_team)
 
 
-def _patch_vehicle():
-    if 'shoot' in _orig:
+def _patch_avatar():
+    if 'tracer' in _orig:
         return
     try:
-        from Vehicle import Vehicle
+        from Avatar import PlayerAvatar
     except ImportError as ex:
-        _log('Vehicle unavailable: %s' % ex)
+        _log('Avatar unavailable: %s' % ex)
         return
-    _orig['shoot'] = Vehicle.showShooting
-    Vehicle.showShooting = _shoot_hook
+    _orig['tracer'] = PlayerAvatar.showTracer
+    code = getattr(_orig['tracer'], '__code__', None) or _orig['tracer'].func_code
+    _orig['tracer_args'] = code.co_varnames[1:code.co_argcount]  # WG и Lesta: разные сигнатуры
+    PlayerAvatar.showTracer = _tracer_hook
 
 
 def _arty_pool():
@@ -199,46 +204,90 @@ def _arty_pool():
     return {0: _CHICKEN, 1: _PIU, 2: _CHICKEN + _PIU}.get(mode, ())
 
 
-def _is_spg(veh):
+def _shooter_is_spg(avatar, shooter_id):
     try:
-        return 'SPG' in veh.typeDescriptor.type.tags
+        return 'SPG' in avatar.arena.vehicles[shooter_id]['vehicleType'].type.tags
     except Exception:
         return False
 
 
-def _far(veh):
-    """Дальше ARTY_RANGE_M от камеры (своя арта — никогда)."""
+def _my_pos(avatar):
+    """Свой танк (живой) или камера (после смерти)."""
     try:
-        if veh.id == BigWorld.player().playerVehicleID:
-            return False
-        p, c = veh.position, BigWorld.camera().position
-        return (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2 > ARTY_RANGE_M ** 2
+        veh = BigWorld.entity(avatar.playerVehicleID)
+        alive = getattr(veh, 'isAlive', None)
+        if veh is not None and (alive() if callable(alive) else alive):
+            return veh.position
     except Exception:
-        return False
+        pass
+    try:
+        return BigWorld.camera().position
+    except Exception:
+        return None
 
 
-def _arty(veh):
+def closest_approach(start, vel, grav, me, max_dist):
+    """Минимальное расстояние от траектории снаряда до точки me (м). grav — число (вниз) или вектор."""
+    gx, gy, gz = (grav.x, grav.y, grav.z) if hasattr(grav, 'y') else (0.0, -abs(float(grav)), 0.0)
+    hspeed = max(1.0, (vel.x * vel.x + vel.z * vel.z) ** 0.5)
+    t_end = min(_TRACE_MAX_S, float(max_dist or 0) / hspeed if max_dist else _TRACE_MAX_S)
+    best, t = None, 0.0
+    while t <= t_end:
+        x = start.x + vel.x * t + 0.5 * gx * t * t
+        y = start.y + vel.y * t + 0.5 * gy * t * t
+        z = start.z + vel.z * t + 0.5 * gz * t * t
+        d = ((x - me.x) ** 2 + (y - me.y) ** 2 + (z - me.z) ** 2) ** 0.5
+        if best is None or d < best:
+            best = d
+        if y < me.y - 5.0 and vel.y + gy * t < 0:  # ниже игрока и падает — уже упал, под землёй не считаем
+            break
+        t += _TRACE_DT
+    return best
+
+
+def arty_level(dist):
+    """0 (далеко, тихо) ... 3 (в тебя)."""
+    lvl = 0
+    for i, lim in enumerate(ARTY_LEVELS_M):
+        if dist is not None and dist <= lim:
+            lvl = i + 1
+    return lvl
+
+
+def _arty(avatar, kw):
     pool = _arty_pool()
-    if not pool or not _is_spg(veh) or _far(veh):
+    shooter = kw.get('shooterID')
+    if not pool or kw.get('isRicochet') or shooter == getattr(avatar, 'playerVehicleID', None):
         return
-    now = BigWorld.time()
-    vid = getattr(veh, 'id', None)
-    if now - _arty_last.get(vid, -100.0) < _ARTY_DEDUP_S:
+    if not _shooter_is_spg(avatar, shooter):
         return
-    _arty_last[vid] = now
-    event = random.choice([e for e in pool if e != _arty_prev[0]] or list(pool))
-    _arty_prev[0] = event
-    snd = _sound2d(event)
+    shot = kw.get('shotID')
+    if shot in _arty_shots:
+        return
+    if len(_arty_shots) > 500:
+        _arty_shots.clear()
+    _arty_shots.add(shot)
+    me = _my_pos(avatar)
+    grav = kw.get('gravity', kw.get('acceleration'))
+    dist = None
+    if me is not None and kw.get('refStartPoint') is not None and kw.get('velocity') is not None and grav is not None:
+        dist = closest_approach(kw['refStartPoint'], kw['velocity'], grav, me, kw.get('maxShotDist'))
+    clip = random.choice([e for e in pool if e != _arty_prev[0]] or list(pool))
+    _arty_prev[0] = clip
+    lvl = arty_level(dist)
+    snd = _sound2d('%s_v%d' % (clip, lvl))
     if snd is not None:
         snd.play()
         _arty_keep.append(snd)
-        del _arty_keep[:-4]
+        del _arty_keep[:-6]
 
 
-def _shoot_hook(self, *args, **kwargs):
-    out = _orig['shoot'](self, *args, **kwargs)
+def _tracer_hook(self, *args, **kwargs):
+    out = _orig['tracer'](self, *args, **kwargs)
     try:
-        _arty(self)
+        kw = dict(zip(_orig.get('tracer_args', ()), args))
+        kw.update(kwargs)
+        _arty(self, kw)
     except Exception as ex:
         _log('arty failed: %s' % ex)
     return out
@@ -263,14 +312,14 @@ def _template(templates):
             templates.createDropdown(u'Мы захватываем базу врага', 'enemy', names, _settings['enemy']),
             templates.createCheckbox(u'«Банкрот», когда нашу базу захватили', 'bankrupt',
                                      bool(_settings.get('bankrupt', True))),
-            templates.createDropdown(u'Выстрел арты (своя и рядом)', 'arty', list(_ARTY_CHOICES),
+            templates.createDropdown(u'Выстрел чужой арты', 'arty', list(_ARTY_CHOICES),
                                      _settings.get('arty', 0)),
         ],
         'column2': [
             templates.createLabel(u'Таймер и сердцебиение повторяются, пока идёт захват, '
                                   u'а последние 10 секунд — вдвое чаще. «Сирена» — звук самой игры.'),
-            templates.createLabel(u'Выстрел арты: каждый раз другой звук. Чужая САУ — ближе 300 м, '
-                                  u'своя — всегда. Сам выстрел остаётся.'),
+            templates.createLabel(u'Выстрел чужой арты: каждый раз другой звук, и чем ближе к тебе летит '
+                                  u'снаряд, тем громче. Своя арта молчит, сам выстрел остаётся.'),
         ],
     }
 
@@ -341,8 +390,8 @@ def fini():
         if cls is not None and 'points' in _orig:
             cls.invalidateTeamBasePoints = _orig.pop('points')
             cls.invalidateTeamBaseCaptured = _orig.pop('captured')
-        if 'shoot' in _orig:
-            from Vehicle import Vehicle
-            Vehicle.showShooting = _orig.pop('shoot')
+        if 'tracer' in _orig:
+            from Avatar import PlayerAvatar
+            PlayerAvatar.showTracer = _orig.pop('tracer')
     except Exception:
         pass

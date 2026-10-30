@@ -9,7 +9,7 @@ xvm_battleEnd_5_sec / xvm_battleEnd_30_sec / тишину. Эти события
 вдвое чаще (wormuzz_capture_*_fast -> xvm_battleEnd_1_min / _2_min), а захват нашей базы — «банкрот»
 (wormuzz_capture_bankrupt -> xvm_battleEnd_3_min, свой синтез: нисходящие «духовые», не запись из передачи).
 Выстрел САУ (тот же мод, «Выстрел арты»): клипы installer/sounds/arty_*.wav (≤1 с, источники — README.txt)
-кладутся в банк XVM как НОВЫЕ события wormuzz_arty_chicken_N / wormuzz_arty_piu_N (Sound + Play + Event по
+кладутся в банк XVM как НОВЫЕ события wormuzz_arty_<клип>_v0..v3 (4 уровня громкости; Sound + Play + Event по
 образцу xvm_battleEnd_5_sec, ребёнок того же actor-mixer -> Master Audio Bus). Свои события XVM не трогаем.
 Id новых объектов — FNV-1 от имени (событие вызывается по имени), повторный запуск только обновляет звук. Новых объектов в банк не добавляем: меняются только DIDX/DATA
 и у двух Sound-объектов кодек Vorbis -> PCM и размер. Повторный запуск даёт тот же результат.
@@ -52,10 +52,12 @@ FAST_LENGTH = 20.0  # хватает с запасом: игра глушит з
 PEAK = 0.9  # громкость дорожек (доля полной шкалы); было 0.6 / 0.7 — тонуло в бою
 PEAK_FAST = 0.95
 BRASS = ((1, 1.0), (2, 0.62), (3, 0.45), (4, 0.3), (5, 0.2), (6, 0.12), (7, 0.07))
-# Выстрел арты: новые события банка XVM (имя события -> клип installer/sounds/<имя без wormuzz_>.wav)
+# Выстрел арты: новые события банка XVM wormuzz_arty_<клип>_v<уровень>; клип — installer/sounds/arty_<клип>.wav.
+# Громкость звука XVM на лету не меняется, поэтому 4 уровня — отдельные события (v0 тихо ... v3 «в тебя»).
 SOUNDS_DIR = os.path.join(HERE, 'sounds')
-ARTY_EVENTS = (['wormuzz_arty_chicken_%d' % i for i in range(1, 8)]
-               + ['wormuzz_arty_piu_%d' % i for i in range(1, 4)])
+ARTY_CLIPS = ['chicken_%d' % i for i in range(1, 8)] + ['piu_%d' % i for i in range(1, 4)]
+ARTY_GAINS_DB = (-18.0, -11.0, -5.0, 0.0)
+ARTY_EVENTS = ['wormuzz_arty_%s_v%d' % (c, lvl) for c in ARTY_CLIPS for lvl in range(len(ARTY_GAINS_DB))]
 TEMPLATE_EVENT = 'xvm_battleEnd_5_sec'  # Play -> Sound (in-memory) в actor-mixer XVM: образец новых
 MIXER = 609692383  # actor-mixer XVM -> Master Audio Bus
 
@@ -158,8 +160,14 @@ def sounds():
     out = {SOUND_TIMER: _timer(), SOUND_HEARTBEAT: _heartbeat(),
            SOUND_TIMER_FAST: _timer_fast(), SOUND_HEARTBEAT_FAST: _heartbeat_fast(),
            SOUND_BANKRUPT: _bankrupt()}
-    for name in ARTY_EVENTS:
-        out[arty_ids(name)[2]] = _clip(name[len('wormuzz_'):] + '.wav')
+    for clip in ARTY_CLIPS:
+        pcm = _clip('arty_%s.wav' % clip)
+        n = len(pcm) // 2
+        vals = struct.unpack('<%dh' % n, pcm)
+        for lvl, db in enumerate(ARTY_GAINS_DB):
+            g = 10 ** (db / 20.0)
+            out[arty_ids('wormuzz_arty_%s_v%d' % (clip, lvl))[2]] = struct.pack(
+                '<%dh' % n, *[int(round(v * g)) for v in vals])
     return out
 
 
@@ -364,7 +372,7 @@ def main():
         names = {SOUND_TIMER: 'capture_timer.wav', SOUND_HEARTBEAT: 'capture_heartbeat.wav',
                  SOUND_TIMER_FAST: 'capture_timer_fast.wav', SOUND_HEARTBEAT_FAST: 'capture_heartbeat_fast.wav',
                  SOUND_BANKRUPT: 'capture_bankrupt.wav'}
-        names.update((arty_ids(n)[2], n[len('wormuzz_'):] + '.wav') for n in ARTY_EVENTS)
+        names.update((arty_ids(n)[2], n[len('wormuzz_'):] + '.wav') for n in ARTY_EVENTS if n.endswith('_v3'))
         for sid, data in pcm.items():
             with open(os.path.join(preview_dir, names[sid]), 'wb') as f:
                 f.write(wav_preview(data))
