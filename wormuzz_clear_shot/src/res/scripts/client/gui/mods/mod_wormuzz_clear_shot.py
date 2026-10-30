@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Подсветка на миникарте прострела (wormuZZ).
 
+v1.4.1: подсветка иконки ПУЛЬСИРУЕТ (горит _PULSE_ON, гаснет _PULSE_OFF), пока есть прострел.
 v1.4.0: враг с прострелом просто ЗАГОРАЕТСЯ на миникарте — своя подсветка иконки
   (VehicleMinimapEntry.highlight()/unhighlight(), как при наведении на игрока в ушах).
   Раньше: ванильный ATTENTION_MARKER + анимация firstEnemy — то же, что пинг союзника
@@ -35,7 +36,7 @@ import logging
 import BigWorld
 import Math
 
-_VERSION = '1.4.0'
+_VERSION = '1.4.1'
 _log = logging.getLogger('wormuzz.clear_shot')
 
 PERIOD = 0.2
@@ -43,6 +44,9 @@ _LOG_EVERY = 3.0
 _DEBUG_EVERY = 1.0  # per-enemy LOS debug throttle
 # Hit must land within this of aim-point distance to count as "on enemy"
 _HIT_DIST_SLACK = 3.5
+# Пульс подсветки иконки врага: горит / гаснет, с
+_PULSE_ON = 0.6
+_PULSE_OFF = 0.4
 # Muzzle farther than this from own tank = bogus origin (local offset etc.)
 _MUZZLE_MAX_M = 15.0
 
@@ -54,7 +58,7 @@ except ImportError:
     _LOF_OK = False
 
 _running = False
-# vid -> id иконки на миникарте, которую мы зажгли (иконка пересоздаётся — зажигаем заново)
+# vid -> [id иконки на миникарте, горит ли, когда переключили] (иконка пересоздаётся — зажигаем заново)
 _lit = {}
 # vid -> последний залогированный статус прострела (лог только при смене)
 _los_state = {}
@@ -539,21 +543,26 @@ def _set_light(plugin, eid, on):
 
 
 def _unlight(plugin, vid):
-    eid = _lit.pop(vid, None)
-    if eid:
-        _set_light(plugin, eid, False)
+    st = _lit.pop(vid, None)
+    if st:
+        _set_light(plugin, st[0], False)
 
 
-def _light(plugin, vid, entry):
+def _light(plugin, vid, entry, now):
+    """Зажечь и дальше пульсировать: горит _PULSE_ON, гаснет _PULSE_OFF."""
     eid = _entry_id(entry)
     if not eid:
         return False
-    if _lit.get(vid) == eid:
+    st = _lit.get(vid)
+    if st is None or st[0] != eid:
+        if not _set_light(plugin, eid, True):
+            return False
+        _lit[vid] = [eid, True, now]
         return True
-    if _set_light(plugin, eid, True):
-        _lit[vid] = eid
-        return True
-    return False
+    on, at = st[1], st[2]
+    if now - at >= (_PULSE_ON if on else _PULSE_OFF) and _set_light(plugin, eid, not on):
+        st[1], st[2] = not on, now
+    return True
 
 
 def _clear_marks():
@@ -570,6 +579,10 @@ def _sync_marks(wanted):
     entries = getattr(plugin, '_entries', None)
     if not entries:
         return 0
+    try:
+        now = BigWorld.time()
+    except Exception:
+        now = 0.0
 
     for vid in list(_lit.keys()):
         if vid not in wanted:
@@ -590,7 +603,7 @@ def _sync_marks(wanted):
                 continue
         except Exception:
             pass
-        if _light(plugin, vid, entry):
+        if _light(plugin, vid, entry, now):
             n += 1
     return n
 
@@ -672,7 +685,8 @@ def _on_battle(*_a, **_k):
     _last_log = 0.0
     _last_debug = 0.0
     BigWorld.callback(0.3, _tick)
-    _info('v%s armed icon highlight (hull/turret/gun LOS + static check)' % _VERSION)
+    _info('v%s armed icon highlight pulse %.1f/%.1f (hull/turret/gun LOS + static check)' % (
+        _VERSION, _PULSE_ON, _PULSE_OFF))
 
 
 def _on_leave(*_a, **_k):
