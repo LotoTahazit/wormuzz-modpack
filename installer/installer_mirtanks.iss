@@ -6,8 +6,8 @@
 ; Остальное: mir_tanki_mods\ (F10, отметки, светлячок, xp-filter, тащометр).
 ; Сборка: build_installer_mirtanks.cmd
 
-#define ModPackVersion "2.1.26"
-#define LestaClientVersion "1.45.0.0"
+#define ModPackVersion "2.1.27"
+#define LestaClientVersion "1.46.0.0"
 #define ModpackDownloadPage "https://wormuzz-modpack.org/"
 #define RemoteModpackSemverURL "https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest"
 
@@ -69,6 +69,7 @@ Name: "rvf\smartcoach"; Description: "  • Позиция на старте б�
 Name: "xvm"; Description: "▶ XVM 13 (под Мир танков)"; Types: custom
 Name: "xvm\expromt"; Description: "  • EXPROMT_MAX (основной XVM-конфиг wormuZZ)"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (макрос wormuZZ, battleLabels)"; Types: custom
+Name: "xvm\capturesound"; Description: "  • Звук захвата базы: таймер вместо сирены (wormuZZ)"; Types: custom
 
 [Files]
 ; Превью компонентов (страница выбора): генератор branding\previews\_build_previews.py
@@ -76,7 +77,7 @@ Source: "branding\previews\*.bmp"; Flags: dontcopy
 ; ── F10 рандомайзер (wormuZZ, Lesta MT) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\Рандомный танк\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\Рандомный танк ui\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: recursesubdirs createallsubdirs ignoreversion skipifsourcedoesntexist
-; ── XVM Lesta 13.1.0.0084 + OpenWG 2.7.7 (0086/0088 classic SWF: PlayersPanelUI) ──
+; ── XVM Lesta 14.0.0.0004 + OpenWG 2.8.5 (клиент 1.46: XVM 0084 вешал ангар — CounterUI/tooltip SWF) ──
 Source: "xvm\lesta\mods\payload\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg\net.openwg.gameface_*.mtmod"
 ; ── XVM res_mods: default, py_macro, shared_resources ──
 Source: "xvm\lesta\res_mods\*"; DestDir: "{app}\res_mods"; Excludes: "xvm.xc.sample,__pycache__,*.pyc,{#LestaClientVersion}"; Components: xvm; Flags: recursesubdirs ignoreversion
@@ -95,6 +96,8 @@ Source: "Винтик\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Comp
 Source: "mir_tanki_mods\xp_convert_filter\mods\payload\wormuzz.xp_convert_filter.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\ballistic_reticle\mods\payload\wormuzz.ballistic_reticle.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\no_elevate\mods\payload\wormuzz.no_elevate.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\noelevate"; Flags: ignoreversion skipifsourcedoesntexist
+; Звук захвата базы (wormuzz.capture_sound 1.0.0): звуки — банк XVM + EXPROMT sounds.xc, поэтому компонент внутри xvm.
+Source: "mir_tanki_mods\capture_sound\mods\payload\wormuzz.capture_sound.mtmod"; DestDir: "{code:GetModsDir}"; Components: "xvm\capturesound"; Flags: ignoreversion
 Source: "mir_tanki_mods\nidin_setup\mods\payload\wormuzz.nidin_setup.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 ; Smart Coach: по умолчанию выключен; API (ModsSettings/ModsList) не дублируем — без них работает на JSON
@@ -141,6 +144,7 @@ Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.random_vehicle.ui*.mtm
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.xp_convert_filter.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.ballistic_reticle.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.no_elevate.mtmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.capture_sound*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.nidin_setup.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.smart_guide.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.coach_marker.mtmod"
@@ -166,7 +170,7 @@ var
 begin
   Keys := TStringList.Create;
   try
-    Keys.CommaText := 'mods,f10,wintik,gunmarks,hits_lesta,xpfilter,baldist,noelevate,nidin,smartcoach,xvm,expromt,tach';
+    Keys.CommaText := 'mods,f10,wintik,gunmarks,hits_lesta,xpfilter,baldist,noelevate,nidin,smartcoach,xvm,expromt,tach,capture';
     PreviewImg.Visible := (Idx >= 0) and (Idx < Keys.Count);
     if not PreviewImg.Visible then
       Exit;
@@ -210,6 +214,9 @@ begin
     10: Txt := 'XVM 13 (Lesta): движок интерфейса — статистика в ушах, маркеры, миникарта. Сам по себе ничего не меняет, настройки — в EXPROMT_MAX ниже.';
     11: Txt := 'EXPROMT_MAX: уши со статистикой, точка засвета у врагов, миникарта, лог урона, кнопка «F10 / Случайный танк» и остальной конфиг wormuZZ.';
     12: Txt := 'Тащометр: шкала «насколько ты тащишь» в бою (урон, фраги, захват, ассисты, танкование). Перетаскивается мышью.';
+    13: Txt := 'Звук захвата базы (wormuZZ): вместо сирены (похожа на воздушную тревогу) — негромкий «таймер»: «тук» раз в секунду, пока захватывают нашу базу. Когда базу захватываем мы — без звука.' + #13#10 + #13#10
+      + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — отдельно для нашей базы и базы врага: таймер, сердцебиение, сирена (как в игре) или без звука. Окно настроек ставится вместе с Винтиком или Отметками.' + #13#10 + #13#10
+      + 'Звуки лежат в банке XVM, поэтому нужен XVM с EXPROMT_MAX.';
   end;
   CompDescLabel.Text := Txt;
   ShowComponentPreview(Idx);
@@ -221,7 +228,7 @@ var
   L: TNewCheckListBox;
 begin
   WizardForm.Caption := 'v{#ModPackVersion} — ' + WizardForm.Caption;
-  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\gunmarks,rvf\hits,rvf\xpfilter,rvf\baldist,rvf\noelevate,rvf\nidin,xvm,xvm\expromt,xvm\tachometer,!rvf\smartcoach');
+  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\gunmarks,rvf\hits,rvf\xpfilter,rvf\baldist,rvf\noelevate,rvf\nidin,xvm,xvm\expromt,xvm\tachometer,xvm\capturesound,!rvf\smartcoach');
 
   { Слева список, справа превью 288x162 + описание с прокруткой. }
   L := WizardForm.ComponentsList;
@@ -1028,7 +1035,7 @@ begin
   ModsRel := 'mods\' + GetResolvedModsVersion;
   DeleteGamefaceInModsRel(ModsRel);
   DeleteGamefaceAllModsVersions;
-  { Только OpenWG из XVM (2.7.7). Старые 2.1.2 / 2.8.0 ломают Scaleform-UI. }
+  { Только OpenWG из XVM (2.8.5). Старые 2.1.2 / 2.8.0 ломают Scaleform-UI. }
   DeleteMaskInRel(ModsRel + '\net.openwg', 'net.openwg.common_2.1.2.mtmod');
   DeleteMaskInRel(ModsRel + '\net.openwg', 'net.openwg.common_2.8.0*.mtmod');
 
@@ -1056,6 +1063,8 @@ begin
     DeleteMaskInRel(ModsRel, 'wormuzz.ballistic_reticle*.mtmod');
   if not WizardIsComponentSelected('rvf\noelevate') then
     DeleteMaskInRel(ModsRel, 'wormuzz.no_elevate*.mtmod');
+  if not WizardIsComponentSelected('xvm\capturesound') then
+    DeleteMaskInRel(ModsRel, 'wormuzz.capture_sound*.mtmod');
   if not WizardIsComponentSelected('rvf\nidin') then
     DeleteMaskInRel(ModsRel, 'wormuzz.nidin_setup*.mtmod');
   if not WizardIsComponentSelected('rvf\smartcoach') then
@@ -1104,6 +1113,7 @@ begin
   DeleteMaskInRel(ModsRel, 'wormuzz.nidin_setup*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.coach_marker*.mtmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.capture_sound*.mtmod');
   // Старые default-конфиги тренера (историю/аналитику игрока не трогаем).
   DeleteRel('res_mods\configs\wormuzz\smart_guide.json');
 end;

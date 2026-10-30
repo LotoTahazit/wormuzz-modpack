@@ -224,6 +224,21 @@ def draw_responsive(d):
     ctext(d, (144, 150), 'частота обновления ×N', 11, GREY)
 
 
+
+def draw_capture(d):
+    ctext(d, (144, 40), 'захватывают нашу базу: 60%', 12)
+    d.rounded_rectangle([24, 50, 264, 62], 4, fill='#2B3038', outline=GREY)
+    d.rectangle([26, 52, 26 + int(236 * 0.6), 60], fill=GOLD)
+    y0 = 100
+    pts = []
+    for i in range(4):
+        x = 24 + i * 60
+        pts += [(x, y0), (x + 18, y0), (x + 24, y0 - 22), (x + 30, y0 + 10), (x + 36, y0), (x + 60, y0)]
+    d.line(pts, fill=GREEN, width=2)
+    ctext(d, (144, 128), 'таймер · сердцебиение · без сирены', 12)
+    ctext(d, (144, 148), 'выбор — в «Настройка модификаций»', 11, GREY)
+
+
 CARDS = {
     'mods': ('Игровые моды', draw_mods), 'f10': ('F10 — случайный танк', draw_f10),
     'wintik': ('Винтик — авторемонт', draw_wintik), 'traffic': ('Опасный светофор', draw_traffic),
@@ -236,6 +251,7 @@ CARDS = {
     'noelevate': ('Без задирания пушки', draw_noelevate), 'nidin': ('NIDIN — полевая модернизация', draw_nidin),
     'advisor': ('Советник по танку', draw_advisor), 'smartcoach': ('Позиция на старте', draw_smartcoach), 'xvm': ('XVM + EXPROMT_MAX', draw_xvm),
     'expromt': ('EXPROMT_MAX — уши и логи', draw_xvm), 'tach': ('Тащометр', draw_tach),
+    'capture': ('Звук захвата базы', draw_capture),
 }
 
 

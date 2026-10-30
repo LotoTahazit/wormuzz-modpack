@@ -25,6 +25,7 @@ alwaysApply: true
 | `rvf\smartcoach` | `wormuzz.smart_guide` (Smart Coach, `tactical_maps.json` внутри пакета) | оба | **по умолчанию выключен** (`dontinheritcheck` + `!rvf\smartcoach`); метка позиции на старте + CoachBox; API не дублировать |
 | `xvm` / `xvm\expromt` | EXPROMT_MAX + boot `xvm.xc` | оба | уши, markers, damageLog; `removeSquadIcon: false`; точка засвета — `expromt-baseline.mdc` |
 | `xvm\tachometer` | `wormuzz_tach.py` + `battleLabels.xc` | оба | тащометр (слова + drag) |
+| `xvm\capturesound` | `wormuzz.capture_sound` **≥1.0.0** + банк XVM (`installer/_build_capture_chimes.py`) + EXPROMT `sounds.xc` | оба | звук захвата: нашей базы — таймер, врага — тишина (по умолч.); выбор в «Настройка модификаций» (таймер / сердцебиение / сирена / тишина). Сирена = воздушная тревога (Израиль). `base_capture_*` в sounds.xc НЕ мапить; обновили XVM — перезапустить `_build_capture_chimes.py` (QA ловит) |
 | (с XVM) | `wormuzz_pack_update.py` | оба | проверка обновления модпака в ангаре |
 | (с XVM) | `wormuzz_reticle_preset.py` + `Прицел*` tools | оба | пресет прицела |
 | (утилита) | `ModPackUpdateChecker\` → `modpack_tools\update_check` | оба | ярлык проверки обновлений |
@@ -33,9 +34,9 @@ alwaysApply: true
 
 | | WG | Lesta |
 |--|----|-------|
-| XVM | **13.1.0.0097** (`xvm\wg\mods\2.4.0.1\`, клиент 2.4.1.0) | **13.1.0.0084** (`xvm\lesta\mods\payload\`) — **не** 0086/0088 (0097 не проверен) |
+| XVM | **14.0.0.0004** (`xvm\wg\mods\2.4.0.1\`, клиент 2.4.1.1) | **14.0.0.0004** (`xvm\lesta\mods\1.46.0.0\` → payload, клиент 1.46; 0084 вешал ангар) |
 | XFW crashfix | 12.0.0 | 12.0.0 |
-| OpenWG common | **2.8.4** | **2.7.7** (один экземпляр) |
+| OpenWG common | **2.8.5** | **2.8.5** (из XVM 14, один экземпляр) |
 | OpenWG battleResults* | cache 1.8.1 + replays 1.0.5 | то же |
 | OpenWG gameface | **1.2.2, ровно одна** (2.4.1.0: 1.1.6 не поднимается; ModsListAPI без неё — SystemExit, клиент виснет). res_map нативный — seed-файл не нужен | **нет** (ModsListAPI 1.6.01 не требует) |
 | res_mods XVM | `xvm\wg\res_mods\` | `xvm\lesta\res_mods\` + Lesta `wormuzz_random_hangar.py` |

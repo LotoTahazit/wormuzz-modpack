@@ -16,15 +16,16 @@
 #define ClearShotMod "wormuzz.clear_shot.wotmod"
 #define DispersionMod "wormuzz.dispersion.wotmod"
 #define ResponsiveMod "wormuzz.responsive_reticle.wotmod"
+#define CaptureSoundMod "wormuzz.capture_sound.wotmod"
 #define NidinMod "wormuzz.nidin_setup.wotmod"
 #define TankAdvisorMod "wormuzz.tank_advisor.wotmod"
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.1.26"
+#define ModPackVersion "2.1.27"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве.
-#define WotClientVersion "2.4.1.0"
-; Клиент WG 2.4.1.0 (staging-папки 2.4.0.1 — пакеты без привязки к версии): XVM 0097, OpenWG 2.8.4, Винтик 8.1, Отметки 8.1, no_elevate.
+#define WotClientVersion "2.4.1.1"
+; Клиент WG 2.4.1.1 (staging-папки 2.4.0.1 — пакеты без привязки к версии): XVM 14.0.0.0004, OpenWG 2.8.5, Винтик 8.1, Отметки 8.1, no_elevate.
 ; clear_shot в составе (rvf\clearshot). Светофор (ProTanki enemyannouncer) снят из модпака — при установке удаляется.
 ; В игру — mods\<version.xml>.
 
@@ -100,6 +101,7 @@ Name: "rvf\advisor"; Description: "  • Советник по танку в а�
 Name: "rvf\smartcoach"; Description: "  • Позиция на старте боя / Smart Coach (wormuZZ, опционально)"; Flags: dontinheritcheck
 Name: "xvm"; Description: "▶ Интерфейс: XVM + EXPROMT_MAX"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (wormuZZ)"; Types: custom
+Name: "xvm\capturesound"; Description: "  • Звук захвата базы: таймер вместо сирены (wormuZZ)"; Types: custom
 
 [Files]
 ; F10 «Случайный танк» — только клавиатурный core (.wotmod). Работает без XVM и Gameface (проверено: F10_CORE ангар 2/2).
@@ -122,7 +124,7 @@ Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\tactical_maps.json"; Des
 Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\cover_map.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
 ; EXPROMT_MAX целиком (вкл. hitLog/damageLog) — иначе @xvm.xc не собирается и XVM падает в default
 Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: recursesubdirs ignoreversion
-; Конфиг XVM 13.1.0.0097 (WG 2.4.1.0): xvm\wg\res_mods\ → default, py_macro, shared_resources; boot_xvm.xc → EXPROMT_MAX
+; Конфиг XVM 14.0.0.0004 (WG 2.4.1.1; res_mods как у 0097): xvm\wg\res_mods\ → default, py_macro, shared_resources; boot_xvm.xc → EXPROMT_MAX
 Source: "xvm\wg\res_mods\*"; DestDir: "{app}\res_mods"; Components: xvm; Flags: recursesubdirs ignoreversion; Excludes: "wormuzz_tach.py,__pycache__,*.pyc,\2.*"
 ; Превью компонентов (страница выбора): генератор branding\previews\_build_previews.py
 Source: "branding\previews\*.bmp"; Flags: dontcopy
@@ -132,7 +134,7 @@ Source: "xvm\wg\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py"; DestDir
 Source: "Прицел\reticle_preset_wg.xml"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
-; XVM 13.1.0.0097 + OpenWG common 2.8.4 + battleresults (БЕЗ Gameface): WG 2.4.0.1 → mods\<версия из version.xml>
+; XVM 14.0.0.0004 + OpenWG common 2.8.5 + battleresults 1.9.0/1.1.0 (БЕЗ Gameface): WG 2.4.0.1 → mods\<версия из version.xml>
 Source: "xvm\wg\mods\2.4.0.1\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "Тащометр\wormuzz_tach.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
 Source: "Тащометр\battleLabels.xc"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
@@ -158,6 +160,9 @@ Source: "Цветные попадания\WG\mods\2.4.0.1\tv.protanki.damagesti
 Source: "{#DispersionMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\dispersion"; Flags: ignoreversion
 ; Быстрый отклик прицела (wormuZZ.responsive_reticle 0.2.0): тик маркера ~1 мс; сервер/башня/разброс — 10 Гц; Pruszko RR purge on install
 Source: "{#ResponsiveMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\responsive"; Flags: ignoreversion
+; Звук захвата базы (wormuzz.capture_sound 1.0.0): таймер / сердцебиение / сирена / тишина в «Настройка модификаций».
+;   Звуки — банк XVM (installer\_build_capture_chimes.py) + EXPROMT sounds.xc, поэтому компонент внутри xvm.
+Source: "{#CaptureSoundMod}"; DestDir: "{code:GetModsDir}"; Components: "xvm\capturesound"; Flags: ignoreversion
 ; Утилита проверки обновления (всегда; отдельного компонента в мастере нет)
 Source: "ModPackUpdateChecker\wormuZZ_check_update.cmd"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
 Source: "ModPackUpdateChecker\wormuZZ_check_update.ps1"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
@@ -185,6 +190,7 @@ Type: files; Name: "{code:GetModsDirForUninstall}\pruszko.dispersion_reticle_*.w
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.dispersion*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\pruszko.responsive_reticle_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.responsive_reticle*.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.capture_sound*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.modssettingsapi_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\me.poliroid.modslistapi_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\net.openwg.gameface_1.1.5.wotmod"
@@ -221,7 +227,7 @@ var
 begin
   Keys := TStringList.Create;
   try
-    Keys.CommaText := 'mods,f10,wintik,clearshot,gunmarks,hits,dispersion,responsive,xpfilter,baldist,noelevate,nidin,advisor,smartcoach,xvm,tach';
+    Keys.CommaText := 'mods,f10,wintik,clearshot,gunmarks,hits,dispersion,responsive,xpfilter,baldist,noelevate,nidin,advisor,smartcoach,xvm,tach,capture';
     PreviewImg.Visible := (Idx >= 0) and (Idx < Keys.Count);
     if not PreviewImg.Visible then
       Exit;
@@ -277,6 +283,9 @@ begin
       + 'Дальше — короткие советы по ситуации и разбор после боя. Есть план не на всех картах: где данных нет, метки не будет.';
     14: Txt := 'XVM + EXPROMT_MAX: уши со статистикой, точка засвета у врагов, миникарта, лог урона; сюда же входит кнопка «F10 / Случайный танк» над каруселью. Тащометр — подпункт ниже.';
     15: Txt := 'Тащометр: шкала «насколько ты тащишь» в бою (урон, фраги, захват, ассисты, танкование). Перетаскивается мышью.';
+    16: Txt := 'Звук захвата базы (wormuZZ): вместо сирены (похожа на воздушную тревогу) — негромкий «таймер»: «тук» раз в секунду, пока захватывают нашу базу. Когда базу захватываем мы — без звука.' + #13#10 + #13#10
+      + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — отдельно для нашей базы и базы врага: таймер, сердцебиение, сирена (как в игре) или без звука. Окно настроек ставится вместе с Винтиком или Отметками.' + #13#10 + #13#10
+      + 'Звуки лежат в банке XVM, поэтому нужен XVM с EXPROMT_MAX.';
   end;
   CompDescLabel.Text := Txt;
   ShowComponentPreview(Idx);
@@ -288,7 +297,7 @@ var
   L: TNewCheckListBox;
 begin
   WizardForm.Caption := 'v{#ModPackVersion} — ' + WizardForm.Caption;
-  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\clearshot,rvf\gunmarks,rvf\hits,rvf\dispersion,rvf\responsive,rvf\xpfilter,rvf\baldist,rvf\noelevate,rvf\nidin,rvf\advisor,xvm,xvm\tachometer,!rvf\smartcoach');
+  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\clearshot,rvf\gunmarks,rvf\hits,rvf\dispersion,rvf\responsive,rvf\xpfilter,rvf\baldist,rvf\noelevate,rvf\nidin,rvf\advisor,xvm,xvm\tachometer,xvm\capturesound,!rvf\smartcoach');
 
   { Слева список, справа превью 288x162 + описание с прокруткой. }
   L := WizardForm.ComponentsList;
@@ -1269,6 +1278,8 @@ begin
     DeleteMaskInAllModsVersions('wormuzz.responsive_reticle*.wotmod');
     DeleteMaskInRel(ModsRel, 'wormuzz.responsive_reticle*.wotmod');
   end;
+  if not WizardIsComponentSelected('xvm\capturesound') then
+    DeleteMaskInRel(ModsRel, 'wormuzz.capture_sound*.wotmod');
   if not WizardIsComponentSelected('rvf\xpfilter') then
     DeleteMaskInRel(ModsRel, 'wormuzz.xp_convert_filter*.wotmod');
   if not WizardIsComponentSelected('rvf\baldist') then
@@ -1392,6 +1403,7 @@ begin
   DeleteMaskInRel(ModsRel, 'wormuzz.tank_advisor*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.coach_marker*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.capture_sound*.wotmod');
   DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.enemyannouncer_*.wotmod');
@@ -1436,7 +1448,7 @@ begin
   if CurPageID = wpReady then
   begin
     V := GetResolvedModsVersion;
-    WizardForm.Caption := 'v{#ModPackVersion} · клиент ' + V + ' · XVM 0097';
+    WizardForm.Caption := 'v{#ModPackVersion} · клиент ' + V + ' · XVM 14';
   end;
 end;
 

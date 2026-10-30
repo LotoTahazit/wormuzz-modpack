@@ -27,6 +27,8 @@ if exist "%PY27%" (
   rem wormuzz.responsive_reticle 0.2.0: vanilla marker position (0.1.x broke sniper/arcade sync)
   "%PY27%" "%HERE%..\wormuzz_responsive_reticle\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_responsive_reticle\output\wormuzz.responsive_reticle.wotmod" "%HERE%wormuzz.responsive_reticle.wotmod" >nul
+  "%PY27%" "%HERE%..\wormuzz_capture_sound\_pack.py" || exit /b 1
+  copy /Y "%HERE%..\wormuzz_capture_sound\output\wormuzz.capture_sound.wotmod" "%HERE%wormuzz.capture_sound.wotmod" >nul
   "%PY27%" "%HERE%_pack_nidin_mt.py" || exit /b 1
   "%PY27%" "%HERE%..\wormuzz_tank_advisor_probe\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_tank_advisor_probe\diag_output\wormuzz.tank_advisor.wotmod" "%HERE%wormuzz.tank_advisor.wotmod" >nul || exit /b 1

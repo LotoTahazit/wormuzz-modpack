@@ -170,6 +170,120 @@ def _check_traffic_removed_and_responsive(res):
             res.fail('installer.iss: wormuzz.responsive_reticle purged unconditionally after install')
 
 
+_CHIME_SOUNDS = (196659818, 514927868)  # Sound XVM xvm_battleEnd_5_sec / _30_sec = таймер / сердцебиение
+_CAPTURE_ALIASES = (('wormuzz_capture_timer', 'xvm_battleEnd_5_sec'),
+                    ('wormuzz_capture_heartbeat', 'xvm_battleEnd_30_sec'),
+                    ('wormuzz_capture_off', ''))
+_CHIME_BANKS = (
+    'xvm/wg/res_mods/mods/shared_resources/xvm/audioww/xvm_wg.bnk',
+    'xvm/lesta/res_mods/mods/shared_resources/xvm/audioww/xvm_lesta.bnk',
+    'mir_tanki_mods/xvm/lesta/res_mods/mods/shared_resources/xvm/audioww/xvm_lesta.bnk',
+)
+
+
+def _check_capture_chime(res):
+    """Захват базы без сирены: EXPROMT soundMapping + PCM в банке XVM (_build_capture_chimes.py)."""
+    import struct
+    xc = read_text(os.path.join(INSTALLER_DIR, 'EXPROMT_MAX', 'sounds.xc'))
+    for ev, target in _CAPTURE_ALIASES:
+        if not re.search(r'"%s"\s*:\s*"%s"' % (ev, target), xc):
+            res.fail('EXPROMT sounds.xc: %s must map to "%s" (wormuzz.capture_sound)' % (ev, target))
+    # «Сирена (как в игре)» в моде = исходное имя клиента: XVM не должен его подменять
+    if re.search(r'"base_capture_[12]"\s*:', xc):
+        res.fail('EXPROMT sounds.xc must not map base_capture_* (the mod switches the sound)')
+    for rel in _CHIME_BANKS:
+        path = os.path.join(INSTALLER_DIR, *rel.split('/'))
+        if not os.path.isfile(path):
+            res.fail('XVM bank missing: %s' % rel)
+            continue
+        with open(path, 'rb') as f:
+            raw = f.read()
+        secs, off = {}, 0
+        while off + 8 <= len(raw):
+            size = struct.unpack_from('<I', raw, off + 4)[0]
+            secs[raw[off:off + 4]] = (off + 8, size)
+            off += 8 + size
+        if not all(k in secs for k in (b'HIRC', b'DIDX', b'DATA')):
+            res.fail('XVM bank unreadable: %s' % rel)
+            continue
+        o, s = secs[b'DIDX']
+        didx = dict((struct.unpack_from('<I', raw, o + i)[0], struct.unpack_from('<II', raw, o + i + 4))
+                    for i in range(0, s, 12))
+        data0, o = secs[b'DATA'][0], secs[b'HIRC'][0]
+        p, ok = o + 4, set()
+        for _ in range(struct.unpack_from('<I', raw, o)[0]):
+            otype = ord(raw[p:p + 1])
+            size, oid = struct.unpack_from('<II', raw, p + 1)
+            if otype == 2 and oid in _CHIME_SOUNDS:
+                plugin = struct.unpack_from('<I', raw, p + 9)[0]
+                src, msize = struct.unpack_from('<II', raw, p + 14)
+                moff, dsize = didx.get(src, (0, -1))
+                # PCM-кодек Wwise + WEM fmt 0xFFFE; после обновления XVM здесь снова Vorbis-сирена XVM
+                if plugin == 0x00010001 and dsize == msize and raw[data0 + moff + 20:data0 + moff + 22] == b'\xfe\xff':
+                    ok.add(oid)
+            p += 5 + size
+        if ok != set(_CHIME_SOUNDS):
+            res.fail('%s: capture sounds missing (XVM siren back?) - run installer/_build_capture_chimes.py' % rel)
+
+
+def _check_capture_sound_mod(res):
+    """wormuzz.capture_sound: пакеты в обоих установщиках; выбор из окна настроек меняет имя звука захвата."""
+    import imp
+    import io
+    import sys
+    import types
+    import zipfile as _zip
+    for rel, iss in (('wormuzz.capture_sound.wotmod', 'installer.iss'),
+                     ('mir_tanki_mods/capture_sound/mods/payload/wormuzz.capture_sound.mtmod', 'installer_mirtanks.iss')):
+        path = os.path.join(INSTALLER_DIR, *rel.split('/'))
+        if not os.path.isfile(path):
+            res.fail('capture sound package missing: %s' % rel)
+        elif 'res/scripts/client/gui/mods/mod_wormuzz_capture_sound.pyc' not in _zip.ZipFile(path).namelist():
+            res.fail('capture sound package without pyc: %s' % rel)
+        txt = io.open(os.path.join(INSTALLER_DIR, iss), 'r', encoding='utf-8-sig').read()
+        if u'Components: "xvm\\capturesound"' not in txt:
+            res.fail('%s: xvm\\capturesound component/Source missing' % iss)
+    src = os.path.join(INSTALLER_DIR, '..', 'wormuzz_capture_sound', 'src', 'res', 'scripts', 'client', 'gui', 'mods',
+                       'mod_wormuzz_capture_sound.py')
+    names = ('BigWorld', 'gui', 'gui.battle_control', 'gui.battle_control.controllers',
+             'gui.battle_control.controllers.team_bases_ctrl', 'gui.modsSettingsApi')
+    saved = dict((n, sys.modules.get(n)) for n in names)
+    try:
+        bw = types.ModuleType('BigWorld')
+        bw.callback = lambda delay, fn: None
+        tbc = types.ModuleType('gui.battle_control.controllers.team_bases_ctrl')
+        tbc._BASE_CAPTURE_SOUND_NAME_ALLY, tbc._BASE_CAPTURE_SOUND_NAME_ENEMY = 'base_capture_1', 'base_capture_2'
+        for n in names[:5]:
+            sys.modules[n] = types.ModuleType(n)
+        sys.modules['BigWorld'] = bw
+        sys.modules[names[4]] = tbc
+        sys.modules[names[3]].team_bases_ctrl = tbc
+        sys.modules.pop('gui.modsSettingsApi', None)
+        mod = imp.load_source('_qa_capture_sound', src)
+        mod.init()  # без ModsSettingsAPI — значения по умолчанию
+        state = lambda: (tbc._BASE_CAPTURE_SOUND_NAME_ALLY, tbc._BASE_CAPTURE_SOUND_NAME_ENEMY)
+        if state() != ('wormuzz_capture_timer', 'wormuzz_capture_off'):
+            res.fail('capture_sound defaults must be timer / off, got %s' % (state(),))
+        mod._on_changed(mod.LINKAGE, {'enabled': True, 'ours': 2, 'enemy': 1})
+        if state() != ('base_capture_1', 'wormuzz_capture_heartbeat'):
+            res.fail('capture_sound siren/heartbeat choice not applied: %s' % (state(),))
+        mod._on_changed(mod.LINKAGE, {'enabled': False})
+        if state() != ('base_capture_1', 'base_capture_2'):
+            res.fail('capture_sound disabled must restore client siren: %s' % (state(),))
+        xc = read_text(os.path.join(INSTALLER_DIR, 'EXPROMT_MAX', 'sounds.xc'))
+        for _, ev in mod._CHOICES:
+            if ev and not re.search(r'"%s"\s*:' % ev, xc):
+                res.fail('capture_sound event %s not mapped in EXPROMT sounds.xc' % ev)
+    except Exception as ex:
+        res.fail('capture_sound mod test crashed: %s' % ex)
+    finally:
+        for n, m in saved.items():
+            if m is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = m
+
+
 def run_installer_qa(platform, dry_run, release_mode):
     res = QAResult('installer')
     base = os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide')
@@ -196,6 +310,8 @@ def run_installer_qa(platform, dry_run, release_mode):
     _check_shared_py_macro(res)
     _check_hit_colors_bc7(res)
     _check_traffic_removed_and_responsive(res)
+    _check_capture_chime(res)
+    _check_capture_sound_mod(res)
 
     wotmod = _find_wotmod(platform if platform != 'all' else 'wg')
     if wotmod:
