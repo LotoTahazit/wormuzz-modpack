@@ -1,6 +1,6 @@
 <root>
 	<id>wormuzz.dispersion</id>
-	<version>0.1.1</version>
+	<version>0.1.2</version>
 	<name>Уменьшение размера прицела (wormuZZ)</name>
 	<author>wormuZZ</author>
 	<description>Масштаб круга сведения ×0.5814 (реальный разброс WG). Без COLLIDE / без липкости к рельефу. Замена Pruszko dispersion_reticle size-множителя. WG 2.4.1.x.</description>

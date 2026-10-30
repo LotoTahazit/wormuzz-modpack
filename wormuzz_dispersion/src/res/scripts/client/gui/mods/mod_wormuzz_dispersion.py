@@ -14,21 +14,30 @@
 разного масштаба. Патчим только классы со СВОИМ _getMarkerSize — иначе
 наследник умножил бы дважды. Арта (SPG-контроллеры) — без изменений.
 
+0.1.2: клиент не рисует круг меньше aih_constants.GUN_MARKER_MIN_SIZE (32 px ×
+масштаб интерфейса) — сведённый уменьшенный круг упирался в этот предел и выглядел
+как ванильный. Предел уменьшаем в той же пропорции. Раз за бой в game.log —
+фактический размер круга (с модом и как было бы без него).
+
 Совместим с wormuzz.no_elevate и wormuzz.ballistic_reticle.
 """
 from __future__ import print_function
 
 import logging
 
-_VERSION = '0.1.1'
+_VERSION = '0.1.2'
 _log = logging.getLogger('wormuzz.dispersion')
 
 # Реальный визуальный разброс WG (см. Pruszko config comments)
 _SIZE_MULT = 0.5814
 _CLASS_NAMES = ('_DefaultGunMarkerController', '_DualAccMarkerController')
+_LABELS = {'_DefaultGunMarkerController': 'main', '_DualAccMarkerController': 'dual-accuracy'}
+_REPORT_AFTER = 15.0  # с первого кадра прицела в бою до строки в game.log
 
 # {класс: оригинальный _getMarkerSize}
 _originals = {}
+_min_size = {}  # {'orig': ванильный GUN_MARKER_MIN_SIZE}
+_reported = {}  # {(класс, id контроллера): время первого кадра или True}
 _patched = False
 
 
@@ -39,15 +48,61 @@ def _info(msg):
         pass
 
 
-def _make_wrapper(orig):
+def _report(self, name):
+    """Раз за бой на контроллер: размер круга в пикселях (после прошлого кадра)."""
+    key = (name, id(self))
+    state = _reported.get(key)
+    if state is True:
+        return
+    import BigWorld
+    now = BigWorld.time()
+    if state is None:
+        if len(_reported) > 32:
+            _reported.clear()
+        _reported[key] = now
+        return
+    if now - state < _REPORT_AFTER:
+        return
+    _reported[key] = True
+    px = getattr(self, '_DefaultGunMarkerController__currentSize', None)
+    if px:
+        _info('battle: %s circle %.0f px (vanilla %.0f px), min %.1f px' % (
+            name, px, px / _SIZE_MULT, _current_min()))
+
+
+def _make_wrapper(orig, name):
     def _wrapped_get_marker_size(self, gunMarkerInfo):
         size = orig(self, gunMarkerInfo)
+        try:
+            _report(self, name)
+        except Exception:
+            pass
         try:
             return size * _SIZE_MULT
         except Exception:
             return size
     _wrapped_get_marker_size.wormuzz_dispersion = True
     return _wrapped_get_marker_size
+
+
+def _current_min():
+    try:
+        import aih_constants
+        return float(aih_constants.GUN_MARKER_MIN_SIZE)
+    except Exception:
+        return 0.0
+
+
+def _patch_min_size():
+    """Предел читается при создании маркера (_setupGunMarkerSizeLimits) — до боя успеваем."""
+    try:
+        import aih_constants
+    except Exception:
+        return
+    if 'orig' not in _min_size:
+        _min_size['orig'] = aih_constants.GUN_MARKER_MIN_SIZE
+        aih_constants.GUN_MARKER_MIN_SIZE = _min_size['orig'] * _SIZE_MULT
+        _info('min circle %.1f -> %.1f px' % (_min_size['orig'], aih_constants.GUN_MARKER_MIN_SIZE))
 
 
 def _patch():
@@ -68,11 +123,13 @@ def _patch():
         if orig is None or getattr(orig, 'wormuzz_dispersion', False):
             continue
         _originals[cls] = orig
-        cls._getMarkerSize = _make_wrapper(orig)
+        cls._getMarkerSize = _make_wrapper(orig, _LABELS[name])
         names.append(name)
     _patched = bool(_originals)
     if names:
         _info('patched %s._getMarkerSize x%s' % ('/'.join(names), _SIZE_MULT))
+    if _patched:
+        _patch_min_size()
     return _patched
 
 
@@ -85,6 +142,13 @@ def _unpatch():
         except Exception:
             pass
     _originals.clear()
+    if 'orig' in _min_size:
+        try:
+            import aih_constants
+            aih_constants.GUN_MARKER_MIN_SIZE = _min_size.pop('orig')
+        except Exception:
+            pass
+    _reported.clear()
     _patched = False
 
 

@@ -8,16 +8,23 @@
 __ROTATION_TICK_LENGTH. Позиция маркера — ванильная (с коллизиями: на
 поверхности, куда реально смотрит пушка), не «висит в воздухе».
 
-На ванильных 10 Гц остаётся всё, что видит сервер или что зависит от частоты:
+Размер круга (разброс) тоже считается каждый кадр: расчёт в клиенте идёт по
+времени (BigWorld.time + exp), чаще звать можно. Скорость башни — средняя за
+последние 0.1 с, как у ванили за её тик: покадровая Δyaw/Δt шумит и раздувала бы круг.
+
+На ванильных 10 Гц остаётся то, что видит сервер:
   • отправка точки на сервер (__updateShotPointOnServer) — трафик как в ванили;
   • синхронизация башни с сервером (__syncWithServerTurretYaw);
-  • расчёт разброса в тике прицела (по средней скорости башни за интервал);
-    вызовы «после выстрела» (withShot) — без задержки, сбрасывают кэш;
   • полный ванильный апдейт маркера (+ запись в реплей); между ними —
     тот же расчёт позиции/размера без записи в реплей.
 Блокировку прицела на выстреле (AIMING_MODE.SHOOTING) НЕ трогаем — как в ванили.
 В реплее, серверном режиме прицела и без gun marker — ваниль.
 
+В game.log раз за бой: «battle: fast reticle ON — marker N/s» (или OFF и причина).
+
+0.3.0: размер круга каждый кадр (0.2.0 считал его 10 раз в секунду — круг
+раскрывался/сводился ступеньками, как в ванили, отклик «не чувствовался»);
+строка проверки в game.log.
 0.2.0: переписан. 0.1.x рисовал маркер без коллизий по «последней дистанции»
 (маркер висел перед целью) и снимал блокировку на выстреле.
 
@@ -27,13 +34,14 @@ __ROTATION_TICK_LENGTH. Позиция маркера — ванильная (с
 """
 from __future__ import print_function
 
+import collections
 import logging
 from math import pi
 
 import BigWorld
 import constants
 
-_VERSION = '0.2.0'
+_VERSION = '0.3.0'
 _log = logging.getLogger('wormuzz.responsive_reticle')
 
 _TICK_FAST = 0.001
@@ -41,10 +49,12 @@ _INSUFFICIENT_FAST = 0.0005
 _SLOW = constants.SERVER_TICK_LENGTH
 _INSUFFICIENT_VANILLA = 0.02
 _MARK = 'wormuzz_responsive'
+_REPORT_AFTER = 15.0  # с прицела в бою до строки в game.log
 
 _P = '_VehicleGunRotator__'
 _orig = {}
-_state = {'boost': False, 'in_tick': False, 'disp_t': 0.0, 'disp_yaw': 0.0, 'disp_angles': None}
+_state = {'boost': False, 'in_tick': False, 'yaw_hist': collections.deque()}
+_stats = {'rot': None, 't0': 0.0, 'ticks': 0, 'marker': 0, 'disp': 0, 'done': False, 'off': None, 'off_n': 0}
 _initialized = False
 
 
@@ -64,17 +74,19 @@ def _replay_playing():
         return False
 
 
-def _want_boost(rotator):
-    """Ускоряем только клиентский прицел своего танка с gun marker."""
+def _off_reason(rotator):
+    """None — ускоряем (клиентский прицел своего танка с gun marker), иначе причина."""
     if _replay_playing():
-        return False
+        return 'replay'
     if not getattr(rotator, _P + 'clientMode', True):
-        return False
+        return 'server reticle'
     try:
         ctrl = rotator._avatar.inputHandler.ctrl
-        return getattr(ctrl, '_gunMarker', None) is not None
     except Exception:
-        return False
+        return 'no input handler'
+    if getattr(ctrl, '_gunMarker', None) is None:
+        return 'no gun marker in %s' % type(ctrl).__name__
+    return None
 
 
 def _set_tick(cls, boost):
@@ -103,16 +115,42 @@ def _throttled(obj, attr):
     return False
 
 
+def _count_tick(rotator, reason):
+    """Раз за бой (новый VehicleGunRotator) — факт в game.log: сколько раз в секунду обновлялся маркер."""
+    s = _stats
+    if s['rot'] != id(rotator):
+        s.update(rot=id(rotator), t0=0.0, ticks=0, marker=0, disp=0, done=False, off=None, off_n=0)
+        _state['yaw_hist'].clear()
+    if s['done']:
+        return
+    if reason is not None:
+        if reason != s['off'] and reason != 'replay' and s['off_n'] < 3:
+            s['off'], s['off_n'] = reason, s['off_n'] + 1
+            _info('battle: fast reticle OFF - %s' % reason)
+        return
+    now = _now()
+    if not s['t0']:
+        s['t0'] = now
+        return
+    s['ticks'] += 1
+    dt = now - s['t0']
+    if dt >= _REPORT_AFTER:
+        _info('battle: fast reticle ON - marker %.0f/s, circle size %.0f/s, tick %.0f/s (vanilla 10/s)'
+              % (s['marker'] / dt, s['disp'] / dt, s['ticks'] / dt))
+        s['done'] = True
+
+
 # --- обёртки VehicleGunRotator -------------------------------------------------
 
 def _on_tick(self):
-    boost = False
+    reason = 'error'
     try:
-        boost = _want_boost(self)
-        _set_tick(type(self), boost)
+        reason = _off_reason(self)
+        _set_tick(type(self), reason is None)
+        _count_tick(self, reason)
     except Exception:
         pass
-    _state['boost'] = boost
+    _state['boost'] = reason is None
     _state['in_tick'] = True
     try:
         return _orig['onTick'](self)
@@ -133,6 +171,8 @@ def _sync_with_server_turret_yaw(self, turretYaw):
 
 
 def _update_gun_marker(self, forceRelaxTime=None):
+    if _state['boost']:
+        _stats['marker'] += 1
     if not _state['boost'] or forceRelaxTime is not None or not _throttled(self, '_wz_rr_full_t'):
         # Ваниль: раз в 0.1 с (и по forceRelaxTime) — с записью в реплей;
         # relaxTime = __ROTATION_TICK_LENGTH (в boost это 1 мс).
@@ -165,31 +205,30 @@ def _fast_marker(self):
     setattr(self, _P + 'markerInfo', (info.position, info.direction, info.size))
 
 
-# --- разброс: в тике прицела — раз в 0.1 с по средней скорости башни -----------
+# --- разброс: каждый кадр, скорость башни — средняя за 0.1 с ----------------------
 
 def _dispersion(self, turretRotationSpeed, withShot=0, *args, **kw):
     if withShot or not (_state['boost'] and _state['in_tick']):
-        if withShot:
-            _state['disp_angles'] = None  # выстрел: следующий тик пересчитает сразу
         return _orig['disp'](self, turretRotationSpeed, withShot, *args, **kw)
-    now = _now()
-    # Копия: setShotPosition (серверный маркер) правит __dispersionAngles[0] на месте.
-    if _state['disp_angles'] is not None and (now - _state['disp_t']) < _SLOW:
-        return list(_state['disp_angles'])
-    yaw = _state['disp_yaw']
     try:
         yaw = float(self.gunRotator.turretYaw)
     except Exception:
-        pass
-    dt = (now - _state['disp_t']) if _state['disp_t'] else _SLOW
-    if dt < 1e-3:
-        dt = _SLOW
-    d = abs(yaw - _state['disp_yaw'])
-    if d > pi:
-        d = 2.0 * pi - d
-    angles = _orig['disp'](self, d / dt, withShot, *args, **kw)
-    _state.update(disp_t=now, disp_yaw=yaw, disp_angles=list(angles))
-    return angles
+        return _orig['disp'](self, turretRotationSpeed, withShot, *args, **kw)
+    now = _now()
+    hist = _state['yaw_hist']
+    hist.append((now, yaw))
+    # самая свежая точка, которой уже >= 0.1 с — начало окна
+    while len(hist) > 2 and now - hist[1][0] >= _SLOW:
+        hist.popleft()
+    t0, y0 = hist[0]
+    dt = now - t0
+    if dt >= 1e-3:
+        d = abs(yaw - y0)
+        if d > pi:
+            d = 2.0 * pi - d
+        turretRotationSpeed = d / dt
+    _stats['disp'] += 1
+    return _orig['disp'](self, turretRotationSpeed, withShot, *args, **kw)
 
 
 # --- патч ---------------------------------------------------------------------
@@ -220,7 +259,7 @@ def _patch():
         _orig['disp'] = cur
         setattr(_dispersion, _MARK, True)
         PlayerAvatar.getOwnVehicleShotDispersionAngle = _dispersion
-    _info('patched v%s: tick %.3f s, server/sync/dispersion %.1f s' % (_VERSION, _TICK_FAST, _SLOW))
+    _info('patched v%s: tick %.3f s, circle size every frame, server/sync %.1f s' % (_VERSION, _TICK_FAST, _SLOW))
 
 
 def _unpatch():
@@ -240,7 +279,9 @@ def _unpatch():
     except Exception:
         pass
     _orig.clear()
-    _state.update(boost=False, in_tick=False, disp_t=0.0, disp_angles=None)
+    _state.update(boost=False, in_tick=False)
+    _state['yaw_hist'].clear()
+    _stats.update(rot=None, done=False)
 
 
 def init():

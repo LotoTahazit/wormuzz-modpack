@@ -18,8 +18,8 @@ alwaysApply: true
 | `rvf\baldist` | `wormuzz.ballistic_reticle` **≥0.14.0** | оба | фиксация дистанции **E** через `shotPointSourceFunctor` (сервер = прицел); `MIN_LOCK_M≥100`; авто — только после потери врага; не ломать ради no_elevate |
 | `rvf\noelevate` | `wormuzz.no_elevate` **≥0.1.5** | оба | `NEAR≈40`, `ELEV_Y≈0.25`, мировое дуло, рельеф не трогать, `shotPointSourceFunctor` |
 | `rvf\clearshot` | `wormuzz.clear_shot` **≥1.3.7** | **только WG** | ATTENTION на миникарте у врага, если из СВОЕГО дула есть линия огня; после смерти не рисует |
-| `rvf\dispersion` | `wormuzz.dispersion` **≥0.1.1** | **только WG** | круг сведения ×0.5814 (обычный + DualAcc), арта — ваниль; Pruszko DispersionReticle не ставить |
-| `rvf\responsive` | `wormuzz.responsive_reticle` **≥0.2.0** | **только WG** | тик маркера ~1 мс, позиция ванильная (с коллизиями); сервер/башня/разброс — 10 Гц; Pruszko RR удалять |
+| `rvf\dispersion` | `wormuzz.dispersion` **≥0.1.2** | **только WG** | круг сведения ×0.5814 (обычный + DualAcc) и предел GUN_MARKER_MIN_SIZE ×0.5814 (иначе сведённый круг = ваниль), арта — ваниль; Pruszko DispersionReticle не ставить |
+| `rvf\responsive` | `wormuzz.responsive_reticle` **≥0.3.0** | **только WG** | тик маркера и размер круга ~каждый кадр (скорость башни — средняя за 0.1 с), позиция ванильная (с коллизиями); сервер/башня — 10 Гц; проверка — «fast reticle ON» в game.log; Pruszko RR удалять |
 | `rvf\nidin` | `wormuzz.nidin_setup` + `nidin_presets.json` | оба | подсказка ПМ |
 | `rvf\advisor` | `wormuzz.tank_advisor` + `tank_advisor.json` | **только WG** | Советник по танку (ангар) |
 | `rvf\smartcoach` | `wormuzz.smart_guide` (Smart Coach, `tactical_maps.json` внутри пакета) | оба | **по умолчанию выключен** (`dontinheritcheck` + `!rvf\smartcoach`); метка позиции на старте + CoachBox; API не дублировать |

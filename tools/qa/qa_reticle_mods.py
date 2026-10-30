@@ -385,9 +385,27 @@ def _check_clear_shot(cs, stubs, res):
 def _check_dispersion(disp, stubs, res):
     gmc = stubs['AvatarInputHandler.gun_marker_ctrl']
     info = type('Info', (object,), {'size': 10.0, 'dualAccSize': 20.0})()
+    aih = imp.new_module('aih_constants')
+    aih.GUN_MARKER_MIN_SIZE = 32.0
+    saved_aih = sys.modules.get('aih_constants')
+    sys.modules['aih_constants'] = aih
+    try:
+        _check_dispersion_body(disp, gmc, info, aih, res)
+    finally:
+        if saved_aih is None:
+            sys.modules.pop('aih_constants', None)
+        else:
+            sys.modules['aih_constants'] = saved_aih
+
+
+def _check_dispersion_body(disp, gmc, info, aih, res):
     if not disp._patch():
         res.fail('dispersion: patch failed')
         return
+    # 0.1.2: клиент не рисует круг меньше GUN_MARKER_MIN_SIZE — иначе сведённый круг как ванильный
+    if abs(aih.GUN_MARKER_MIN_SIZE - 32.0 * disp._SIZE_MULT) > 1e-6:
+        res.fail('dispersion: GUN_MARKER_MIN_SIZE %.2f not scaled (circle clamps at vanilla 32 px)'
+                 % aih.GUN_MARKER_MIN_SIZE)
     disp._patch()
     k = disp._SIZE_MULT
     got = gmc._DefaultGunMarkerController()._getMarkerSize(info)
@@ -402,10 +420,12 @@ def _check_dispersion(disp, stubs, res):
     disp._unpatch()
     if gmc._DefaultGunMarkerController()._getMarkerSize(info) != 10.0:
         res.fail('dispersion: unpatch did not restore')
+    if aih.GUN_MARKER_MIN_SIZE != 32.0:
+        res.fail('dispersion: unpatch did not restore GUN_MARKER_MIN_SIZE')
 
 
 def _check_responsive(stubs, res):
-    """Быстрый отклик: маркер — каждый кадр, сервер/синхронизация/разброс — 10 Гц."""
+    """Быстрый отклик: маркер и размер круга — каждый кадр, сервер/синхронизация — 10 Гц."""
     import collections
     bw = stubs['BigWorld']
     clock = [100.0]
@@ -497,6 +517,9 @@ def _check_responsive(stubs, res):
         av.getVehicleAttached = lambda: veh
         rot = VehicleGunRotator(av)
         av.gunRotator = rot
+        logs = []
+        rr._info = logs.append
+        rr._REPORT_AFTER = 0.5
         rr.init()
         for i in range(100):  # 1 c на 100 к/с, точка мыши меняется каждый кадр
             clock[0] += 0.01
@@ -514,8 +537,21 @@ def _check_responsive(stubs, res):
         if any(r != 0.001 for r in av.inputHandler.updates):
             res.fail('responsive: fast marker relax time must be 1 ms')
         normal = [c for c in av.disp_calls if not c[1]]
-        if not 9 <= len(normal) <= 11:
-            res.fail('responsive: dispersion recomputed %d/s in reticle tick (want ~10)' % len(normal))
+        if len(normal) < 95:
+            res.fail('responsive: circle size recomputed %d/s (want every frame, ~100)' % len(normal))
+        speeds = [c[0] for c in normal[20:]]
+        # башня 0.01 рад за кадр = 1 рад/с; ванильный аргумент 5.0 — должен замениться средним за 0.1 с
+        if not speeds or max(abs(s - 1.0) for s in speeds) > 0.15:
+            res.fail('responsive: dispersion turret speed must be the 0.1 s average (~1.0), got %s'
+                     % (sorted(set(round(s, 2) for s in speeds))[:5],))
+        report = [m for m in logs if 'fast reticle ON' in m]
+        if not report:
+            res.fail('responsive: no "fast reticle ON" line for game.log')
+        else:
+            import re
+            m = re.search(r'marker (\d+)/s', report[0])
+            if not m or int(m.group(1)) < 90:
+                res.fail('responsive: report must show ~100 marker updates/s: %s' % report[0])
         n0 = len(av.disp_calls)
         av.getOwnVehicleShotDispersionAngle(0.0, 1)
         clock[0] += 0.01
