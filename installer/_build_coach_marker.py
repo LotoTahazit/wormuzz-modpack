@@ -7,7 +7,12 @@ gui/flash/battleStaticMarkers.swf (флаг над землёй, FlagMarkerUI), 
 
 У 3D-флага общие с «Внимание на точку» (AttentionMarkerUI / IconStatesUI) свечения НЕ трогаем:
 иначе посинеют и пинги союзников. Красим только столб и сам флажок.
+
+WG: ещё вспышка «враг обнаружен» (firstEnemy / enemySPG — FirstTarget*) — ею мигает прострел
+(clear_shot). Красная она один в один «Поддержите огнём» союзника (Attack — свои растры, не трогаем).
+Поэтому на WG пакет ставится и с компонентом прострела.
 """
+import re
 import glob
 import io
 import os
@@ -18,10 +23,13 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SWF = 'gui/flash/minimapEntriesLibrary.swf'
-# (SWF, символ, символы, чьи растры не трогать, усиление альфы)
+# (SWF, [(регэксп символа, усиление альфы, только WG)], символы, чьи растры не трогать)
 SWFS = (
-    (SWF, 'FlagPointEntryUI', (), 1.5),
-    ('gui/flash/battleStaticMarkers.swf', 'FlagMarkerUI', ('AttentionMarkerUI', 'IconStatesUI'), 1.0),
+    (SWF, ((r'^FlagPointEntryUI$', 1.5, False),
+           (r'\.FirstTarget_\d+$', 1.2, True),
+           (r'\.FirstTargetSPG_\d+$', 1.2, True)), ()),
+    ('gui/flash/battleStaticMarkers.swf', ((r'^FlagMarkerUI$', 1.0, False),),
+     ('AttentionMarkerUI', 'IconStatesUI')),
 )
 TINT = (0x33, 0xDD, 0xFF)
 TARGETS = (
@@ -33,7 +41,7 @@ META = u"""<root>
 \t<version>1.0.0</version>
 \t<name>wormuZZ Smart Coach marker</name>
 \t<author>wormuZZ</author>
-\t<description>Голубой флаг Smart Coach на миникарте и над землёй (client %s)</description>
+\t<description>Голубые метки wormuZZ: флаг Smart Coach на миникарте и над землёй, вспышка прострела (client %s)</description>
 </root>
 """
 
@@ -138,8 +146,8 @@ def _client_swf(game, swf):
     return next(zipfile.ZipFile(p).read(swf) for p in pkgs if swf in zipfile.ZipFile(p).NameToInfo)
 
 
-def recolor_swf(raw, symbol, avoid=(), boost=1.5):
-    """SWF с перекрашенными растрами symbol (кроме общих с avoid) -> (swf, ids)."""
+def recolor_swf(raw, specs, avoid=()):
+    """SWF с перекрашенными растрами символов specs [(регэксп, усиление)] (кроме общих с avoid) -> (swf, ids)."""
     body = zlib.decompress(raw[8:]) if raw[:3] == b'CWS' else raw[8:]
     d = raw[:8] + body
     pos = skip_rect(d, 8) + 4
@@ -172,18 +180,25 @@ def recolor_swf(raw, symbol, avoid=(), boost=1.5):
             return set().union(*[collect(r, seen) for r in sprites[cid]] or [set()])
         return set(shapes.get(cid, []))
 
-    ids = collect(names[symbol], set())
+    keep = set()
     for other in avoid:
         if other in names:
-            ids -= collect(names[other], set())
-    ids &= lossless
-    if not ids:
-        raise ValueError('%s bitmaps not found' % symbol)
+            keep |= collect(names[other], set())
+    boosts = {}
+    for pattern, boost in specs:
+        found = [cid for n, cid in names.items() if re.search(pattern, n)]
+        got = set().union(*[collect(cid, set()) for cid in found] or [set()]) - keep
+        got &= lossless
+        if not got:
+            raise ValueError('%s bitmaps not found' % pattern)
+        for cid in got:
+            boosts[cid] = boost
+    ids = set(boosts)
     out, done = [d[:pos]], set()
     for code, b, whole in tags(d, pos, len(d)):
         cid = struct.unpack_from('<H', b, 0)[0] if len(b) >= 2 else None
         if code == 36 and cid in ids:
-            nb = recolor(b, boost)
+            nb = recolor(b, boosts[cid])
             whole = struct.pack('<HI', (36 << 6) | 0x3f, len(nb)) + nb
             done.add(cid)
         out.append(whole)
@@ -197,10 +212,12 @@ def build(game, out_path):
     ver = _client_version(game)
     with zipfile.ZipFile(out_path, 'w', zipfile.ZIP_STORED) as z:
         z.writestr('meta.xml', (META % ver).encode('utf-8'))
-        for swf_path, symbol, avoid, boost in SWFS:
-            swf, done = recolor_swf(_client_swf(game, swf_path), symbol, avoid, boost)
+        wg = out_path.endswith('.wotmod')
+        for swf_path, specs, avoid in SWFS:
+            specs = [(p, b) for p, b, wg_only in specs if wg or not wg_only]
+            swf, done = recolor_swf(_client_swf(game, swf_path), specs, avoid)
             z.writestr('res/' + swf_path, swf)
-            print('  %s %s bitmaps %s' % (swf_path, symbol, sorted(done)))
+            print('  %s %s bitmaps %s' % (swf_path, [p for p, _ in specs], sorted(done)))
     print('OK: %s (client %s)' % (out_path, ver))
 
 

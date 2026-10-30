@@ -89,6 +89,9 @@ def _check_shared_py_macro(res):
         if ver and gf and 'gameface_1.1.' in gf[0] and not os.path.isfile(os.path.join(INSTALLER_DIR, 'Gameface', 'res_map_%s.json' % ver.group(1))):
             res.fail('Gameface res_map_%s.json missing: client restarts on first launch' % ver.group(1))
         _check_coach_marker(res, 'wormuzz.coach_marker.wotmod', ver)
+        cm_lines = [l for l in _iss_active_source(read_text(wg)) if 'wormuzz.coach_marker.wotmod' in l]
+        if not cm_lines or 'rvf\\clearshot' not in cm_lines[0]:
+            res.fail('WG coach_marker must install with rvf\\clearshot too (blue clear-shot flash)')
         for line in _iss_active_source(read_text(wg)):
             low = line.lower()
             if 'mir_tanki_mods' in low and 'lesta' in low:

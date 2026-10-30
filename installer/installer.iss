@@ -118,8 +118,8 @@ Source: "{#TankAdvisorMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\advi
 Source: "configs_wormuzz_tank_advisor\tank_advisor.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\advisor"; Flags: onlyifdoesntexist
 ; Smart Coach: по умолчанию выключен (нет в WizardSelectComponents); конфиги внутри .wotmod
 Source: "wormuzz.smart_guide.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartcoach"; Flags: ignoreversion
-; Голубой флаг Smart Coach: SWF миникарты снят с клиента {#WotClientVersion} (_build_coach_marker.py) → только на эту версию.
-Source: "wormuzz.coach_marker.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartcoach"; Flags: ignoreversion; Check: IsResMapClient
+; Голубые метки: флаг Smart Coach + вспышка прострела (clear_shot) — SWF сняты с клиента {#WotClientVersion} (_build_coach_marker.py) → только на эту версию.
+Source: "wormuzz.coach_marker.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartcoach or rvf\clearshot"; Flags: ignoreversion; Check: IsResMapClient
 Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\tactical_maps.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
 Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\cover_map.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
 ; EXPROMT_MAX целиком (вкл. hitLog/damageLog) — иначе @xvm.xc не собирается и XVM падает в default
@@ -1291,10 +1291,10 @@ begin
   if not WizardIsComponentSelected('rvf\advisor') then
     DeleteMaskInRel(ModsRel, 'wormuzz.tank_advisor*.wotmod');
   if not WizardIsComponentSelected('rvf\smartcoach') then
-  begin
     DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.wotmod');
+  { coach_marker — и флаг тренера, и голубая вспышка прострела }
+  if not WizardIsComponentSelected('rvf\smartcoach') and not WizardIsComponentSelected('rvf\clearshot') then
     DeleteMaskInRel(ModsRel, 'wormuzz.coach_marker*.wotmod');
-  end;
   if not WizardIsComponentSelected('xvm') then
   begin
     DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.wotmod');
