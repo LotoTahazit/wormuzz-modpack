@@ -419,8 +419,16 @@ def build(p, veh, still_since=0.0, battle_start=0.0):
         now = 0.0
     if prox is not None and prox['enemies_flank'] and now:
         _flank_enemy_t = now
+    seen_info = {}
     try:
-        note_seen(lit, (float(veh.position[0]), float(veh.position[2])), now)
+        me_xz = (float(veh.position[0]), float(veh.position[2]))
+        note_seen(lit, me_xz, now)
+        if _last_seen[0] is not None:
+            seen_info['unseen_s'] = 0 if lit else int(max(0.0, now - _last_seen[1]))
+            seen_info['seen_dist_m'] = int(_dist2d(me_xz[0], me_xz[1], _last_seen[0][0], _last_seen[0][1]))
+            from gui.mods.smart_guide import tactical_recorder as tr
+            seen_info['seen_square'] = tr._square_from_norm(
+                tr._world_to_norm(p, _last_seen[0][0], _last_seen[0][1]))
     except Exception:
         pass
     stale = still_since > 0 and (now - still_since) > 22.0
@@ -470,6 +478,7 @@ def build(p, veh, still_since=0.0, battle_start=0.0):
         'battle_elapsed': max(0, now - battle_start) if battle_start else 0,
     }
     out.update(cap)
+    out.update(seen_info)
     out['cap_target'], out['cap_target_s'] = cap_target(p, now, cap.get('enemy_base_capturing'))
     if prox is not None:
         out['allies_near'] = prox['allies_near_radius']

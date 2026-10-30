@@ -1,0 +1,22 @@
+{
+  "map": "prokhorovka",
+  "spawn": "north",
+  "allies_alive_total": 12,
+  "enemy_alive_total": 12,
+  "hp_percent": 80,
+  "battle_elapsed": 180,
+  "nearest_ally_m": 90,
+  "allies_near_radius": 1,
+  "allies_supporting_line": 1,
+  "enemies_near": 0,
+  "enemies_flank": 1,
+  "lit": true,
+  "unseen_s": 0,
+  "seen_dist_m": 20,
+  "name": "mt_still_lit_no_unseen",
+  "vehicle_class": "mt",
+  "subrole": "medium_flex",
+  "expected": {
+    "forbid_dynamic_intent": "unseen_reposition"
+  }
+}

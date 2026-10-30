@@ -26,6 +26,7 @@ _INTENT_TIER = {
     'reset_cap': _TIER_TACTICAL,
     'defend_base': _TIER_TACTICAL,
     'no_shot_reposition': _TIER_POSITIONAL,
+    'unseen_reposition': _TIER_TACTICAL,
     'endgame_survive': _TIER_SURVIVAL,
     'stop_push': _TIER_TACTICAL,
     'hold_corner': _TIER_TACTICAL,

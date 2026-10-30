@@ -553,7 +553,8 @@ def consistency_filter(candidates, ctx):
                 or cand.get('intent') in (
                     'fallback_now', 'rotate_flank', 'reset_cap', 'defend_base',
                     'no_shot_reposition', 'endgame_survive', 'survival_low_hp',
-                    'stop_push', 'hold_corner', 'hold_fireline', 'break_away')):
+                    'stop_push', 'hold_corner', 'hold_fireline', 'break_away',
+                    'unseen_reposition')):
             msg = u'\n'.join([ln for ln in cand['tactical_text'] if ln])
         else:
             try:

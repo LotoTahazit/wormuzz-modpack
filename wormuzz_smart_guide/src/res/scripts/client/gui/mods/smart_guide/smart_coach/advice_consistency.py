@@ -62,6 +62,7 @@ _PID_INTENT = {
     'reset_cap': INTENT_TACTICAL_PLAN,
     'defend_base': INTENT_TACTICAL_PLAN,
     'no_shot_reposition': INTENT_DAMAGE_GOAL,
+    'unseen_reposition': INTENT_TACTICAL_PLAN,
     'endgame_survive': INTENT_SURVIVAL,
     'survival_low_hp': INTENT_SURVIVAL,
     'break_away': INTENT_SURVIVAL,

@@ -14,7 +14,7 @@ _EVIDENCE_KEYS = (
     'enemy_alive_total', 'allies_alive_total', 'enemies_same_lane',
     'enemies_visible_near', 'enemy_spg_alive', 'ally_base_capturing',
     'ally_capture_points', 'enemy_base_capturing', 'base_capture_active',
-    'enemies_near_base', 'allies_near_base', 'my_base_m',
+    'enemies_near_base', 'allies_near_base', 'my_base_m', 'unseen_s', 'seen_dist_m',
 )
 _track = {
     'last_lit_at': None,
@@ -285,6 +285,8 @@ def _build_evidence(live, now):
     _put_ev(ev, live, 'allies_alive_total', 'arena_roster')
     for k in ('enemies_near_base', 'allies_near_base', 'my_base_m'):
         _put_ev(ev, live, k, 'base_scan')
+    for k in ('unseen_s', 'seen_dist_m'):
+        _put_ev(ev, live, k, 'spotting_track')
     if 'enemies_same_lane' in live and live['enemies_same_lane'] is not None:
         ev['enemies_same_lane'] = _reliable(live['enemies_same_lane'], 'lane_scan')
     elif ev['enemies_near']['quality'] != 'unknown':

@@ -1,0 +1,23 @@
+{
+  "map": "prokhorovka",
+  "spawn": "north",
+  "allies_alive_total": 12,
+  "enemy_alive_total": 12,
+  "hp_percent": 80,
+  "battle_elapsed": 180,
+  "nearest_ally_m": 90,
+  "allies_near_radius": 1,
+  "allies_supporting_line": 1,
+  "enemies_near": 0,
+  "enemies_flank": 1,
+  "lit": false,
+  "unseen_s": 15,
+  "seen_dist_m": 20,
+  "name": "spg_unseen_not_for_arty",
+  "vehicle_class": "spg",
+  "subrole": "spg",
+  "team_spot": 3,
+  "expected": {
+    "forbid_dynamic_intent": "unseen_reposition"
+  }
+}

@@ -619,6 +619,76 @@ def _sticky(key, fn):
     return val
 
 
+def unseen_spot(me, seen, foes, steps=(90.0, 130.0), backs=(0.0, 40.0)):
+    """Мир (x, z) выезда «откуда не ждут»: вбок от линии, по которой враги тебя видели,
+    не ближе к ним, чем сейчас, и не меньше 70 м от места, где видели. → (x, z) или None."""
+    import math
+    if not foes or not seen:
+        return None
+    ex = sum(f[0] for f in foes) / float(len(foes))
+    ez = sum(f[1] for f in foes) / float(len(foes))
+    vx, vz = seen[0] - ex, seen[1] - ez
+    vm = math.hypot(vx, vz)
+    bx, bz = me[0] - ex, me[1] - ez
+    bm = math.hypot(bx, bz)
+    if vm < 1.0 or bm < 1.0:
+        return None
+    ux, uz = -vz / vm, vx / vm
+    best = None
+    for side in (1.0, -1.0):
+        for d in steps:
+            for back in backs:
+                wx = me[0] + ux * d * side + bx / bm * back
+                wz = me[1] + uz * d * side + bz / bm * back
+                if math.hypot(wx - seen[0], wz - seen[1]) < 70.0:
+                    continue
+                if math.hypot(wx - ex, wz - ez) < bm - 20.0:
+                    continue  # не к врагам
+                cx, cz = wx - ex, wz - ez
+                ang = math.acos(max(-1.0, min(1.0, (cx * vx + cz * vz) / (math.hypot(cx, cz) * vm))))
+                score = ang - 0.002 * math.hypot(wx - me[0], wz - me[1])
+                if best is None or score > best[0]:
+                    best = (score, wx, wz)
+    return best and (best[1], best[2])
+
+
+def _unseen_point(snapshot=None):
+    """Пропал из засвета: точка выезда с другой стороны (в кусте, не в непроезжей зоне) → (pos, sq)."""
+    try:
+        import math
+        import BigWorld
+        from gui.mods.smart_guide import tactical_recorder as tr
+        from gui.mods.smart_guide import cover_map
+        from gui.mods.smart_guide import no_go_zones as ngz
+        from gui.mods.smart_guide.smart_coach import live_features as lf
+        p, veh = tr._player_vehicle()
+        seen = lf.last_seen_xz()
+        if p is None or veh is None or not seen:
+            return None, u''
+        me = (float(veh.position[0]), float(veh.position[2]))
+        foes = []
+        for vid, info in (p.arena.vehicles or {}).iteritems():
+            if info.get('team') == p.team or not info.get('isAlive', True):
+                continue
+            ent = BigWorld.entity(vid)
+            if ent is not None:
+                fx, fz = float(ent.position[0]), float(ent.position[2])
+                if math.hypot(fx - me[0], fz - me[1]) <= 700.0:
+                    foes.append((fx, fz))
+        w = unseen_spot(me, seen, foes)
+        if not w:
+            return None, u''
+        npos = tr._world_to_norm(p, w[0], w[1])
+        bush = cover_map.snap(npos, radius=50.0, allow_here=True) if npos else None
+        if bush:
+            npos = bush
+        if not npos or ngz.pos_forbidden(get_map_key(snapshot or {}) or '', npos):
+            return None, u''
+        return list(npos), tr._square_from_norm(npos)
+    except Exception:
+        return None, u''
+
+
 def _ambush_unseen():
     try:
         from gui.mods.smart_guide import cover_map
@@ -663,6 +733,8 @@ def ensure_dynamic_marker(plan, snapshot=None):
                    else pick_safe())
     elif intent in ('rotate_flank', 'no_shot_reposition'):
         pos, sq = _relocate_point(snapshot)
+    elif intent == 'unseen_reposition':
+        pos, sq = _sticky('unseen', lambda: _unseen_point(snapshot))
     elif intent == 'break_away':
         # один на фланге — к союзникам (в другую сторону); перевес врагов — подальше от них
         order = [lambda: _ally_rally_point(snapshot),
@@ -678,7 +750,7 @@ def ensure_dynamic_marker(plan, snapshot=None):
     else:
         return plan
     cls = plan.get('vehicle_class') or _vehicle_cls(snapshot)
-    c = not ambush and _cover_snap(pos, cls, snapshot)
+    c = not ambush and intent != 'unseen_reposition' and _cover_snap(pos, cls, snapshot)
     if c and intent == 'break_away' and not _farther_from_me(c[0], pos):
         c = None  # куст ближе к себе (и к врагам) — не тянем точку назад
     if c and _same_target(c[1], c[0], *_current_pos_sq()[::-1]):
@@ -694,9 +766,11 @@ def ensure_dynamic_marker(plan, snapshot=None):
         out['target_square'] = u''
         out['target_pos'] = []
         out['text'] = _nondirectional_dynamic_text(intent)
-        keep = {'break_away': u'Уходи к союзникам.', 'defend_base': u'Возвращайся к базе.'}.get(intent)
+        keep = {'break_away': u'Уходи к союзникам.', 'defend_base': u'Возвращайся к базе.',
+                'unseen_reposition': u'Выезжай с другой стороны.'}.get(intent)
         if keep and plan.get('reason') in ('alone_flank', 'flank_outnumbered', 'flank_broken',
-                                          'flank_broken_base') and len(plan.get('text') or []) >= 2:
+                                          'flank_broken_base', 'lost_spotting') \
+                and len(plan.get('text') or []) >= 2:
             out['text'] = list(plan['text'][:2]) + [keep]  # без точки — но причина остаётся понятной
         out['movement_blocked'] = True
         out['confidence'] = min(int(out.get('confidence', 58) or 58), 52)
@@ -728,6 +802,8 @@ def ensure_dynamic_marker(plan, snapshot=None):
         text[2] = (u'Иди на %s.' if intent == 'reset_cap' else u'Держи %s.') % sq
     elif intent in ('rotate_flank', 'no_shot_reposition') and len(text) >= 3:
         text[2] = u'Сместись на %s.' % sq
+    elif intent == 'unseen_reposition' and len(text) >= 3:
+        text[2] = u'Выезжай с %s \u2014 оттуда не ждут.' % sq
     elif intent == 'break_away' and len(text) >= 3:
         text[2] = u'Уходи на %s \u2014 точка на миникарте.' % sq
     if c and cls == 'ht' and intent != 'break_away' and not ambush and len(text) >= 2:
@@ -1936,6 +2012,7 @@ def _make_trigger_candidate(plan, rule_id, tactical_phase):
             'fallback_now': 'reposition',
             'break_away': 'reposition',
             'no_shot_reposition': 'reposition',
+            'unseen_reposition': 'reposition',
             'rotate_flank': 'change_flank',
             'reset_cap': 'change_flank',
             'defend_base': 'hold_angle',
@@ -2161,6 +2238,10 @@ def sanity_run_tactical_tests():
     # без BigWorld куст не найти → метки в поле нет, текст класса остаётся списком
     tests.append((not isinstance(pk.get('text'), list) or pk.get('marker'), 'waypoint_plan_text_is_list'))
     _SPAWN_POS = None
+    # пропал из засвета: выезд вбок от линии взгляда врагов, не к ним, ≥70 м от места засвета
+    spot = unseen_spot((0.0, 0.0), (0.0, 0.0), [(0.0, 400.0), (40.0, 420.0)])
+    tests.append((not spot or abs(spot[0]) < 70.0 or spot[1] > 20.0, 'unseen_spot_sideways'))
+    tests.append((unseen_spot((0.0, 0.0), (0.0, 0.0), []) is not None, 'unseen_spot_needs_enemies'))
     tests.append((_subrole_matches_class('medium_flex', 'ht'), 'flex_not_ht'))
     tests.append((resolve_vehicle_class({})[0] != 'unknown', 'cls_unknown_not_mt'))
     qa_seed_user_entries([{

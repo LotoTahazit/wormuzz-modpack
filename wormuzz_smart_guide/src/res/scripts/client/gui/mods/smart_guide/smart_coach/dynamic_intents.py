@@ -20,6 +20,7 @@ _INTENT_META = {
     'hold_fireline': (8, 70, 'mid', False),
     'stop_push': (3, 45, 'mid', False),
     'hold_corner': (7, 60, 'mid', False),
+    'unseen_reposition': (4, 45, 'mid', True),
 }
 
 _CLASS_ALLOWED = {
@@ -41,6 +42,8 @@ _CLASS_ALLOWED = {
         'survival_low_hp', 'endgame_survive', 'reset_cap', 'defend_base')),
 }
 _CLASS_ALLOWED = dict((k, v | frozenset(('break_away',))) for k, v in _CLASS_ALLOWED.items())
+for _c in ('td', 'ht', 'mt', 'lt'):  # САУ — свой «смени позицию после залпа»
+    _CLASS_ALLOWED[_c] = _CLASS_ALLOWED[_c] | frozenset(('unseen_reposition',))
 
 _FORBIDDEN_BY_CLASS = {
     'td': (u'дай свет', u'посвети', u'подсвети', u'разведай', u'активный свет', u'иди светить'),
@@ -198,6 +201,26 @@ def flank_odds(snap):
     return foes, 1 + max(near)
 
 
+_UNSEEN_MIN_S = 8    # засвет уже точно спал
+_UNSEEN_MAX_S = 60   # и ещё не поздно: враги помнят, где ты был
+_UNSEEN_NEAR_M = 70  # стоишь там же, где видели, — там и ждут
+
+
+def _unseen_peek(snap, cls, hp, t):
+    """Пропал из засвета, стоишь там же, где видели, враги рядом — выезжать с другой стороны."""
+    if cls not in ('ht', 'mt', 'td', 'lt') or t < _ALONE_FROM_S or hp <= 30:
+        return False
+    if ev_value(snap, 'lit') is True:
+        return False
+    if not (is_usable(snap, 'unseen_s') and is_usable(snap, 'seen_dist_m')):
+        return False
+    us, sd = _num(snap, 'unseen_s'), _num(snap, 'seen_dist_m')
+    if us is None or sd is None or not _UNSEEN_MIN_S <= us <= _UNSEEN_MAX_S or sd > _UNSEEN_NEAR_M:
+        return False
+    seen = _num(snap, 'enemy_flank_seen_s')
+    return (_num(snap, 'enemies_flank') or 0) > 0 or (seen is not None and seen <= 60)
+
+
 def _base_breach(snap):
     """Другой фланг прорван: у нашей базы врагов 2+ и больше, чем своих, а я далеко — назад на защиту."""
     if not (is_usable(snap, 'enemies_near_base') and is_usable(snap, 'my_base_m')):
@@ -291,6 +314,10 @@ def select_dynamic_intent(snapshot, active_plan=None):
     # другой фланг прорван: враги у нашей базы ещё до захвата — возвращайся защищать
     if cls in ('ht', 'mt', 'lt', 'td') and _base_breach(snap):
         return 'defend_base', 'flank_broken_base'
+    # пропал из засвета: враги ждут тебя там, где видели, — выезжай с другой стороны
+    t = int(snap.get('battle_time') or snap.get('battle_elapsed') or 0)
+    if _unseen_peek(snap, cls, hp, t):
+        return 'unseen_reposition', 'lost_spotting'
 
     stale = int(ev_value(snap, 'stale_seconds') or snap.get('stale_seconds') or 0)
     dmg = int(ev_value(snap, 'damage_done') or ev_value(snap, 'damage_dealt') or 0)
@@ -369,6 +396,12 @@ def build_dynamic_text(intent, snap, entry=None, generic=False):
             second,
             (u'Уходи на %s — точка на миникарте.' % sq) if sq else u'Уходи к союзникам.',
         ]
+    if intent == 'unseen_reposition':
+        seen_sq = snap.get('seen_square') or u''
+        return [(u'Ты пропал из засвета \u2014 тебя ждут на %s.' % seen_sq) if seen_sq
+                else u'Ты пропал из засвета \u2014 тебя ждут там, где видели.',
+                u'Не выезжай на старое место.',
+                u'Выезжай с другой стороны.']
     if intent == 'survival_low_hp':
         return [
             u'Мало HP — сохрани орудие.',
