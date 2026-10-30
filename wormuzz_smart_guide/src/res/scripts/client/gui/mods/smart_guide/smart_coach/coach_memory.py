@@ -939,7 +939,9 @@ def _vehicles(p):
         import BigWorld
         arena = p.arena
         my = getattr(p, 'playerVehicleID', None)
-        far = getattr(arena, 'positions', None) or {}
+        far = getattr(arena, 'positions', None)
+        if not isinstance(far, dict):
+            far = {}  # позиции дальних машин (миникарта), если клиент их отдаёт
         for vid, info in (arena.vehicles or {}).iteritems():
             if vid == my or not isinstance(info, dict) or info.get('isAlive') is False:
                 continue
