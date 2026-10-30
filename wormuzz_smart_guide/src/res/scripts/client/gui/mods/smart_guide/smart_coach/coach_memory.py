@@ -58,6 +58,8 @@ _MOVED_M = 40.0
 PENDING_MAX_S = 3 * 3600.0
 _POLL_DELAYS = (15.0, 30.0, 60.0)
 _POLL_EVERY = 120.0
+BATTLE_OVER_S = 20 * 60.0   # с начала боя: бой точно закончился
+MAX_FAILS_AFTER_END = 3     # сервер столько раз не дал итоги закончившегося боя — их не будет
 
 # «Хороший» урон за бой по уровню — нормировка урона/ассиста.
 _TIER_DMG = {1: 250, 2: 350, 3: 450, 4: 550, 5: 700, 6: 900, 7: 1150, 8: 1500,
@@ -78,6 +80,8 @@ _cache_gen = 0
 _awaiting = set()
 _orphans = {}
 _inflight = {}
+_fails = {}
+_fail_logged = set()
 _hooked = False
 
 
@@ -1279,6 +1283,7 @@ def _request_results(aid):
                 if isinstance(a, dict) and apply_results(a):
                     _log('results via=request arena=%s' % aid)
                     return
+            _note_request_fail(aid, args[0] if args else None)
         _inflight[aid] = time.time()
         cache.get(int(aid), done)
         return True
@@ -1286,6 +1291,23 @@ def _request_results(aid):
         _inflight.pop(aid, None)
         _log('results request err=%s' % ex)
         return False
+
+
+def _note_request_fail(aid, code):
+    """Сервер не дал итоги: до конца боя — норма; после конца — 3 раза и хватит (запись остаётся)."""
+    rec = _find(aid) or {}
+    over = time.time() - float(rec.get('ts') or 0) > BATTLE_OVER_S
+    if (aid, over) not in _fail_logged:
+        _fail_logged.add((aid, over))
+        _log('results not ready arena=%s code=%s battle_over=%s' % (aid, code, 'yes' if over else 'no'))
+    if not over:
+        return
+    _fails[aid] = _fails.get(aid, 0) + 1
+    if _fails[aid] >= MAX_FAILS_AFTER_END:
+        _awaiting.discard(aid)
+        _fails.pop(aid, None)
+        _log('results gave up arena=%s map=%s: server has none (local score kept)' % (
+            aid, rec.get('map')))
 
 
 def _poll_results(gen, attempt):
@@ -1411,6 +1433,8 @@ def qa_reset_state():
     _awaiting.clear()
     _orphans.clear()
     _inflight.clear()
+    _fails.clear()
+    _fail_logged.clear()
 
 
 def qa_record(map_key, cls, square, pos, spawn, won=True, alive=True, dmg=1500, tier=8,
@@ -1625,6 +1649,15 @@ def sanity_run_memory_tests():
         qa_reset_state()
         resume_pending()
         tests.append((303 in _awaiting or (_find(303) or {}).get('src') != 'local', 'old_pending_kept_local'))
+        # бой давно закончился, а сервер итогов не даёт (перезапуск клиента) — 3 запроса и хватит
+        gone = new_session(304, 'malinovka', 1)
+        gone.update({'cls': 'mt', 'ts': int(time.time() - BATTLE_OVER_S - 300)})
+        add_sample(gone, None, [0.52, 0.88])
+        add_sample(gone, 60, [0.45, 0.65])
+        store(record_from_session(gone))
+        n = qa_drive_late_results(304, fail_tries=99)
+        tests.append((304 in _awaiting or n != MAX_FAILS_AFTER_END
+                      or (_find(304) or {}).get('src') != 'local', 'finished_battle_no_results_gives_up'))
         # у вражеской базы стартовую метку не ставим
         fresh('enemy')
         for _ in range(4):

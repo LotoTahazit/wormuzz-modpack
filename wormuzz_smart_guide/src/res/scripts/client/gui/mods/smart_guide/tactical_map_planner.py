@@ -20,6 +20,7 @@ _PHASE = 'opening'
 _UPDATE_REASON = ''
 _QA_USER_ENTRIES = []
 _MEM_PICK = {}
+_SUPPRESS_LOGGED = set()
 
 _ROLE_LABELS = {
     'td_sniper': u'ПТ-снайпер',
@@ -340,6 +341,7 @@ def reset_battle():
     _SPAWN_POS = None
     _STICKY.clear()
     _MEM_PICK.clear()
+    _SUPPRESS_LOGGED.clear()
     _ACTIVE = None
     _OPENING_DONE = False
     _LAST_EMIT = 0.0
@@ -1325,11 +1327,13 @@ def _hold_base_plan(plan, cls, entry=None, dist=None):
     else:
         lines = list(_generic_class_text(cls))
         out['reason'] = 'start_too_close'
-    common.log_info(
-        '[SmartCoach][tactical] start marker suppressed reason=near_spawn sq=%s dist=%s cls=%s '
-        'text=%s' % (plan.get('target_square') or (entry or {}).get('square') or '-',
-                     '%dm' % int(dist) if dist is not None else '-', cls,
-                     'hold_base' if out.get('hold_base') else 'class'))
+    sq = plan.get('target_square') or (entry or {}).get('square') or '-'
+    if (sq, cls) not in _SUPPRESS_LOGGED:  # план старта собирают и маркер, и тик — строка одна
+        _SUPPRESS_LOGGED.add((sq, cls))
+        common.log_info(
+            '[SmartCoach][tactical] start marker suppressed reason=near_spawn sq=%s dist=%s cls=%s '
+            'text=%s' % (sq, '%dm' % int(dist) if dist is not None else '-', cls,
+                         'hold_base' if out.get('hold_base') else 'class'))
     out.update({
         'text': lines, 'target_square': u'', 'target_pos': [], 'marker': False,
         'movement_blocked': True, 'generic': True, 'fallback_square': u'', 'fallback_pos': [],
