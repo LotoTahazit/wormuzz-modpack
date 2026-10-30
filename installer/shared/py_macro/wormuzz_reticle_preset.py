@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Пресет прицела в preferences.xml, только если клиент «голый» (нет arcade/sniper).
+"""Пресет прицела модпака.
 
-WG: reticle_preset_wg.xml → %AppData%\\Wargaming.net\\…
-Lesta (Мир танков): reticle_preset_lesta.xml → %AppData%\\Lesta\\MirTankov\\…
+WG: reticle_preset_wg.xml → preferences.xml, только если клиент «голый» (нет arcade/sniper).
+Lesta (Мир танков): reticle_preset_lesta.xml → через настройки игры (settingsCore), как окно
+  «Настройки»: прицел и обводка хранятся на сервере аккаунта, правка preferences.xml их не меняет
+  (и путь там BigWorld.getPreferencesFilePath без wg_ — раньше «preferences.xml not found»).
+  Только после синхронизации настроек с сервером; один раз — потом свой прицел игрока не трогаем
+  (метка wormuzz_reticle_lesta_applied.txt рядом с preferences.xml).
 PyMacro: os/sys не использовать (XVM parser).
 """
 from __future__ import print_function
@@ -278,6 +282,103 @@ def _take_hook_once():
             return True
 
 
+_LESTA_MARKER = 'wormuzz_reticle_lesta_applied.txt'
+_LESTA_SYNC_TRIES = 60
+_lesta_tries = [0]
+
+
+def _lesta_prefs_path():
+    try:
+        p = BigWorld.getPreferencesFilePath()
+        if isinstance(p, str):
+            p = p.decode('utf-8', 'ignore')
+        if p:
+            p = unicode(p).replace('/', '\\')
+            if _isfile(p):
+                return p
+    except Exception:
+        pass
+    base = _appdata()
+    if base:
+        for p in _client_cfg()[1](base):
+            if _isfile(p):
+                return p
+    return None
+
+
+def _decode_preset(preset):
+    import base64
+    import cPickle
+    out = {}
+    for tag, text in preset.items():
+        try:
+            out[tag] = cPickle.loads(base64.b64decode(text))
+        except Exception as ex:
+            _log(u'preset value %s unreadable: %s' % (tag, unicode(ex)))
+    return out
+
+
+def _same_value(want, got):
+    if isinstance(want, dict):
+        return isinstance(got, dict) and all(got.get(k) == v for k, v in want.items())
+    if isinstance(want, bool) or isinstance(got, bool):
+        return bool(want) == bool(got)
+    return want == got
+
+
+def _try_apply_lesta():
+    """Мир танков: пресет через settingsCore после синхронизации с сервером, один раз."""
+    from helpers import dependency
+    from skeletons.account_helpers.settings_core import ISettingsCache, ISettingsCore
+    core = dependency.instance(ISettingsCore)
+    if not dependency.instance(ISettingsCache).isSynced():
+        _lesta_tries[0] += 1
+        if _lesta_tries[0] <= _LESTA_SYNC_TRIES:
+            BigWorld.callback(1.0, _try_apply_lesta)
+        else:
+            _log('skip (Lesta): account settings not synced')
+        return
+    preset = _load_preset_values(_client_cfg()[0])
+    if not preset:
+        _log('skip (Lesta): reticle preset xml not found')
+        return
+    prefs_path = _lesta_prefs_path()
+    if not prefs_path:
+        _log('skip (Lesta): preferences.xml not found')
+        return
+    marker = _join(_prefs_dir(prefs_path), _LESTA_MARKER)
+    want = {}
+    for tag, val in _decode_preset(preset).items():
+        try:
+            if core.options.getSetting(tag) is not None:
+                want[tag] = val
+        except Exception:
+            pass  # armorFlashlight* в «Мире танков» нет
+    if not want:
+        _log('skip (Lesta): no preset settings in this client')
+        return
+    if all(_same_value(v, core.getSetting(k)) for k, v in want.items()):
+        open(marker, 'wb').write(b'1\n')
+        _log('skip (Lesta): preset already applied')
+        return
+    if _isfile(marker):
+        _log('skip (Lesta): user reticle customized after modpack apply')
+        return
+    core.applySettings(want)
+    core.confirmChanges(core.applyStorages(False))
+    try:
+        core.clearStorages()
+    except Exception:
+        pass
+    BigWorld.savePreferences()
+    bad = [k for k, v in want.items() if not _same_value(v, core.getSetting(k))]
+    if bad:
+        _log(u'apply (Lesta) incomplete: ' + u', '.join(sorted(bad)))
+        return
+    open(marker, 'wb').write(b'1\n')
+    _log('applied (Lesta) via settings: ' + ', '.join(sorted(want)))
+
+
 @registerEvent(Xvm, 'hangarInit')
 def wormuzz_reticle_preset_hangar_init(self):
     global _armed  # pylint: disable=global-statement
@@ -290,7 +391,10 @@ def wormuzz_reticle_preset_hangar_init(self):
 
         def _defer():
             try:
-                _try_apply_once()
+                if IS_WG:
+                    _try_apply_once()
+                else:
+                    _try_apply_lesta()
             except Exception as ex:
                 _log(u'deferred error: ' + unicode(ex))
 

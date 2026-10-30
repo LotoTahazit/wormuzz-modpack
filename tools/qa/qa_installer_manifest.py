@@ -324,6 +324,148 @@ def _check_lesta_reticle(res):
             res.fail('Lesta package without pyc: %s' % rel)
 
 
+def _check_reticle_preset_lesta(res):
+    """Пресет прицела в «Мире танков»: прицел на сервере аккаунта — через settingsCore после синхронизации,
+    один раз (потом свой прицел игрока не трогаем); WG — прежняя запись в preferences.xml."""
+    import imp
+    import shutil
+    import sys
+    import tempfile
+    import types
+    src = os.path.join(INSTALLER_DIR, 'shared', 'py_macro', 'wormuzz_reticle_preset.py')
+    preset_src = os.path.join(INSTALLER_DIR, u'\u041f\u0440\u0438\u0446\u0435\u043b \u041b\u0435\u0441\u0442\u0430',
+                              'reticle_preset_lesta.xml')
+    names = ('BigWorld', 'xfw', 'xfw.events', 'xvm_main', 'xvm_main.xvm', 'xvm_main.logger', 'helpers',
+             'skeletons', 'skeletons.account_helpers', 'skeletons.account_helpers.settings_core')
+    saved = dict((n, sys.modules.get(n)) for n in names)
+    old_cwd = os.getcwd()
+    tmp = tempfile.mkdtemp(prefix='wormuzz_qa_reticle_')
+    known = ('arcade', 'sniper', 'contour', 'contourPenetrableZone', 'contourImpenetrableZone')
+
+    class _Core(object):
+        def __init__(self):
+            self.vals = {'arcade': {'net': 100, 'gunTagType': 3}, 'sniper': {'net': 100, 'cassette': 0},
+                         'contour': 0, 'contourPenetrableZone': 2, 'contourImpenetrableZone': 1}
+            self.applied = []
+            self.options = self
+
+        def getSetting(self, name):
+            if self.options is self and name in known:
+                return self.vals.get(name)
+            return None
+
+        def applySettings(self, diff):
+            self.applied.append(sorted(diff))
+            for k, v in diff.items():
+                if isinstance(v, dict):
+                    cur = dict(self.vals.get(k) or {})
+                    cur.update(v)
+                    v = cur
+                self.vals[k] = v
+
+        def applyStorages(self, restart):
+            return []
+
+        def confirmChanges(self, c):
+            pass
+
+        def clearStorages(self):
+            pass
+
+    synced = [False]
+    core = _Core()
+
+    class _ICore(object):
+        pass
+
+    class _ICache(object):
+        pass
+
+    class _Cache(object):
+        def isSynced(self):
+            return synced[0]
+
+    def _run(is_wg):
+        """Свежий импорт макроса, вход в ангар, все отложенные вызовы до конца."""
+        cbs = []
+        bw = types.ModuleType('BigWorld')
+        bw.callback = lambda d, f: cbs.append(f)
+        bw.savePreferences = lambda: None
+        bw.getPreferencesFilePath = lambda: prefs
+        sys.modules['BigWorld'] = bw
+        xfw = types.ModuleType('xfw')
+        xfw.IS_WG = is_wg
+        sys.modules['xfw'] = xfw
+        ev = types.ModuleType('xfw.events')
+        ev.registerEvent = lambda cls, name: (lambda f: f)
+        sys.modules['xfw.events'] = ev
+        sys.modules['xvm_main'] = types.ModuleType('xvm_main')
+        xv = types.ModuleType('xvm_main.xvm')
+        xv.Xvm = object
+        sys.modules['xvm_main.xvm'] = xv
+        sys.modules['xvm_main.logger'] = types.ModuleType('xvm_main.logger')
+        hp = types.ModuleType('helpers')
+        hp.dependency = type('D', (), {'instance': staticmethod(
+            lambda iface: core if iface is _ICore else _Cache())})
+        sys.modules['helpers'] = hp
+        for n in ('skeletons', 'skeletons.account_helpers', 'skeletons.account_helpers.settings_core'):
+            sys.modules[n] = types.ModuleType(n)
+        sys.modules['skeletons.account_helpers.settings_core'].ISettingsCore = _ICore
+        sys.modules['skeletons.account_helpers.settings_core'].ISettingsCache = _ICache
+        mod = imp.load_source('wormuzz_qa_reticle_preset_%d' % len(core.applied), src)
+        calls = []
+        mod._try_apply_once = lambda: calls.append('wg')
+        mod.wormuzz_reticle_preset_hangar_init(None)
+        for _ in range(10):
+            if not cbs:
+                break
+            cbs.pop(0)()
+        return calls, cbs
+
+    try:
+        if not os.path.isfile(src) or not os.path.isfile(preset_src):
+            res.fail('reticle preset macro/preset missing')
+            return
+        os.makedirs(os.path.join(tmp, 'modpack_tools', 'reticle_preset'))
+        shutil.copy(preset_src, os.path.join(tmp, 'modpack_tools', 'reticle_preset', 'reticle_preset_lesta.xml'))
+        prefs = os.path.join(tmp, 'preferences.xml')
+        open(prefs, 'w').write('<root/>')
+        marker = os.path.join(tmp, 'wormuzz_reticle_lesta_applied.txt')
+        os.chdir(tmp)
+
+        calls, cbs = _run(False)  # синхронизации ещё нет — ждёт, ничего не пишет
+        if core.applied or not cbs:
+            res.fail('reticle preset (Lesta): must wait for account settings sync, applied=%r' % (core.applied,))
+        synced[0] = True
+        while cbs:
+            cbs.pop(0)()
+        want = ['arcade', 'contour', 'contourImpenetrableZone', 'contourPenetrableZone', 'sniper']
+        if core.applied != [want]:
+            res.fail('reticle preset (Lesta): expected one apply of %r (no armorFlashlight), got %r' % (want, core.applied))
+        a = core.vals.get('arcade') or {}
+        if a.get('net') != 0 or a.get('gunTagType') != 6 or (core.vals.get('sniper') or {}).get('cassette') != 100:
+            res.fail('reticle preset (Lesta): values from reticle_preset_lesta.xml not applied: %r' % (core.vals,))
+        if not os.path.isfile(marker):
+            res.fail('reticle preset (Lesta): marker not written after apply')
+        core.vals['sniper'] = dict(core.vals['sniper'], net=100)  # игрок сам поменял прицел
+        _run(False)
+        if len(core.applied) != 1:
+            res.fail('reticle preset (Lesta): own reticle overwritten after the one-time apply')
+        calls, _ = _run(True)
+        if calls != ['wg'] or len(core.applied) != 1:
+            res.fail('reticle preset: WG must keep the preferences.xml path (_try_apply_once), got %r' % (calls,))
+    except Exception as ex:
+        res.fail('reticle preset (Lesta) check crashed: %s' % ex)
+    finally:
+        os.chdir(old_cwd)
+        shutil.rmtree(tmp, ignore_errors=True)
+        for n, m in saved.items():
+            if m is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = m
+
+
 def _check_capture_sound_mod(res):
     """wormuzz.capture_sound: пакеты в обоих установщиках; выбор из окна настроек меняет имя звука захвата."""
     import imp
@@ -765,6 +907,7 @@ def run_installer_qa(platform, dry_run, release_mode):
     _check_capture_sound_mod(res)
     _check_voice_retry_mod(res)
     _check_lesta_reticle(res)
+    _check_reticle_preset_lesta(res)
 
     wotmod = _find_wotmod(platform if platform != 'all' else 'wg')
     if wotmod:
