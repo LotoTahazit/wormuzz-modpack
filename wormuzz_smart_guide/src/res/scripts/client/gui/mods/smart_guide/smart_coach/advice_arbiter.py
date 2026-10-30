@@ -85,6 +85,9 @@ _INTENT_CD = 35.0
 _TEXT_CD = 90.0
 _TEXT_CD_TACTICAL = 38.0
 _MARKER_CD = 16.0
+# Один смысл из разных источников: «уходи к своим» (break_away / fallback_now) и
+# «ты один на фланге» (правило alone_flank, tactical_emergency) — второй следом не нужен.
+_MEANING_CD = 40.0
 _MIN_SCORE_NORMAL = 180
 _MIN_SCORE_ROLE = 240
 _MIN_SCORE_SURVIVAL = 120
@@ -99,6 +102,7 @@ _hist = {
     'problem_count': {},
     'problem_square': {},
     'marker_times': {},
+    'meaning': {},
 }
 
 
@@ -128,6 +132,7 @@ def reset_battle():
     _hist['problem_count'] = {}
     _hist['problem_square'] = {}
     _hist['marker_times'] = {}
+    _hist['meaning'] = {}
     try:
         from gui.mods.smart_guide.smart_coach import coach_cards
         coach_cards.reset_battle()
@@ -313,6 +318,12 @@ def _block_spg_relocate(cand):
     return False, None
 
 
+def _meaning(cand):
+    if cand.get('intent') in ('break_away', 'fallback_now') or cand.get('problem_id') == 'alone_flank':
+        return 'fall_back'
+    return None
+
+
 def _cooldown_left(cand, now, tier):
     pid = cand.get('problem_id') or cand.get('rule_id')
     intent = cand.get('intent')
@@ -323,6 +334,12 @@ def _cooldown_left(cand, now, tier):
     if _hist['last_any'] > 0 and (now - _hist['last_any']) < gap:
         if tier > _TIER_SURVIVAL:
             return gap - (now - _hist['last_any']), 'min_gap'
+
+    fam = _meaning(cand)
+    if fam and _hist['meaning'].get(fam, 0) > 0:
+        left = _MEANING_CD - (now - _hist['meaning'][fam])
+        if left > 0:
+            return left, 'same_meaning'
 
     # тот же совет; новый квадрат — можно повторить раньше
     key = _text_key(cand)
@@ -537,6 +554,9 @@ def record_shown(cand, now=None):
         _hist['problem_count'][pid] = int(_hist['problem_count'].get(pid, 0) or 0) + 1
     if intent:
         _hist['intent'][intent] = t
+    fam = _meaning(cand)
+    if fam:
+        _hist['meaning'][fam] = t
     key = _text_key(cand)
     if key:
         _hist['text']['last'] = cand.get('text') or key
@@ -665,5 +685,28 @@ def sanity_run_arbiter_tests():
     sel, _ = choose_best_advice([c_tac, c_surv], {'now': 100.0})
     tests.append((not sel or sel.get('intent') != 'survival',
                   'survival_beats_tactical'))
+
+    # «уходи к своим» сказано — «ты один на фланге» через 3 с не дублируем (было в бою 30.10)
+    reset_battle()
+    ev_alone = {'hp': 100, 'lit': False, 'cls': 'mt', 'allies_near': 0, 'enemies_near': 1}
+    c_away = _cand('tactical_dynamic', 'break_away', 80, 5, ev_alone,
+                   u'Ты один на фланге — откатывайся к своим!\nЕзжай на D4.\nНе стой один.',
+                   'reposition', rule_id='tactical_dynamic_break_away')
+    c_alone = _cand('alone_flank', 'tactical_emergency', 85, 5, ev_alone,
+                    u'Ты один на фланге.\nУходи к своим на D4.\nОдин против всех не стой.',
+                    'reposition', rule_id='battle_alone')
+    sel, _ = choose_best_advice([c_alone], {'now': 100.0})
+    tests.append((sel is None, 'alone_flank_selectable'))
+    reset_battle()
+    record_shown(c_away, 100.0)
+    sel, _ = choose_best_advice([c_alone], {'now': 103.0})
+    tests.append((sel is not None, 'same_meaning_alone_after_break_away'))
+    sel, _ = choose_best_advice([c_alone], {'now': 100.0 + _MEANING_CD + 1})
+    tests.append((sel is None, 'same_meaning_expires'))
+    reset_battle()
+    record_shown(c_alone, 100.0)
+    sel, _ = choose_best_advice([c_away], {'now': 105.0})
+    tests.append((sel is not None, 'same_meaning_break_away_after_alone'))
+    reset_battle()
 
     return tests
