@@ -1,0 +1,19 @@
+{
+  "map": "prokhorovka",
+  "spawn": "north",
+  "allies_alive_total": 12,
+  "enemy_alive_total": 12,
+  "hp_percent": 90,
+  "name": "mt_flank_even_no_break_away",
+  "vehicle_class": "mt",
+  "subrole": "medium_flex",
+  "battle_elapsed": 200,
+  "nearest_ally_m": 60,
+  "allies_near_radius": 2,
+  "allies_supporting_line": 2,
+  "enemies_near": 0,
+  "enemies_flank": 3,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}

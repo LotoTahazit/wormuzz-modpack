@@ -177,12 +177,44 @@ def _flank_collapsing(snap):
 
 # «Один» = ближайший союзник дальше нормы роли: ЛТ светит впереди, ПТ на второй линии, САУ всегда сзади.
 _ALONE_M = {'ht': 150, 'mt': 200, 'lt': 250, 'td': 300, 'spg': 450}
+_ALONE_FROM_S = 90   # после разъезда на старте (фаза mid)
+_ALONE_SEEN_S = 60   # враг был на фланге не дольше стольких секунд назад
+_BREACH_FROM_S = 120
+_BREACH_AWAY_M = 350  # я дальше этого от своей базы — «вернись»
+
+
+def _num(snap, field):
+    v = ev_value(snap, field)
+    return int(v) if v is not None else None
+
+
+def flank_odds(snap):
+    """→ (врагов на моём фланге, нас: я + союзники рядом) или (None, None)."""
+    foes = max(_num(snap, 'enemies_flank') or 0, _num(snap, 'enemies_near') or 0)
+    near = [n for n in (_num(snap, 'allies_near_radius'), _num(snap, 'allies_supporting_line'))
+            if n is not None]
+    if not near or not (is_usable(snap, 'enemies_flank') or is_usable(snap, 'enemies_near')):
+        return None, None
+    return foes, 1 + max(near)
+
+
+def _base_breach(snap):
+    """Другой фланг прорван: у нашей базы врагов 2+ и больше, чем своих, а я далеко — назад на защиту."""
+    if not (is_usable(snap, 'enemies_near_base') and is_usable(snap, 'my_base_m')):
+        return False
+    t = int(snap.get('battle_time') or snap.get('battle_elapsed') or 0)
+    foes = _num(snap, 'enemies_near_base') or 0
+    ours = _num(snap, 'allies_near_base') or 0
+    return (t >= _BREACH_FROM_S and foes >= 2 and foes > ours
+            and (_num(snap, 'my_base_m') or 0) > _BREACH_AWAY_M)
 
 
 def _break_away_reason(snap, phase):
-    """Все классы: однозначно «уходи» — отрыв от своих больше нормы роли (с 150 с) или в конце врагов больше на 2+.
+    """Все классы: однозначно «уходи» — отрыв от своих больше нормы роли (с 90 с), на фланге вас меньше
+    или в конце врагов больше на 2+.
 
-    ТТ/СТ/ЛТ/ПТ — только если рядом враг (одному без врагов — норма); САУ — только при потере засвета (team_spot == 0)."""
+    ТТ/СТ/ПТ — свои ушли, а враги на фланге (≤400 м) или были тут ≤60 с назад: откат к своим, пока не поздно;
+    ЛТ — только враг вплотную (светить впереди одному — норма); САУ — только при потере засвета (team_spot == 0)."""
     cls = _norm_cls(snap)
     allies = ev_value(snap, 'allies_alive_total')
     enemies = ev_value(snap, 'enemy_alive_total')
@@ -194,17 +226,23 @@ def _break_away_reason(snap, phase):
     if _audit() and gap is not None and int(gap) > _ALONE_M.get(cls, 9999):
         common.log_info('[SmartCoach][break_away] cls=%s t=%s gap=%s seen=%s' % (cls, t, gap, seen))
     # фланг прорван: своих с этой стороны нет, враги тут были <= 90 с назад — едут дальше, даже без засвета
-    if gap is not None and seen is not None and t >= 150 \
+    if gap is not None and seen is not None and t >= _ALONE_FROM_S \
             and int(gap) > max(350, _ALONE_M.get(cls, 350)) and int(seen) <= 90:
         return 'flank_broken'
+    # на фланге вас меньше (врагов 2+ и больше, чем вас со мной) — откат к своим, даже не один
+    foes, ours = flank_odds(snap)
+    if cls != 'spg' and t >= _ALONE_FROM_S and foes is not None and foes >= 2 and foes > ours:
+        return 'flank_outnumbered'
     if enemies is not None and allies is not None and int(enemies) * 2 <= int(allies):
         return ''  # команда давит вдвое — свои ушли добивать, отрыв сзади норма
-    if gap is not None and t >= 150 and int(gap) > _ALONE_M.get(cls, 9999):
+    if gap is not None and t >= _ALONE_FROM_S and int(gap) > _ALONE_M.get(cls, 9999):
         near = int(ev_value(snap, 'enemies_near') or 0)
-        if cls == 'td':
-            near = near or int(ev_value(snap, 'enemies_flank') or 0)
+        if cls in ('td', 'ht', 'mt'):
+            # остался на фланге один: враги идут сюда (≤400 м) или были тут только что
+            near = near or int(ev_value(snap, 'enemies_flank') or 0) or (
+                seen is not None and int(seen) <= _ALONE_SEEN_S)
         if cls != 'spg' and not near:
-            pass  # врагов рядом нет (ПТ — в 400 м, остальные — в 150 м): «уходи» не нужно
+            pass  # врагов на фланге нет (ЛТ — вплотную): «уходи» не нужно
         elif cls == 'spg' and not (
                 is_usable(snap, 'team_spot') and int(ev_value(snap, 'team_spot') or 0) == 0):
             pass
@@ -250,6 +288,9 @@ def select_dynamic_intent(snapshot, active_plan=None):
             if _base_threat(snap):
                 return 'defend_base', 'base_threat'
             return 'reset_cap', 'cap_pressure'
+    # другой фланг прорван: враги у нашей базы ещё до захвата — возвращайся защищать
+    if cls in ('ht', 'mt', 'lt', 'td') and _base_breach(snap):
+        return 'defend_base', 'flank_broken_base'
 
     stale = int(ev_value(snap, 'stale_seconds') or snap.get('stale_seconds') or 0)
     dmg = int(ev_value(snap, 'damage_done') or ev_value(snap, 'damage_dealt') or 0)
@@ -314,12 +355,19 @@ def build_dynamic_text(intent, snap, entry=None, generic=False):
     reason = snap.get('_dynamic_reason') or ''
 
     if intent == 'break_away':
+        foes, ours = flank_odds(snap)
+        second = {
+            'flank_broken': u'Враги едут сюда, даже без засвета.',
+            'alone_flank': u'Свои ушли — один бой не вытянешь.',
+            'flank_outnumbered': (u'Врагов тут %d, вас %d — размен не в вашу пользу.' % (foes, ours)
+                                  if foes is not None else u'Размен не в вашу пользу.'),
+        }.get(reason, u'Рви дистанцию, не принимай бой.')
         return [
-            {'alone_flank': u'На фланге никого \u2014 уходи!',
-             'flank_broken': u'Фланг прорван \u2014 уходи!'}.get(reason, u'Врагов больше \u2014 уходи!'),
-            u'Враги едут сюда, даже без засвета.' if reason == 'flank_broken'
-            else u'Рви дистанцию, не принимай бой.',
-            (u'Уходи на %s \u2014 точка на миникарте.' % sq) if sq else u'Уходи к союзникам.',
+            {'alone_flank': u'Ты один на фланге — откатывайся к своим!',
+             'flank_outnumbered': u'На фланге вас меньше — откатывайся к своим!',
+             'flank_broken': u'Фланг прорван — уходи!'}.get(reason, u'Врагов больше — уходи!'),
+            second,
+            (u'Уходи на %s — точка на миникарте.' % sq) if sq else u'Уходи к союзникам.',
         ]
     if intent == 'survival_low_hp':
         return [
@@ -353,14 +401,22 @@ def build_dynamic_text(intent, snap, entry=None, generic=False):
         else:
             lines.append(u'Подстройся под миникарту.')
         return lines[:3]
+    tgt = snap.get('cap_target')
+    knock = (u'Сбивай с %s \u2014 он на базе дольше всех.' % tgt) if tgt else u'Сбрось захват.'
     if intent == 'reset_cap':
         if sq:
-            return [u'База под угрозой.', u'Сбрось захват.', u'Иди на %s.' % sq]
-        return [u'База под угрозой.', u'Сбрось захват.', u'Вернись к базе.']
+            return [u'База под угрозой.', knock, u'Иди на %s.' % sq]
+        return [u'База под угрозой.', knock, u'Вернись к базе.']
+    if intent == 'defend_base' and reason == 'flank_broken_base':
+        foes = _num(snap, 'enemies_near_base') or 0
+        return [u'Другой фланг прорван — возвращайся на защиту базы!',
+                u'У нашей базы врагов: %d, своих там меньше.' % foes,
+                (u'Держи %s.' % sq) if sq else u'Встань в укрытие у базы.']
     if intent == 'defend_base':
+        second = knock if tgt else u'Не отдавай квадрат.'
         if sq:
-            return [u'Защити базу.', u'Не отдавай квадрат.', u'Держи %s.' % sq]
-        return [u'Защити базу.', u'Не отдавай квадрат.', u'Играй от укрытия.']
+            return [u'Защити базу.', second, u'Держи %s.' % sq]
+        return [u'Защити базу.', second, u'Играй от укрытия.']
     if intent == 'rotate_flank':
         if sq:
             return [u'Фланг выигран.', u'Не стой без цели.', u'Сместись на %s для перекрёстного огня.' % sq]

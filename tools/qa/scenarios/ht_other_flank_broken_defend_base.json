@@ -1,0 +1,26 @@
+{
+  "map": "prokhorovka",
+  "spawn": "north",
+  "allies_alive_total": 12,
+  "enemy_alive_total": 12,
+  "hp_percent": 90,
+  "name": "ht_other_flank_broken_defend_base",
+  "vehicle_class": "ht",
+  "subrole": "heavy_anchor",
+  "battle_elapsed": 240,
+  "nearest_ally_m": 80,
+  "allies_near_radius": 2,
+  "allies_supporting_line": 2,
+  "enemies_near": 0,
+  "enemies_flank": 0,
+  "my_base_m": 600,
+  "enemies_near_base": 3,
+  "allies_near_base": 0,
+  "expected": {
+    "require_dynamic_intent": "defend_base",
+    "required_text": [
+      "другой фланг прорван",
+      "защиту базы"
+    ]
+  }
+}

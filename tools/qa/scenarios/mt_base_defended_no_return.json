@@ -1,0 +1,22 @@
+{
+  "map": "prokhorovka",
+  "spawn": "north",
+  "allies_alive_total": 12,
+  "enemy_alive_total": 12,
+  "hp_percent": 90,
+  "name": "mt_base_defended_no_return",
+  "vehicle_class": "mt",
+  "subrole": "medium_flex",
+  "battle_elapsed": 240,
+  "nearest_ally_m": 80,
+  "allies_near_radius": 2,
+  "allies_supporting_line": 2,
+  "enemies_near": 0,
+  "enemies_flank": 0,
+  "my_base_m": 600,
+  "enemies_near_base": 2,
+  "allies_near_base": 3,
+  "expected": {
+    "forbid_dynamic_intent": "defend_base"
+  }
+}

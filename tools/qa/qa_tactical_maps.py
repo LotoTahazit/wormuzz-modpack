@@ -221,6 +221,27 @@ def _check_cover_map(res):
         if not a or not 80 <= (a[0] ** 2 + a[1] ** 2) ** 0.5 <= 220 \
                 or -a[1] / (a[0] ** 2 + a[1] ** 2) ** 0.5 > 0.7:
             res.fail('cover_map: cap ambush bush wrong %s' % (a,))
+        # откуда не ждут: тебя видели с востока (+x) — куст не с той стороны
+        u = cm.ambush_world('02_malinovka', (0.0, 0.0), (0.0, -500.0), (-500, -500, 500, 500),
+                            avoid=[(300.0, 0.0)])
+        if not u or u[0] / (u[0] ** 2 + u[1] ** 2) ** 0.5 > 0.5:
+            res.fail('cover_map: ambush on the side where you were seen %s' % (u,))
+        elif a and a[0] / (a[0] ** 2 + a[1] ** 2) ** 0.5 > 0.5 and u == a:
+            res.fail('cover_map: last-seen side ignored')
+        t = cm.ambush_world('02_malinovka', (0.0, 0.0), (0.0, -500.0), (-500, -500, 500, 500),
+                            threats=[(a[0], a[1])] if a else [])
+        if a and t and (t[0] - a[0]) ** 2 + (t[1] - a[1]) ** 2 < 200.0 ** 2:
+            res.fail('cover_map: ambush bush next to a visible enemy %s' % (t,))
+        import sys as _sys
+        lf = _sys.modules.get('gui.mods.smart_guide.smart_coach.live_features') or imp.load_source(
+            'gui.mods.smart_guide.smart_coach.live_features',
+            os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide', 'smart_coach', 'live_features.py'))
+        lf.reset()
+        lf.note_seen(True, (300.0, 0.0), 10.0)
+        lf.note_seen(False, (0.0, 0.0), 20.0)
+        if lf.last_seen_xz(30.0) != (300.0, 0.0) or lf.last_seen_xz(10.0 + 181.0) is not None:
+            res.fail('live_features: last seen position not kept 3 min')
+        lf.reset()
     except Exception as ex:
         res.fail('cover_map check: %s' % ex)
 

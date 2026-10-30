@@ -1,0 +1,23 @@
+{
+  "map": "prokhorovka",
+  "spawn": "north",
+  "allies_alive_total": 12,
+  "enemy_alive_total": 12,
+  "hp_percent": 90,
+  "name": "mt_left_alone_enemy_seen_break_away",
+  "vehicle_class": "mt",
+  "subrole": "medium_flex",
+  "battle_elapsed": 130,
+  "nearest_ally_m": 260,
+  "allies_near_radius": 0,
+  "allies_supporting_line": 0,
+  "enemies_near": 0,
+  "enemies_flank": 0,
+  "enemy_flank_seen_s": 30,
+  "expected": {
+    "require_dynamic_intent": "break_away",
+    "required_text": [
+      "откатывайся к своим"
+    ]
+  }
+}

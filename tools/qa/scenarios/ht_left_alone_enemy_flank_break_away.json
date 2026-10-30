@@ -1,0 +1,22 @@
+{
+  "map": "prokhorovka",
+  "spawn": "north",
+  "allies_alive_total": 12,
+  "enemy_alive_total": 12,
+  "hp_percent": 90,
+  "name": "ht_left_alone_enemy_flank_break_away",
+  "vehicle_class": "ht",
+  "subrole": "heavy_anchor",
+  "battle_elapsed": 100,
+  "nearest_ally_m": 320,
+  "allies_near_radius": 0,
+  "allies_supporting_line": 0,
+  "enemies_near": 0,
+  "enemies_flank": 1,
+  "expected": {
+    "require_dynamic_intent": "break_away",
+    "required_text": [
+      "один на фланге"
+    ]
+  }
+}

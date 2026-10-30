@@ -619,6 +619,14 @@ def _sticky(key, fn):
     return val
 
 
+def _ambush_unseen():
+    try:
+        from gui.mods.smart_guide import cover_map
+        return bool(cover_map.LAST_AMBUSH_UNSEEN)
+    except Exception:
+        return False
+
+
 def _cap_ambush_point():
     """Куст сбоку от своей базы под захватом → (pos, sq) или None; один на весь захват."""
     try:
@@ -659,7 +667,7 @@ def ensure_dynamic_marker(plan, snapshot=None):
         # один на фланге — к союзникам (в другую сторону); перевес врагов — подальше от них
         order = [lambda: _ally_rally_point(snapshot),
                  lambda: _retreat_point(snapshot, 220.0)]
-        to_ally = plan.get('reason') in ('alone_flank', 'flank_broken')
+        to_ally = plan.get('reason') in ('alone_flank', 'flank_broken', 'flank_outnumbered')
         if not to_ally:
             order.reverse()
 
@@ -686,6 +694,10 @@ def ensure_dynamic_marker(plan, snapshot=None):
         out['target_square'] = u''
         out['target_pos'] = []
         out['text'] = _nondirectional_dynamic_text(intent)
+        keep = {'break_away': u'Уходи к союзникам.', 'defend_base': u'Возвращайся к базе.'}.get(intent)
+        if keep and plan.get('reason') in ('alone_flank', 'flank_outnumbered', 'flank_broken',
+                                          'flank_broken_base') and len(plan.get('text') or []) >= 2:
+            out['text'] = list(plan['text'][:2]) + [keep]  # без точки — но причина остаётся понятной
         out['movement_blocked'] = True
         out['confidence'] = min(int(out.get('confidence', 58) or 58), 52)
         return out
@@ -696,11 +708,16 @@ def ensure_dynamic_marker(plan, snapshot=None):
     out['movement_blocked'] = False
     out['confidence'] = max(int(out.get('confidence', 58) or 58), 72)
     text = list(out.get('text') or [])
-    if ambush:
-        text = [u'Базу захватывают \u2014 любое попадание сбивает захват.',
-                (u'Подсвети их из куста %s \u2014 сбоку не ждут.' if _normalize_cls(cls) == 'lt'
-                 else u'Бей из куста %s \u2014 сбоку не ждут.') % sq,
-                u'Не заезжай в круг по прямой \u2014 там ждут.']
+    if ambush and plan.get('reason') == 'flank_broken_base':
+        text[2:] = [u'Держи %s — куст у нашей базы.' % sq]  # прорыв, захвата ещё нет
+    elif ambush:
+        tgt = snapshot.get('cap_target')
+        text = [(u'Базу захватывают \u2014 сбивай с %s: он на базе дольше всех.' % tgt) if tgt
+                else u'Базу захватывают \u2014 любое попадание сбивает захват.',
+                (u'Подсвети их из куста %s \u2014 оттуда не ждут.' if _normalize_cls(cls) == 'lt'
+                 else u'Бей из куста %s \u2014 оттуда не ждут.') % sq,
+                u'Тебя видели с другой стороны \u2014 отсюда не ждут.' if _ambush_unseen()
+                else u'Не заезжай в круг по прямой \u2014 там ждут.']
     elif intent == 'fallback_now' and len(text) >= 3:
         text[2] = u'Откатись на %s и держи укрытие.' % sq
     elif intent == 'survival_low_hp' and len(text) >= 1:

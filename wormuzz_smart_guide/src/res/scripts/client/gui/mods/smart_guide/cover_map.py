@@ -95,9 +95,14 @@ def snap(pos, radius=None, allow_here=False):
     return tr._world_to_norm(p, w[0], w[1])
 
 
-def ambush_world(space, base, me, bbox, rmin=80.0, rmax=220.0):
+LAST_AMBUSH_UNSEEN = False  # куст выбран с другой стороны, чем тебя последний раз видели
+
+
+def ambush_world(space, base, me, bbox, rmin=80.0, rmax=220.0, avoid=(), threats=()):
     """Сбить захват: плотный куст в кольце вокруг базы, ближайший ко мне,
-    но вне сектора ±45° прямого пути «я→база» — там захватчики ждут."""
+    но вне сектора ±45° прямого пути «я→база» — там захватчики ждут;
+    вне сектора ±60° направлений avoid (откуда тебя видели — оттуда и ждут)
+    и не ближе 200 м к врагам вне круга (threats)."""
     import math
     g = _grid(space)
     if g is None:
@@ -106,6 +111,7 @@ def ambush_world(space, base, me, bbox, rmin=80.0, rmax=220.0):
     bx, bz = base
     ax, az = me[0] - bx, me[1] - bz
     am = math.hypot(ax, az) or 1.0
+    dirs = [(dx, dz, math.hypot(dx, dz)) for dx, dz in avoid if math.hypot(dx, dz) > 1.0]
     cx, cz, r = int((bx - g[0]) // c), int((bz - g[1]) // c), int(rmax // c)
     best = None
     for iz in range(cz - r, cz + r + 1):
@@ -116,16 +122,45 @@ def ambush_world(space, base, me, bbox, rmin=80.0, rmax=220.0):
                 continue
             if ((wx - bx) * ax + (wz - bz) * az) / (d * am) > 0.7:
                 continue
+            if any(((wx - bx) * dx + (wz - bz) * dz) / (d * dm) > 0.5 for dx, dz, dm in dirs):
+                continue
+            if any(math.hypot(wx - tx, wz - tz) < 200.0 for tx, tz in threats):
+                continue
             route = math.hypot(wx - me[0], wz - me[1])
             if (best is None or route < best[0]) and _dense(g, ix, iz):
                 best = (route, wx, wz)
     return best and (best[1], best[2])
 
 
+def _visible_threats(p, base):
+    """Видимые враги вне круга захвата (≤600 м от базы) — их поддержка, к ним в куст не ехать."""
+    import math
+    import BigWorld
+    out = []
+    try:
+        for vid, info in (p.arena.vehicles or {}).iteritems():
+            if info.get('team') == p.team or not info.get('isAlive', True):
+                continue
+            ent = BigWorld.entity(vid)
+            if ent is None:
+                continue
+            x, z = float(ent.position[0]), float(ent.position[2])
+            if 110.0 < math.hypot(x - base[0], z - base[1]) <= 600.0:
+                out.append((x, z))
+    except Exception:
+        pass
+    return out
+
+
 def ambush_base():
-    """[nx, ny] куста для сбития захвата своей базы или None."""
+    """[nx, ny] куста для сбития захвата своей базы или None — откуда не ждут.
+
+    Враги ждут тебя оттуда, где видели последний раз: если светился с одной стороны,
+    а выедешь с другой — оттуда тебя не ждали."""
+    global LAST_AMBUSH_UNSEEN
     import BigWorld
     from gui.mods.smart_guide import tactical_recorder as tr
+    LAST_AMBUSH_UNSEEN = False
     p = BigWorld.player()
     at = p.arena.arenaType
     bbox = tr._arena_bbox(p.arena)
@@ -136,5 +171,21 @@ def ambush_base():
     except Exception:
         return None
     space = os.path.basename(str(getattr(at, 'geometryName', '') or ''))
-    w = bbox and ambush_world(space, (base[0], base[1]), (me[0], me[2]), bbox)
+    if not bbox:
+        return None
+    base = (float(base[0]), float(base[1]))
+    seen = None
+    try:
+        from gui.mods.smart_guide.smart_coach import live_features as lf
+        seen = lf.last_seen_xz()
+    except Exception:
+        seen = None
+    avoid = [(seen[0] - base[0], seen[1] - base[1])] if seen else []
+    threats = _visible_threats(p, base)
+    w = None
+    for kw in ({'avoid': avoid, 'threats': threats}, {'avoid': avoid}, {}):
+        w = ambush_world(space, base, (me[0], me[2]), bbox, **kw)
+        if w:
+            LAST_AMBUSH_UNSEEN = bool(kw.get('avoid'))
+            break
     return tr._world_to_norm(p, w[0], w[1]) if w else None

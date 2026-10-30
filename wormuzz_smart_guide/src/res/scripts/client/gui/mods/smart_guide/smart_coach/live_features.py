@@ -9,6 +9,7 @@ _SUPPORT_RADIUS = 120.0
 _SECTOR_RADIUS = 200.0
 _ENEMY_NEAR_RADIUS = 150.0
 _FLANK_RADIUS = 400.0
+_BASE_RADIUS = 350.0
 _flank_enemy_t = 0.0  # когда враг последний раз был на твоём фланге (даже если потом пропал из засвета)
 _SECTOR_HALF_DEG = 45.0
 
@@ -75,6 +76,16 @@ def _forward_xz(veh):
         return 1.0, 0.0
 
 
+def _own_base_xz(p):
+    """Своя база (x, z) из arenaType.teamBasePositions или None (встречный бой и т.п.)."""
+    try:
+        b = p.arena.arenaType.teamBasePositions[p.team - 1]
+        pos = list(b.values() if hasattr(b, 'values') else b)[0]
+        return float(pos[0]), float(pos[1])
+    except Exception:
+        return None
+
+
 def _scan_battle_proximity(p, veh):
     """Союзники/враги рядом; None при недоступных данных arena."""
     try:
@@ -92,6 +103,8 @@ def _scan_battle_proximity(p, veh):
         enemy_alive_total = 0
         nearest_ally = 99999.0
         enemies_flank = 0
+        base = _own_base_xz(p)
+        enemies_base = allies_base = 0
         for vid, info in p.arena.vehicles.iteritems():
             if not info.get('isAlive', True):
                 continue
@@ -111,6 +124,11 @@ def _scan_battle_proximity(p, veh):
             if ex is None:
                 continue
             dist = _dist2d(px, pz, ex, ez)
+            if base is not None and _dist2d(base[0], base[1], ex, ez) <= _BASE_RADIUS:
+                if is_ally:
+                    allies_base += 1
+                else:
+                    enemies_base += 1
             if is_ally:
                 nearest_ally = min(nearest_ally, dist)
                 in_radius = dist <= _SUPPORT_RADIUS
@@ -144,6 +162,10 @@ def _scan_battle_proximity(p, veh):
             'enemy_alive_total': enemy_alive_total,
             'nearest_ally_m': int(nearest_ally),
             'enemies_flank': enemies_flank,
+            # у своей базы: враги там, а своих меньше — другой фланг прорван
+            'enemies_near_base': enemies_base if base is not None else None,
+            'allies_near_base': allies_base if base is not None else None,
+            'my_base_m': int(_dist2d(px, pz, base[0], base[1])) if base is not None else None,
         }
     except Exception:
         return None
@@ -266,6 +288,83 @@ def _capture_state(p):
     return out
 
 
+_SEEN_KEEP_S = 180.0
+_last_seen = [None, 0.0]  # где тебя последний раз видели враги (мир x, z) и когда
+
+
+def note_seen(lit, xz, now):
+    if lit and xz is not None:
+        _last_seen[0], _last_seen[1] = xz, now
+
+
+def last_seen_xz(now=None):
+    """Где тебя последний раз видели враги (≤3 мин назад) → (x, z) или None."""
+    if _last_seen[0] is None:
+        return None
+    if now is None:
+        try:
+            import BigWorld
+            now = BigWorld.time()
+        except Exception:
+            return _last_seen[0]
+    return _last_seen[0] if now - _last_seen[1] <= _SEEN_KEEP_S else None
+
+
+_CAP_R = 110.0  # круг захвата базы (~100 м) с запасом
+_cap_seen = {}   # vid → [с какого времени на базе без попаданий, последнее hp]
+
+
+def _veh_short_name(info):
+    try:
+        vt = info['vehicleType'].type
+        name = getattr(vt, 'shortUserString', None) or getattr(vt, 'userString', None)
+        return name if isinstance(name, unicode) else unicode(name, 'utf-8', 'ignore')
+    except Exception:
+        return None
+
+
+def cap_target(p, now, capturing):
+    """Захват нашей базы: с кого сбивать → (имя, сек на базе) или (None, None).
+
+    Попадание обнуляет очки захвата этого танка — сбивать того, кто на базе дольше всех
+    с момента последнего попадания (с кого уже сбили — счёт заново, совет уйдёт на другого)."""
+    if not capturing:
+        _cap_seen.clear()
+        return None, None
+    base = _own_base_xz(p)
+    if base is None:
+        return None, None
+    try:
+        import BigWorld
+        vehicles = p.arena.vehicles
+        my_team = p.team
+    except Exception:
+        return None, None
+    for vid, info in vehicles.iteritems():
+        if info.get('team') == my_team:
+            continue
+        if not info.get('isAlive', True):
+            _cap_seen.pop(vid, None)
+            continue
+        ent = BigWorld.entity(vid)
+        if ent is None:
+            continue  # пропал из засвета — счёт не сбрасываем
+        x, z = _entity_xz(ent.position)
+        if x is None or _dist2d(base[0], base[1], x, z) > _CAP_R:
+            _cap_seen.pop(vid, None)
+            continue
+        hp = int(getattr(ent, 'health', 0) or 0)
+        rec = _cap_seen.get(vid)
+        if rec is None or (rec[1] and hp < rec[1]):
+            rec = [now, hp]  # заехал на базу или по нему попали — очки захвата с нуля
+        rec[1] = hp
+        _cap_seen[vid] = rec
+    if not _cap_seen:
+        return None, None
+    vid = min(_cap_seen, key=lambda v: (_cap_seen[v][0], v))
+    return _veh_short_name(vehicles.get(vid) or {}), int(max(0.0, now - _cap_seen[vid][0]))
+
+
 def _player_battle_stats(p, veh):
     try:
         vid = getattr(p, 'playerVehicleID', None) or veh.id
@@ -320,6 +419,10 @@ def build(p, veh, still_since=0.0, battle_start=0.0):
         now = 0.0
     if prox is not None and prox['enemies_flank'] and now:
         _flank_enemy_t = now
+    try:
+        note_seen(lit, (float(veh.position[0]), float(veh.position[2])), now)
+    except Exception:
+        pass
     stale = still_since > 0 and (now - still_since) > 22.0
     spotted = _spotted_enemies(p)
     allies_alive, enemies_alive = _team_counts(p)
@@ -367,6 +470,7 @@ def build(p, veh, still_since=0.0, battle_start=0.0):
         'battle_elapsed': max(0, now - battle_start) if battle_start else 0,
     }
     out.update(cap)
+    out['cap_target'], out['cap_target_s'] = cap_target(p, now, cap.get('enemy_base_capturing'))
     if prox is not None:
         out['allies_near'] = prox['allies_near_radius']
         out['allies_nearby'] = prox['allies_near_radius']
@@ -379,6 +483,8 @@ def build(p, veh, still_since=0.0, battle_start=0.0):
         out['nearest_ally_m'] = prox['nearest_ally_m']
         out['enemies_flank'] = prox['enemies_flank']
         out['enemy_flank_seen_s'] = int(now - _flank_enemy_t) if _flank_enemy_t else None
+        for k in ('enemies_near_base', 'allies_near_base', 'my_base_m'):
+            out[k] = prox.get(k)
     elif allies is not None:
         out['allies_near'] = allies
         out['allies_nearby'] = allies
@@ -450,6 +556,8 @@ def reset():
     global _prev, _flank_enemy_t
     _prev = {}
     _flank_enemy_t = 0.0
+    _cap_seen.clear()
+    _last_seen[0], _last_seen[1] = None, 0.0
 
 
 def prev():

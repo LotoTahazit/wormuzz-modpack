@@ -737,6 +737,50 @@ def _run_settings_menu(mods, sc, exp, res):
         st._cfg, st.load = old_cfg, old_load
 
 
+def _run_cap_target(sc, res):
+    """Кадры захвата нашей базы → с кого сбивать (дольше всех на базе без попаданий)."""
+    import BigWorld
+    from gui.mods.smart_guide.smart_coach import live_features as lf
+    O = type('O', (object,), {})
+    p, at, arena = O(), O(), O()
+    at.teamBasePositions = ({1: (0.0, 0.0)}, {2: (0.0, 800.0)})
+    arena.arenaType = at
+    names = sc['names']
+    arena.vehicles = {}
+    for vid, name in names.items():
+        vt = O()
+        vt.type = O()
+        vt.type.shortUserString = name
+        arena.vehicles[int(vid)] = {'team': 2, 'isAlive': True, 'vehicleType': vt}
+    p.arena, p.team = arena, 1
+    ents = {}
+
+    class _E(object):
+        def __init__(self, x, z, hp):
+            self.position, self.health = (x, 0.0, z), hp
+    saved = getattr(BigWorld, 'entity', None)
+    BigWorld.entity = lambda vid: ents.get(vid)
+    lf.reset()
+    try:
+        for i, fr in enumerate(sc['frames']):
+            ents.clear()
+            for vid, v in (fr.get('vehicles') or {}).items():
+                if v is not None:
+                    ents[int(vid)] = _E(v[0], v[1], v[2])
+            name, secs = lf.cap_target(p, float(fr['t']), fr.get('capturing', True))
+            want = fr.get('expect')
+            if name != want:
+                res.fail(u'%s frame %d: target %s want %s' % (sc['name'], i + 1, name, want))
+            if fr.get('expect_s') is not None and secs != fr['expect_s']:
+                res.fail('%s frame %d: on base %s s want %s' % (sc['name'], i + 1, secs, fr['expect_s']))
+    finally:
+        if saved is None:
+            del BigWorld.entity
+        else:
+            BigWorld.entity = saved
+        lf.reset()
+
+
 def _coach_memory_mod():
     name = 'gui.mods.smart_guide.smart_coach.coach_memory'
     mod = sys.modules.get(name)
@@ -933,6 +977,8 @@ def run_scenarios_qa():
                 _run_settings_menu(mods, sc, exp, res)
             elif stype == 'coach_memory':
                 _run_coach_memory(mods, sc, exp, res)
+            elif stype == 'cap_target':
+                _run_cap_target(sc, res)
             elif sc.get('map') or exp.get('require_target_square') or exp.get('forbid_fake_square'):
                 _run_tactical(mods, sc, exp, res)
                 if not stype:

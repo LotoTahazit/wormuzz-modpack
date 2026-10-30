@@ -1,0 +1,19 @@
+{
+  "map": "prokhorovka",
+  "spawn": "north",
+  "allies_alive_total": 12,
+  "enemy_alive_total": 12,
+  "hp_percent": 90,
+  "name": "lt_scout_enemy_flank_no_break_away",
+  "vehicle_class": "lt",
+  "subrole": "light_scout",
+  "battle_elapsed": 200,
+  "nearest_ally_m": 400,
+  "allies_near_radius": 0,
+  "allies_supporting_line": 0,
+  "enemies_near": 0,
+  "enemies_flank": 1,
+  "expected": {
+    "forbid_dynamic_intent": "break_away"
+  }
+}
