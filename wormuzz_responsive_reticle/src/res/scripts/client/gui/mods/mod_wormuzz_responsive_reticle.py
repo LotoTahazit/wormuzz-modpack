@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Быстрый отклик прицела (WG 2.4.1, py2.7) — wormuZZ.
+"""Быстрый отклик прицела (WG 2.4.1 и Lesta 1.46, py2.7) — wormuZZ.
 
 Ваниль крутит VehicleGunRotator.__onTick раз в SERVER_TICK_LENGTH (0.1 с):
 маркер и ствол догоняют мышь рывками/со сглаживанием 100 мс. Мод ускоряет
@@ -22,6 +22,8 @@ __ROTATION_TICK_LENGTH. Позиция маркера — ванильная (с
 
 В game.log раз за бой: «battle: fast reticle ON — marker N/s» (или OFF и причина).
 
+0.3.1: «Мир танков» 1.46 — у Lesta маркер строит __getGunMarkerPosition (кортеж) и
+updateClientGunMarker(pos, dir, (size, ideal), relax, coll); угол башни — __turretYaw.
 0.3.0: размер круга каждый кадр (0.2.0 считал его 10 раз в секунду — круг
 раскрывался/сводился ступеньками, как в ванили, отклик «не чувствовался»);
 строка проверки в game.log.
@@ -41,7 +43,7 @@ from math import pi
 import BigWorld
 import constants
 
-_VERSION = '0.3.0'
+_VERSION = '0.3.1'
 _log = logging.getLogger('wormuzz.responsive_reticle')
 
 _TICK_FAST = 0.001
@@ -183,26 +185,41 @@ def _update_gun_marker(self, forceRelaxTime=None):
         return _orig['marker'](self, forceRelaxTime)
 
 
+def _dual_acc(vehicle):
+    try:
+        return bool(vehicle.typeDescriptor and vehicle.typeDescriptor.hasDualAccuracy)
+    except Exception:
+        return False
+
+
 def _fast_marker(self):
-    """Тот же расчёт, что ваниль (__getGunMarkerInfo: коллизии, размер), без реплея."""
+    """Тот же расчёт, что ваниль (коллизии, размер), без записи в реплей.
+
+    WG 2.4.1: __getGunMarkerInfo → GunMarkerInfo; Lesta 1.46: __getGunMarkerPosition → кортеж
+    (pos, dir, size, idealSize, dualAccSize, dualAccIdealSize, collData) и другой вызов updateClientGunMarker."""
     avatar = self._avatar
     vehicle = avatar.getVehicleAttached()
     if vehicle is None:
         return
     shot_pos, shot_vec = self.getCurShotPosition()
-    info = getattr(self, _P + 'getGunMarkerInfo')(
-        shot_pos, shot_vec, getattr(self, _P + 'dispersionAngles'), getattr(self, _P + 'gunIndex'))
-    support = getattr(self, _P + 'getSupportMarkersInfo')()
     ih = avatar.inputHandler
-    ih.updateClientGunMarker(info, support, _TICK_FAST)
-    try:
-        if vehicle.typeDescriptor and vehicle.typeDescriptor.hasDualAccuracy:
+    get_info = getattr(self, _P + 'getGunMarkerInfo', None)
+    if get_info is None:
+        pos, direction, size, ideal, da_size, da_ideal, coll = getattr(self, _P + 'getGunMarkerPosition')(
+            shot_pos, shot_vec, getattr(self, _P + 'dispersionAngles'))
+        ih.updateClientGunMarker(pos, direction, (size, ideal), _TICK_FAST, coll)
+        if _dual_acc(vehicle):
+            ih.updateDualAccGunMarker(pos, direction, (da_size, da_ideal), _TICK_FAST, coll)
+    else:
+        info = get_info(shot_pos, shot_vec, getattr(self, _P + 'dispersionAngles'), getattr(self, _P + 'gunIndex'))
+        support = getattr(self, _P + 'getSupportMarkersInfo')()
+        ih.updateClientGunMarker(info, support, _TICK_FAST)
+        if _dual_acc(vehicle):
             ih.updateDualAccGunMarker(info, support, _TICK_FAST)
-    except Exception:
-        pass
+        pos, direction, size = info.position, info.direction, info.size
     if not getattr(self, _P + 'targetLastShotPoint', False):
-        setattr(self, _P + 'lastShotPoint', info.position)
-    setattr(self, _P + 'markerInfo', (info.position, info.direction, info.size))
+        setattr(self, _P + 'lastShotPoint', pos)
+    setattr(self, _P + 'markerInfo', (pos, direction, size))
 
 
 # --- разброс: каждый кадр, скорость башни — средняя за 0.1 с ----------------------
@@ -211,7 +228,11 @@ def _dispersion(self, turretRotationSpeed, withShot=0, *args, **kw):
     if withShot or not (_state['boost'] and _state['in_tick']):
         return _orig['disp'](self, turretRotationSpeed, withShot, *args, **kw)
     try:
-        yaw = float(self.gunRotator.turretYaw)
+        rot = self.gunRotator
+        yaw = getattr(rot, 'turretYaw', None)
+        if yaw is None:  # Lesta: только приватное поле
+            yaw = getattr(rot, _P + 'turretYaw')
+        yaw = float(yaw)
     except Exception:
         return _orig['disp'](self, turretRotationSpeed, withShot, *args, **kw)
     now = _now()

@@ -12,6 +12,10 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'src')
 OUT = os.path.join(HERE, 'output', 'wormuzz.dispersion.wotmod')
+# --mt: тот же пакет для «Мира танков» (Lesta) — .mtmod в staging установщика
+if '--mt' in sys.argv[1:]:
+    OUT = os.path.join(HERE, '..', 'installer', 'mir_tanki_mods', 'dispersion', 'mods', 'payload',
+                       'wormuzz.dispersion.mtmod')
 PY_REL = 'res/scripts/client/gui/mods/mod_wormuzz_dispersion.py'
 PYC_REL = PY_REL.replace('.py', '.pyc')
 

@@ -424,8 +424,12 @@ def _check_dispersion_body(disp, gmc, info, aih, res):
         res.fail('dispersion: unpatch did not restore GUN_MARKER_MIN_SIZE')
 
 
-def _check_responsive(stubs, res):
-    """Быстрый отклик: маркер и размер круга — каждый кадр, сервер/синхронизация — 10 Гц."""
+def _check_responsive(stubs, res, lesta=False):
+    """Быстрый отклик: маркер и размер круга — каждый кадр, сервер/синхронизация — 10 Гц.
+
+    lesta=True — клиент «Мира танков» 1.46: __getGunMarkerPosition (кортеж), updateClientGunMarker на 5
+    аргументов, угол башни только в __turretYaw."""
+    tag = 'responsive(lesta)' if lesta else 'responsive'
     import collections
     bw = stubs['BigWorld']
     clock = [100.0]
@@ -459,7 +463,10 @@ def _check_responsive(stubs, res):
             self.__targetLastShotPoint = False
             self.__lastShotPoint = None
             self.__markerInfo = None
-            self.turretYaw = 0.0
+            if lesta:
+                self.__turretYaw = 0.0
+            else:
+                self.turretYaw = 0.0
             self.desired = None
             self.sent, self.scheduled, self.full, self.syncs = [], [], 0, 0
 
@@ -469,7 +476,10 @@ def _check_responsive(stubs, res):
         def __onTick(self):  # порядок как в клиенте 2.4.1
             self.scheduled.append(self.__ROTATION_TICK_LENGTH)
             self.__updateShotPointOnServer(self.desired)
-            self.turretYaw = self.__syncWithServerTurretYaw(self.turretYaw + 0.01)
+            if lesta:
+                self.__turretYaw = self.__syncWithServerTurretYaw(self.__turretYaw + 0.01)
+            else:
+                self.turretYaw = self.__syncWithServerTurretYaw(self.turretYaw + 0.01)
             self.__dispersionAngles = self._avatar.getOwnVehicleShotDispersionAngle(5.0)
             self.__updateGunMarker()
 
@@ -483,11 +493,15 @@ def _check_responsive(stubs, res):
         def __updateGunMarker(self, forceRelaxTime=None):
             self.full += 1
 
-        def __getGunMarkerInfo(self, shotPos, shotVec, disp, gunIndex):
-            return Info(shotPos, shotVec, disp[0])
+        if lesta:
+            def __getGunMarkerPosition(self, shotPos, shotVec, disp):
+                return shotPos, shotVec, disp[0], disp[0], 0.0, 0.0, None
+        else:
+            def __getGunMarkerInfo(self, shotPos, shotVec, disp, gunIndex):
+                return Info(shotPos, shotVec, disp[0])
 
-        def __getSupportMarkersInfo(self):
-            return None
+            def __getSupportMarkersInfo(self):
+                return None
 
         def getCurShotPosition(self):
             return (_V(0.0, 2.0, 3.0), _V(0.0, 0.0, 1.0))
@@ -497,10 +511,13 @@ def _check_responsive(stubs, res):
             self.ctrl = type('C', (object,), {'_gunMarker': object()})()
             self.updates = []
 
-        def updateClientGunMarker(self, info, support, relax):
-            self.updates.append(relax)
+        def updateClientGunMarker(self, *a):
+            # WG: (info, support, relax); Lesta: (pos, dir, (size, ideal), relax, collData)
+            if len(a) != (5 if lesta else 3):
+                res.fail(tag + ': updateClientGunMarker called with %d args' % len(a))
+            self.updates.append(a[3] if lesta else a[2])
 
-        def updateDualAccGunMarker(self, info, support, relax):
+        def updateDualAccGunMarker(self, *a):
             pass
 
     av_mod.PlayerAvatar = PlayerAvatar
@@ -526,51 +543,51 @@ def _check_responsive(stubs, res):
             rot.desired = _V(float(i), 0.0, 100.0)
             rot.tick()
         if not all(t == 0.001 for t in rot.scheduled[1:]):
-            res.fail('responsive: tick not boosted to 1 ms in client reticle')
+            res.fail(tag + ': tick not boosted to 1 ms in client reticle')
         if not 9 <= len(rot.sent) <= 11:
-            res.fail('responsive: server shot point sent %d/s (must stay ~10 like vanilla)' % len(rot.sent))
+            res.fail(tag + ': server shot point sent %d/s (must stay ~10 like vanilla)' % len(rot.sent))
         if not 9 <= rot.syncs <= 11:
-            res.fail('responsive: turret server sync %d/s (must stay ~10)' % rot.syncs)
+            res.fail(tag + ': turret server sync %d/s (must stay ~10)' % rot.syncs)
         if not 9 <= rot.full <= 11 or not 85 <= len(av.inputHandler.updates) <= 91:
-            res.fail('responsive: marker full=%d fast=%d (want ~10 vanilla + ~90 fast)' % (
+            res.fail(tag + ': marker full=%d fast=%d (want ~10 vanilla + ~90 fast)' % (
                 rot.full, len(av.inputHandler.updates)))
         if any(r != 0.001 for r in av.inputHandler.updates):
-            res.fail('responsive: fast marker relax time must be 1 ms')
+            res.fail(tag + ': fast marker relax time must be 1 ms')
         normal = [c for c in av.disp_calls if not c[1]]
         if len(normal) < 95:
-            res.fail('responsive: circle size recomputed %d/s (want every frame, ~100)' % len(normal))
+            res.fail(tag + ': circle size recomputed %d/s (want every frame, ~100)' % len(normal))
         speeds = [c[0] for c in normal[20:]]
         # башня 0.01 рад за кадр = 1 рад/с; ванильный аргумент 5.0 — должен замениться средним за 0.1 с
         if not speeds or max(abs(s - 1.0) for s in speeds) > 0.15:
-            res.fail('responsive: dispersion turret speed must be the 0.1 s average (~1.0), got %s'
+            res.fail(tag + ': dispersion turret speed must be the 0.1 s average (~1.0), got %s'
                      % (sorted(set(round(s, 2) for s in speeds))[:5],))
         report = [m for m in logs if 'fast reticle ON' in m]
         if not report:
-            res.fail('responsive: no "fast reticle ON" line for game.log')
+            res.fail(tag + ': no "fast reticle ON" line for game.log')
         else:
             import re
             m = re.search(r'marker (\d+)/s', report[0])
             if not m or int(m.group(1)) < 90:
-                res.fail('responsive: report must show ~100 marker updates/s: %s' % report[0])
+                res.fail(tag + ': report must show ~100 marker updates/s: %s' % report[0])
         n0 = len(av.disp_calls)
         av.getOwnVehicleShotDispersionAngle(0.0, 1)
         clock[0] += 0.01
         rot.tick()
         if len(av.disp_calls) != n0 + 2 or av.disp_calls[n0][1] != 1:
-            res.fail('responsive: after-shot dispersion must pass through and refresh at once')
+            res.fail(tag + ': after-shot dispersion must pass through and refresh at once')
         replay_mod.g_replayCtrl.isPlaying = True
         sent0 = len(rot.sent)
         for _ in range(3):
             clock[0] += 0.01
             rot.tick()
         if rot.scheduled[-1] != 0.1 or len(rot.sent) != sent0 + 3:
-            res.fail('responsive: replay must run vanilla tick (0.1 s, no throttling)')
+            res.fail(tag + ': replay must run vanilla tick (0.1 s, no throttling)')
         rr.fini()
         if VehicleGunRotator.__dict__['_VehicleGunRotator__onTick'] is not orig_tick:
-            res.fail('responsive: fini did not restore VehicleGunRotator')
+            res.fail(tag + ': fini did not restore VehicleGunRotator')
         if 'getOwnVehicleShotDispersionAngle' in PlayerAvatar.__dict__ and \
                 getattr(PlayerAvatar.__dict__['getOwnVehicleShotDispersionAngle'], 'wormuzz_responsive', False):
-            res.fail('responsive: fini did not restore PlayerAvatar dispersion')
+            res.fail(tag + ': fini did not restore PlayerAvatar dispersion')
     finally:
         bw.time = old_time
         for n, m in saved.items():
@@ -578,6 +595,70 @@ def _check_responsive(stubs, res):
                 sys.modules.pop(n, None)
             else:
                 sys.modules[n] = m
+
+
+def _check_responsive_lesta(stubs, res):
+    _check_responsive(stubs, res, lesta=True)
+
+
+def _check_dispersion_lesta(res):
+    """Lesta 1.46: размер в _DefaultGunMarkerController.update(..., sizeVector=(size, ideal), ...); DualAcc наследует."""
+    gmc = imp.new_module('AvatarInputHandler.gun_marker_ctrl')
+
+    class _DefaultGunMarkerController(object):
+        def update(self, markerType, pos, direction, sizeVector, relaxTime, collData):
+            self.got = sizeVector
+
+    class _DualAccMarkerController(_DefaultGunMarkerController):
+        pass
+
+    class _SPGGunMarkerController(object):
+        def update(self, markerType, pos, direction, sizeVector, relaxTime, collData):
+            self.got = sizeVector
+
+    gmc._DefaultGunMarkerController = _DefaultGunMarkerController
+    gmc._DualAccMarkerController = _DualAccMarkerController
+    gmc._SPGGunMarkerController = _SPGGunMarkerController
+    aih_pkg = imp.new_module('AvatarInputHandler')
+    aih_pkg.gun_marker_ctrl = gmc
+    aih = imp.new_module('aih_constants')
+    aih.GUN_MARKER_MIN_SIZE = 32.0
+    names = ('AvatarInputHandler', 'AvatarInputHandler.gun_marker_ctrl', 'aih_constants')
+    saved = dict((n, sys.modules.get(n)) for n in names)
+    sys.modules.update({'AvatarInputHandler': aih_pkg, 'AvatarInputHandler.gun_marker_ctrl': gmc, 'aih_constants': aih})
+    try:
+        path = os.path.join(REPO_ROOT, 'wormuzz_dispersion', _MODS, 'mod_wormuzz_dispersion.py')
+        disp = imp.load_source('wormuzz_qa_reticle_dispersion_lesta', path)
+        if not disp._patch():
+            res.fail('dispersion(lesta): patch failed')
+            return
+        k = disp._SIZE_MULT
+
+        def size(cls):
+            c = cls()
+            c.update(0, None, None, (10.0, 8.0), 0.1, None)
+            return c.got
+
+        got = size(_DefaultGunMarkerController)
+        if abs(got[0] - 10.0 * k) > 1e-6 or abs(got[1] - 8.0 * k) > 1e-6:
+            res.fail('dispersion(lesta): default circle %s != (%.3f, %.3f)' % (got, 10.0 * k, 8.0 * k))
+        got = size(_DualAccMarkerController)
+        if abs(got[0] - 10.0 * k) > 1e-6:
+            res.fail('dispersion(lesta): dual-accuracy circle %.3f (not shrunk or shrunk twice)' % got[0])
+        if size(_SPGGunMarkerController) != (10.0, 8.0):
+            res.fail('dispersion(lesta): SPG reticle must stay vanilla')
+        if abs(aih.GUN_MARKER_MIN_SIZE - 32.0 * k) > 1e-6:
+            res.fail('dispersion(lesta): GUN_MARKER_MIN_SIZE not scaled')
+        disp._unpatch()
+        if size(_DefaultGunMarkerController) != (10.0, 8.0) or aih.GUN_MARKER_MIN_SIZE != 32.0:
+            res.fail('dispersion(lesta): unpatch did not restore')
+    finally:
+        for n, m in saved.items():
+            if m is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = m
+        sys.modules.pop('wormuzz_qa_reticle_dispersion_lesta', None)
 
 
 def run_reticle_qa():
@@ -601,7 +682,9 @@ def run_reticle_qa():
                 (_check_stack, (ne, br, stubs, res)),
                 (_check_clear_shot, (cs, stubs, res)),
                 (_check_dispersion, (disp, stubs, res)),
-                (_check_responsive, (stubs, res))):
+                (_check_responsive, (stubs, res)),
+                (_check_responsive_lesta, (stubs, res)),
+                (_check_dispersion_lesta, (res,))):
             try:
                 fn(*args)
             except Exception as ex:

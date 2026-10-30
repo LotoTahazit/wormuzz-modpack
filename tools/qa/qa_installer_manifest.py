@@ -226,6 +226,27 @@ def _check_capture_chime(res):
             res.fail('%s: capture sounds missing (XVM siren back?) - run installer/_build_capture_chimes.py' % rel)
 
 
+def _check_lesta_reticle(res):
+    """«Мир танков»: быстрый отклик и круг сведения — пакеты .mtmod и компоненты в installer_mirtanks.iss."""
+    import io
+    import zipfile as _zip
+    txt = io.open(os.path.join(INSTALLER_DIR, 'installer_mirtanks.iss'), 'r', encoding='utf-8-sig').read()
+    for comp, rel, pyc in (
+            ('rvf\\dispersion', 'mir_tanki_mods/dispersion/mods/payload/wormuzz.dispersion.mtmod',
+             'mod_wormuzz_dispersion.pyc'),
+            ('rvf\\responsive', 'mir_tanki_mods/responsive_reticle/mods/payload/wormuzz.responsive_reticle.mtmod',
+             'mod_wormuzz_responsive_reticle.pyc')):
+        if u'Components: "%s"' % comp not in txt:
+            res.fail('installer_mirtanks.iss: %s component/Source missing' % comp)
+        if u"if not WizardIsComponentSelected('%s') then" % comp not in txt:
+            res.fail('installer_mirtanks.iss: %s not purged when unselected' % comp)
+        path = os.path.join(INSTALLER_DIR, *rel.split('/'))
+        if not os.path.isfile(path):
+            res.fail('Lesta package missing: %s' % rel)
+        elif 'res/scripts/client/gui/mods/' + pyc not in _zip.ZipFile(path).namelist():
+            res.fail('Lesta package without pyc: %s' % rel)
+
+
 def _check_capture_sound_mod(res):
     """wormuzz.capture_sound: пакеты в обоих установщиках; выбор из окна настроек меняет имя звука захвата."""
     import imp
@@ -312,6 +333,7 @@ def run_installer_qa(platform, dry_run, release_mode):
     _check_traffic_removed_and_responsive(res)
     _check_capture_chime(res)
     _check_capture_sound_mod(res)
+    _check_lesta_reticle(res)
 
     wotmod = _find_wotmod(platform if platform != 'all' else 'wg')
     if wotmod:

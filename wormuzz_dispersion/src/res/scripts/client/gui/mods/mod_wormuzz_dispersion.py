@@ -19,13 +19,17 @@
 как ванильный. Предел уменьшаем в той же пропорции. Раз за бой в game.log —
 фактический размер круга (с модом и как было бы без него).
 
+0.1.3: «Мир танков» 1.46 — у Lesta нет _getMarkerSize: размер приходит в
+_DefaultGunMarkerController.update(..., sizeVector=(size, idealSize), ...) и идёт через свой
+фильтр. Оборачиваем только базовый update (DualAcc наследует его, SPG — свой).
+
 Совместим с wormuzz.no_elevate и wormuzz.ballistic_reticle.
 """
 from __future__ import print_function
 
 import logging
 
-_VERSION = '0.1.2'
+_VERSION = '0.1.3'
 _log = logging.getLogger('wormuzz.dispersion')
 
 # Реальный визуальный разброс WG (см. Pruszko config comments)
@@ -64,7 +68,9 @@ def _report(self, name):
     if now - state < _REPORT_AFTER:
         return
     _reported[key] = True
-    px = getattr(self, '_DefaultGunMarkerController__currentSize', None)
+    px = getattr(self, '_DefaultGunMarkerController__currentSize', None)  # WG
+    if px is None:
+        px = getattr(self, '_DefaultGunMarkerController__curSize', None)  # Lesta (после фильтра)
     if px:
         _info('battle: %s circle %.0f px (vanilla %.0f px), min %.1f px' % (
             name, px, px / _SIZE_MULT, _current_min()))
@@ -83,6 +89,29 @@ def _make_wrapper(orig, name):
             return size
     _wrapped_get_marker_size.wormuzz_dispersion = True
     return _wrapped_get_marker_size
+
+
+def _make_update_wrapper(orig):
+    """Lesta 1.46: размер приходит в update(markerType, pos, direction, sizeVector=(size, idealSize), ...)."""
+    def _wrapped_update(self, *args, **kw):
+        try:
+            if len(args) > 3:
+                args = args[:3] + (_scaled(args[3]),) + args[4:]
+            elif 'sizeVector' in kw:
+                kw['sizeVector'] = _scaled(kw['sizeVector'])
+        except Exception:
+            pass
+        try:
+            _report(self, _LABELS.get(type(self).__name__, 'main'))
+        except Exception:
+            pass
+        return orig(self, *args, **kw)
+    _wrapped_update.wormuzz_dispersion = True
+    return _wrapped_update
+
+
+def _scaled(size_vector):
+    return (size_vector[0] * _SIZE_MULT, size_vector[1] * _SIZE_MULT) + tuple(size_vector[2:])
 
 
 def _current_min():
@@ -115,19 +144,28 @@ def _patch():
         _info('patch fail: %s' % ex)
         return False
     names = []
-    for name in _CLASS_NAMES:
-        cls = getattr(gun_marker_ctrl, name, None)
-        if cls is None or cls in _originals:
-            continue
-        orig = cls.__dict__.get('_getMarkerSize')
-        if orig is None or getattr(orig, 'wormuzz_dispersion', False):
-            continue
-        _originals[cls] = orig
-        cls._getMarkerSize = _make_wrapper(orig, _LABELS[name])
-        names.append(name)
+    default = getattr(gun_marker_ctrl, '_DefaultGunMarkerController', None)
+    if default is not None and '_getMarkerSize' not in default.__dict__ and 'update' in default.__dict__:
+        # Lesta: только базовый update — DualAcc его наследует (иначе уменьшили бы дважды), SPG — свой.
+        orig = default.__dict__['update']
+        if default not in _originals and not getattr(orig, 'wormuzz_dispersion', False):
+            _originals[default] = ('update', orig)
+            default.update = _make_update_wrapper(orig)
+            names.append('_DefaultGunMarkerController.update')
+    else:
+        for name in _CLASS_NAMES:
+            cls = getattr(gun_marker_ctrl, name, None)
+            if cls is None or cls in _originals:
+                continue
+            orig = cls.__dict__.get('_getMarkerSize')
+            if orig is None or getattr(orig, 'wormuzz_dispersion', False):
+                continue
+            _originals[cls] = ('_getMarkerSize', orig)
+            cls._getMarkerSize = _make_wrapper(orig, _LABELS[name])
+            names.append(name + '._getMarkerSize')
     _patched = bool(_originals)
     if names:
-        _info('patched %s._getMarkerSize x%s' % ('/'.join(names), _SIZE_MULT))
+        _info('patched %s x%s' % ('/'.join(names), _SIZE_MULT))
     if _patched:
         _patch_min_size()
     return _patched
@@ -135,10 +173,10 @@ def _patch():
 
 def _unpatch():
     global _patched
-    for cls, orig in _originals.items():
+    for cls, (attr, orig) in _originals.items():
         try:
-            if getattr(cls.__dict__.get('_getMarkerSize'), 'wormuzz_dispersion', False):
-                cls._getMarkerSize = orig
+            if getattr(cls.__dict__.get(attr), 'wormuzz_dispersion', False):
+                setattr(cls, attr, orig)
         except Exception:
             pass
     _originals.clear()
