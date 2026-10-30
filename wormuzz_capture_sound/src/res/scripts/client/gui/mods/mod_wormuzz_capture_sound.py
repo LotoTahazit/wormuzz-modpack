@@ -11,10 +11,8 @@ BattleTeamsBasesController.invalidateTeamBasePoints подменяем звук 
 игра сама глушит его, когда захват сбит или кончился. Нашу базу захватили — «банкрот»
 (invalidateTeamBaseCaptured), отдельная галочка.
 
-1.3.1: кудахчет только ВРАЖЕСКАЯ САУ (команда стрелка != своя) — союзная и своя молчат;
-  в 1.3.0 звучала любая не своя, в т.ч. союзная арта.
 1.3.0: выстрел ЧУЖОЙ САУ — курица / «пиу» / вперемешку, случайный звук без повтора подряд (новые события банка
-XVM wormuzz_arty_<клип>_v<0..3>, installer/_build_capture_chimes.py). Своя и союзная арта молчат. Триггер — трассер снаряда
+XVM wormuzz_arty_<клип>_v<0..3>, installer/_build_capture_chimes.py). Своя арта молчит. Триггер — трассер снаряда
 (PlayerAvatar.showTracer: старт, скорость, гравитация — приходит и от далёкой арты): по траектории считаем, как
 близко снаряд пролетит к игроку, и берём громкость v0 (далеко, тихо) ... v3 («в тебя», громче всего).
 """
@@ -22,7 +20,7 @@ import random
 import BigWorld
 
 LINKAGE = 'wormuzz.capture_sound'
-VERSION = '1.3.1'
+VERSION = '1.3.0'
 _PREFIX = '[wormuzz.capture_sound] '
 _CHOICES = (  # (подпись, событие); None = сирена клиента
     (u'Таймер', 'wormuzz_capture_timer'),
@@ -206,11 +204,9 @@ def _arty_pool():
     return {0: _CHICKEN, 1: _PIU, 2: _CHICKEN + _PIU}.get(mode, ())
 
 
-def _enemy_spg(avatar, shooter_id):
-    """САУ из команды врага; союзная и своя арта молчат (команда неизвестна — тоже молчим)."""
+def _shooter_is_spg(avatar, shooter_id):
     try:
-        info = avatar.arena.vehicles[shooter_id]
-        return 'SPG' in info['vehicleType'].type.tags and info['team'] != avatar.team
+        return 'SPG' in avatar.arena.vehicles[shooter_id]['vehicleType'].type.tags
     except Exception:
         return False
 
@@ -263,7 +259,7 @@ def _arty(avatar, kw):
     shooter = kw.get('shooterID')
     if not pool or kw.get('isRicochet') or shooter == getattr(avatar, 'playerVehicleID', None):
         return
-    if not _enemy_spg(avatar, shooter):
+    if not _shooter_is_spg(avatar, shooter):
         return
     shot = kw.get('shotID')
     if shot in _arty_shots:
@@ -316,14 +312,14 @@ def _template(templates):
             templates.createDropdown(u'Мы захватываем базу врага', 'enemy', names, _settings['enemy']),
             templates.createCheckbox(u'«Банкрот», когда нашу базу захватили', 'bankrupt',
                                      bool(_settings.get('bankrupt', True))),
-            templates.createDropdown(u'Выстрел вражеской арты', 'arty', list(_ARTY_CHOICES),
+            templates.createDropdown(u'Выстрел арты', 'arty', list(_ARTY_CHOICES),
                                      _settings.get('arty', 0)),
         ],
         'column2': [
             templates.createLabel(u'Таймер и сердцебиение повторяются, пока идёт захват, '
                                   u'а последние 10 секунд — вдвое чаще. «Сирена» — звук самой игры.'),
-            templates.createLabel(u'Выстрел вражеской арты: каждый раз другой звук, и чем ближе к тебе летит '
-                                  u'снаряд, тем громче. Своя и союзная арта молчат, сам выстрел остаётся.'),
+            templates.createLabel(u'Выстрел арты: каждый раз другой звук, и чем ближе к тебе летит '
+                                  u'снаряд, тем громче. Своя арта молчит, сам выстрел остаётся.'),
         ],
     }
 

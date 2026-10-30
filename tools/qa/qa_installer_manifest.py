@@ -626,7 +626,7 @@ def _check_capture_sound_mod(res):
         c2.invalidateTeamBaseCaptured(1, 1)
         if played:
             res.fail('capture_sound: "bankrupt" off in settings must stay silent')
-        # 1.3.0/1.3.1: выстрел ВРАЖЕСКОЙ арты — курица / «пиу», без повтора подряд, громкость по пролёту снаряда
+        # 1.3.0: выстрел арты (кроме своей) — курица / «пиу», без повтора подряд, громкость по пролёту снаряда
         mod._on_changed(mod.LINKAGE, {'arty': 0})
         av = _Av()
         g = 9.81
@@ -660,9 +660,11 @@ def _check_capture_sound_mod(res):
         shot(7, 300, 0.0)  # своя арта
         shot(22, 301, 0.0)  # не САУ
         shot(21, 302, 0.0, ricochet=True)
-        shot(23, 303, 0.0)  # 1.3.1: союзная арта
         if played:
-            res.fail('capture_sound: own / allied SPG, non-SPG, ricochet, repeated shot must stay silent: %s' % played)
+            res.fail('capture_sound: own SPG / non-SPG / ricochet / repeated shot must stay silent: %s' % played)
+        shot(23, 303, 0.0)  # союзная арта кудахчет тоже (молчит только своя) — решение автора
+        if len(played) != 1:
+            res.fail('capture_sound: allied SPG must cluck too, only own SPG is silent: %s' % played)
         if abs(mod.closest_approach(_P(0, 0, 0), _P(100.0, 0.0, 0.0), _P(0.0, 0.0, 0.0), _P(50.0, 30.0, 0.0), 1000.0) - 30.0) > 0.5:
             res.fail('capture_sound: closest approach must accept an acceleration vector (Lesta)')
         mod._on_changed(mod.LINKAGE, {'arty': 1})
@@ -690,9 +692,8 @@ def _check_capture_sound_mod(res):
         del played[:]
         _AvL().showTracer(21, 500, False, 0, _P(-300.0, 0.0, 0.0), _P(50.0, 29.43, 0.0), _P(0.0, -9.81, 0.0), 2000.0, 0)
         _AvL().showTracer(7, 501, False, 0, _P(-300.0, 0.0, 0.0), _P(50.0, 29.43, 0.0), _P(0.0, -9.81, 0.0), 2000.0, 0)
-        _AvL().showTracer(23, 502, False, 0, _P(-300.0, 0.0, 0.0), _P(50.0, 29.43, 0.0), _P(0.0, -9.81, 0.0), 2000.0, 0)
         if len(played) != 1 or not played[0].endswith('_v3'):
-            res.fail('capture_sound: Lesta tracer (acceleration) must cluck loud on a hit, own / allied SPG silent: %s' % played)
+            res.fail('capture_sound: Lesta tracer (acceleration) must cluck loud on a hit, own SPG silent: %s' % played)
         mod.fini()
         if getattr(_AvL.showTracer, '__name__', '') == '_tracer_hook':
             res.fail('capture_sound: fini must restore Lesta PlayerAvatar.showTracer')
