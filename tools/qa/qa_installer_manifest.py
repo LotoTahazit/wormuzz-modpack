@@ -24,6 +24,7 @@ _RUNTIME_FILES = (
     'smart_coach/advice_arbiter.py',
     'smart_coach/coachbox.py',
     'smart_coach/settings.py',
+    'smart_coach/coach_memory.py',
     'common.py',
 )
 _CONFIG_FILES = ('tactical_maps.json',)

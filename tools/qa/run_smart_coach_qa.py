@@ -14,6 +14,7 @@ from qa_static import run_static_qa
 from qa_scenarios import run_scenarios_qa
 from qa_advice_consistency import run_advice_qa
 from qa_tactical_maps import run_tactical_qa
+from qa_coach_memory import run_memory_qa
 from qa_coachbox import run_coachbox_qa
 from qa_reticle_mods import run_reticle_qa
 from qa_platforms import run_platform_qa
@@ -60,6 +61,7 @@ def main(argv=None):
     sections.append(run_scenarios_qa())
     sections.append(run_advice_qa())
     sections.append(run_tactical_qa())
+    sections.append(run_memory_qa())
     sections.append(run_coachbox_qa())
     sections.append(run_reticle_qa())
 

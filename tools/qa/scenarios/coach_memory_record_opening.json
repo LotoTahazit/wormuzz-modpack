@@ -1,0 +1,125 @@
+{
+  "name": "coach_memory_record_opening",
+  "type": "coach_memory",
+  "steps": [
+    {
+      "session": {
+        "arena": 501,
+        "map": "malinovka",
+        "cls": "td",
+        "tier": 8,
+        "veh": 4097,
+        "spawn": [
+          0.52,
+          0.88
+        ],
+        "path": [
+          [
+            1,
+            20,
+            0.52,
+            0.82
+          ],
+          [
+            20,
+            45,
+            0.4,
+            0.75
+          ],
+          [
+            45,
+            151,
+            0.55,
+            0.62
+          ]
+        ]
+      },
+      "expect_record": {
+        "arena": 501,
+        "square": "G6",
+        "src": "local",
+        "count": 1
+      }
+    },
+    {
+      "results": {
+        "arena": 501,
+        "won": true,
+        "alive": true,
+        "dmg": 2600
+      },
+      "expect_record": {
+        "arena": 501,
+        "square": "G6",
+        "won": true,
+        "alive": true,
+        "src": "server",
+        "count": 1,
+        "scored": true
+      }
+    },
+    {
+      "results": {
+        "arena": 501,
+        "won": true,
+        "alive": true,
+        "dmg": 2600
+      },
+      "expect_record": {
+        "arena": 501,
+        "count": 1
+      },
+      "total": 1
+    },
+    {
+      "session": {
+        "arena": 502,
+        "map": "malinovka",
+        "cls": "td",
+        "tier": 8,
+        "spawn": [
+          0.52,
+          0.88
+        ],
+        "path": [
+          [
+            1,
+            25,
+            0.52,
+            0.82
+          ],
+          [
+            25,
+            70,
+            0.45,
+            0.72
+          ]
+        ],
+        "died_t": 70
+      },
+      "expect_record": {
+        "arena": 502,
+        "square": "H5",
+        "alive": false,
+        "src": "local"
+      }
+    },
+    {
+      "results": {
+        "arena": 502,
+        "won": false,
+        "alive": false,
+        "dmg": 150,
+        "life": 70
+      },
+      "expect_record": {
+        "arena": 502,
+        "won": false,
+        "alive": false,
+        "src": "server",
+        "scored": true
+      },
+      "total": 2
+    }
+  ]
+}

@@ -1,0 +1,1130 @@
+# -*- coding: utf-8 -*-
+"""Smart Coach — память тренера: куда игрок встал на старте и чем кончился бой.
+
+У каждого игрока своя: res_mods/configs/wormuzz/smart_coach_memory.json.
+По ней стартовая метка советует клетку, которая лучше работает именно у него
+(любые карты и танки, в том числе без точек в tactical_maps.json).
+"""
+from __future__ import print_function
+
+import json
+import math
+import os
+import time
+
+from gui.mods.smart_guide import common
+
+SCHEMA = 1
+MAX_BATTLES = 1000
+_FILE = 'smart_coach_memory.json'
+_BAK = 'smart_coach_memory.bak.json'
+
+# «Куда встал»: сек боя после отсчёта. До 20 с — выезд с респа, 20–45 — маршрут (вес меньше).
+_ROUTE_FROM = 20.0
+OPEN_FROM = 45.0
+OPEN_TO = 150.0
+_TICK = 1.0
+_LATE_TICK = 3.0
+
+# Сглаживание: PRIOR_K псевдо-боёв приора; клетка из базы чуть лучше среднего;
+# соседние клетки делят часть опыта; UCB — немного исследовать редкие клетки.
+PRIOR_K = 4.0
+DB_BONUS = 0.04
+DB_NEAR_BONUS = 0.02
+EDGE_SHARE = 0.3
+DIAG_SHARE = 0.15
+UCB_C = 0.02
+MIN_OVERRIDE = 3  # своя клетка вместо клетки из базы — от 3 боёв
+MIN_UNKNOWN = 2   # карта/класс без базы — своя клетка от 2 боёв
+MIN_LINE = 2      # строку «по вашему опыту» показываем от 2 боёв
+SAME_TANK_W = 1.5
+HALF_LIFE = 400.0
+SIDE_R = 0.3
+ENEMY_BASE_R = 0.25
+EARLY_DEATH_S = 180
+
+# «Хороший» урон за бой по уровню — нормировка урона/ассиста.
+_TIER_DMG = {1: 250, 2: 350, 3: 450, 4: 550, 5: 700, 6: 900, 7: 1150, 8: 1500,
+             9: 1900, 10: 2400, 11: 2800}
+# (победа, выживание, урон+ассист, засвет)
+_WEIGHTS = {'lt': (0.30, 0.20, 0.25, 0.25), 'spg': (0.30, 0.20, 0.50, 0.0)}
+_W_DEFAULT = (0.35, 0.25, 0.30, 0.10)
+_RESULT_KEYS = ('dmg', 'assist', 'spotted', 'alive', 'battle_t', 'death_t',
+                'veh', 'tier', 'cls', 'tank', 'bonus')
+_ROWS = 'ABCDEFGHJK'
+
+_data = None
+_path_override = None
+_qa_learn = None
+_live = None
+_token = 0
+_cache_gen = 0
+_awaiting = set()
+_orphans = {}
+_hooked = False
+
+
+def _log(msg):
+    common.log_info('[SmartCoach][memory] ' + msg)
+
+
+def learning_enabled():
+    """Галочка «Учиться на моих боях»: выкл — не запоминает и не советует по памяти."""
+    if _qa_learn is not None:
+        return bool(_qa_learn)
+    try:
+        from gui.mods.smart_guide.smart_coach import settings as sc_cfg
+        return bool(sc_cfg.enabled() and sc_cfg.learn_from_battles())
+    except Exception:
+        return False
+
+
+# ---------- файл ----------
+
+def path():
+    if _path_override:
+        return _path_override
+    try:
+        cwd = os.getcwd()
+        if cwd:
+            return os.path.join(cwd, 'res_mods', 'configs', 'wormuzz', _FILE)
+    except Exception:
+        pass
+    return None
+
+
+def _empty():
+    return {'schema': SCHEMA, 'battles': [], 'updated': 0}
+
+
+def _migrate(data):
+    if not isinstance(data, dict):
+        return _empty()
+    try:
+        schema = int(data.get('schema', 0) or 0)
+    except Exception:
+        schema = 0
+    battles = data.get('battles')
+    out = {
+        'schema': SCHEMA,
+        'battles': [b for b in (battles if isinstance(battles, list) else []) if isinstance(b, dict)],
+        'updated': data.get('updated', 0),
+    }
+    if schema > SCHEMA:
+        out['readonly'] = True  # файл от новой версии мода — не затираем
+        _log('newer schema=%d read-only' % schema)
+    return out
+
+
+def load():
+    global _data
+    if _data is not None:
+        return _data
+    p = path()
+    data = None
+    for cand in (p, p + '.tmp' if p else None):
+        if not cand or not os.path.isfile(cand):
+            continue
+        try:
+            with open(cand, 'rb') as f:
+                data = json.loads(f.read().decode('utf-8'))
+            break
+        except Exception as ex:
+            _log('load failed file=%s err=%s' % (os.path.basename(cand), ex))
+    _data = _migrate(data)
+    return _data
+
+
+def save():
+    data = load()
+    if data.get('readonly'):
+        return False
+    p = path()
+    if not p:
+        return False
+    data['battles'] = data['battles'][-MAX_BATTLES:]
+    data['updated'] = int(time.time())
+    head = json.dumps({'schema': SCHEMA, 'updated': data['updated'],
+                       'count': len(data['battles'])}, sort_keys=True)
+    # одна запись на строку: файл читается глазами и не раздувается отступами
+    body = ',\n'.join(json.dumps(b, sort_keys=True) for b in data['battles'])
+    text = head[:-1] + ', "battles": [\n' + body + '\n]}\n'
+    tmp = p + '.tmp'
+    try:
+        folder = os.path.dirname(p)
+        if folder and not os.path.isdir(folder):
+            os.makedirs(folder)
+        with open(tmp, 'wb') as f:
+            f.write(text)
+        if os.path.isfile(p):
+            os.remove(p)
+        os.rename(tmp, p)
+        return True
+    except Exception as ex:
+        _log('save failed err=%s' % ex)
+        return False
+
+
+def reset():
+    """«Сбросить память тренера»: файл → smart_coach_memory.bak.json. → число боёв или -1."""
+    global _data
+    p = path()
+    n = len(load().get('battles') or [])
+    try:
+        if p and os.path.isfile(p):
+            bak = os.path.join(os.path.dirname(p), _BAK)
+            if os.path.isfile(bak):
+                os.remove(bak)
+            os.rename(p, bak)
+        if p and os.path.isfile(p + '.tmp'):
+            os.remove(p + '.tmp')
+    except Exception as ex:
+        _log('reset failed err=%s' % ex)
+        return -1
+    _data = _empty()
+    _awaiting.clear()
+    _orphans.clear()
+    _log('reset battles=%d' % n)
+    return n
+
+
+def battles():
+    return list(load().get('battles') or [])
+
+
+# ---------- клетки ----------
+
+def _square(pos):
+    try:
+        from gui.mods.smart_guide import tactical_recorder as tr
+        return tr._square_from_norm(pos)
+    except Exception:
+        return u''
+
+
+def _rc(sq):
+    if not sq or len(sq) != 2 or sq[0].upper() not in _ROWS or not sq[1].isdigit():
+        return None
+    return _ROWS.index(sq[0].upper()), (int(sq[1]) - 1) % 10
+
+
+def _share(a, b):
+    """Доля опыта клетки a, которая достаётся клетке b (сама 1, соседи меньше)."""
+    ra, rb = _rc(a), _rc(b)
+    if ra is None or rb is None:
+        return 0.0
+    dr, dc = abs(ra[0] - rb[0]), abs(ra[1] - rb[1])
+    if dr == 0 and dc == 0:
+        return 1.0
+    if dr <= 1 and dc <= 1:
+        return EDGE_SHARE if dr + dc == 1 else DIAG_SHARE
+    return 0.0
+
+
+def _d2(a, b):
+    return (float(a[0]) - float(b[0])) ** 2 + (float(a[1]) - float(b[1])) ** 2
+
+
+def _near_enemy_base(pos, home):
+    """У зеркального респа (вражеской базы): туда стартовую метку не ставим."""
+    if not home or not pos:
+        return False
+    return _d2(pos, (1.0 - float(home[0]), 1.0 - float(home[1]))) < ENEMY_BASE_R ** 2
+
+
+def _forbidden(map_key, pos):
+    try:
+        from gui.mods.smart_guide import no_go_zones as ngz
+        return bool(ngz.pos_forbidden(map_key, pos))
+    except Exception:
+        return False
+
+
+# ---------- старт боя: где игрок встал ----------
+
+def new_session(arena_id, map_key, bonus=None):
+    return {
+        'arena': arena_id, 'map': map_key, 'bonus': bonus, 'ts': int(time.time()),
+        'cells': {}, 'last_sq': u'', 'last_pos': None, 'spawn_pos': None, 'side': u'',
+        'veh': None, 'cls': u'', 'tier': 0, 'tank': u'',
+        'seen_alive': False, 'died_t': None, 'alive_end': None, 'last_t': 0,
+        'won': None, 'draw': False, 'ended': False,
+    }
+
+
+def _sample_weight(t):
+    if t < _ROUTE_FROM:
+        return 0.0
+    if t < OPEN_FROM:
+        return 0.35
+    return 1.0
+
+
+def add_sample(live, t, pos):
+    """Точка своего танка: t — сек боя (None = отсчёт), pos — миникарта [0..1]."""
+    if not live or not pos or len(pos) < 2:
+        return
+    pos = [round(float(pos[0]), 4), round(float(pos[1]), 4)]
+    # респ — только с отсчёта/первых секунд (переподключение в середине боя не считаем)
+    if live.get('spawn_pos') is None and (t is None or t < _ROUTE_FROM):
+        live['spawn_pos'] = list(pos)
+    if t is None or t > OPEN_TO:
+        return
+    live['last_t'] = max(int(live.get('last_t') or 0), int(t))
+    sq = _square(pos)
+    if not sq:
+        return
+    live['last_sq'], live['last_pos'] = sq, list(pos)
+    w = _sample_weight(float(t))
+    if w <= 0:
+        return
+    c = live['cells'].setdefault(sq, [0.0, 0.0, 0.0])
+    c[0] += w
+    c[1] += w * pos[0]
+    c[2] += w * pos[1]
+
+
+def settle(live):
+    """→ (клетка, pos, доля времени): где игрок провёл больше всего времени на старте."""
+    cells = (live or {}).get('cells') or {}
+    total = sum(c[0] for c in cells.values())
+    if total > 0:
+        sq, c = max(cells.items(), key=lambda kv: (kv[1][0], kv[0]))
+        return sq, [round(c[1] / c[0], 3), round(c[2] / c[0], 3)], round(c[0] / total, 2)
+    if live and live.get('last_sq') and live.get('last_pos'):
+        return live['last_sq'], [round(v, 3) for v in live['last_pos']], 0.0
+    return u'', None, 0.0
+
+
+def battle_score(rec):
+    """Оценка боя 0..1 по классу: победа, выживание, урон+ассист к уровню, засвет."""
+    cls = rec.get('cls') or ''
+    w_win, w_surv, w_dmg, w_spot = _WEIGHTS.get(cls, _W_DEFAULT)
+    parts = []
+    if rec.get('draw'):
+        parts.append((w_win, 0.5))
+    elif rec.get('won') is not None:
+        parts.append((w_win, 1.0 if rec.get('won') else 0.0))
+    alive = rec.get('alive')
+    if alive is True:
+        parts.append((w_surv, 1.0))
+    elif alive is False:
+        dt = float(rec.get('death_t') or 0)
+        bt = float(rec.get('battle_t') or 0)
+        ref = max(240.0, min(bt or 420.0, 420.0))
+        parts.append((w_surv, max(0.0, min(1.0, dt / ref)) if dt > 0 else 0.3))
+    if rec.get('dmg') is not None:
+        norm = float(_TIER_DMG.get(int(rec.get('tier') or 0), 1200))
+        assist = float(rec.get('assist') or 0) * (1.0 if cls == 'lt' else 0.5)
+        parts.append((w_dmg, min(1.0, (float(rec.get('dmg') or 0) + assist) / norm / 1.3)))
+    if w_spot and rec.get('spotted') is not None:
+        parts.append((w_spot, min(1.0, float(rec.get('spotted') or 0) / 3.0)))
+    tot = sum(w for w, _ in parts)
+    if tot <= 0:
+        return None
+    return round(sum(w * v for w, v in parts) / tot, 3)
+
+
+def record_from_session(live):
+    """Сессия старта → запись памяти (без итогов сервера) или None."""
+    if not live or not live.get('map') or live.get('spawn_pos') is None:
+        return None
+    sq, pos, share = settle(live)
+    if not sq:
+        return None
+    died = live.get('died_t')
+    rec = {
+        'arena': live.get('arena'), 'ts': live.get('ts'), 'map': live['map'],
+        'side': live.get('side') or u'', 'spawn': list(live['spawn_pos']),
+        'bonus': live.get('bonus'), 'veh': live.get('veh'), 'tank': live.get('tank') or u'',
+        'cls': live.get('cls') or u'', 'tier': int(live.get('tier') or 0),
+        'square': sq, 'pos': pos, 'share': share,
+        'won': live.get('won'), 'draw': bool(live.get('draw')),
+        'alive': False if died is not None else live.get('alive_end'),
+        'death_t': int(died) if died is not None else None,
+        'battle_t': int(live.get('last_t') or 0) if live.get('ended') else None,
+        'dmg': None, 'assist': None, 'spotted': None, 'src': 'local',
+    }
+    rec['score'] = battle_score(rec)
+    return rec
+
+
+def _find(arena_id):
+    if arena_id is None:
+        return None
+    for rec in reversed(load()['battles']):
+        if rec.get('arena') == arena_id:
+            return rec
+    return None
+
+
+def _apply_outcome(rec, out):
+    for k in _RESULT_KEYS:
+        if out.get(k) is not None:
+            rec[k] = out[k]
+    if out.get('won') is not None:
+        rec['won'] = out['won']
+    if out.get('draw'):
+        rec['won'], rec['draw'] = None, True
+    if rec.get('alive'):
+        rec['death_t'] = None
+    rec['src'] = 'server'
+    rec['score'] = battle_score(rec)
+
+
+def store(rec):
+    """Запись боя: новая или слияние с уже записанной по arena (серверное не затираем)."""
+    if not rec:
+        return False
+    data = load()
+    old = _find(rec.get('arena'))
+    if old is None:
+        data['battles'].append(rec)
+        old = rec
+    elif old.get('src') != 'server':
+        old.update(rec)
+    out = _orphans.pop(rec.get('arena'), None)
+    if out:
+        _apply_outcome(old, out)
+    if old.get('src') != 'server' and old.get('arena') is not None:
+        _awaiting.add(old.get('arena'))
+    ok = save()
+    _log('recorded map=%s side=%s cls=%s tier=%s sq=%s share=%.2f won=%s alive=%s score=%s src=%s total=%d' % (
+        old.get('map'), old.get('side') or '-', old.get('cls') or '-', old.get('tier'),
+        old.get('square'), float(old.get('share') or 0), old.get('won'), old.get('alive'),
+        old.get('score'), old.get('src'), len(data['battles'])))
+    return ok
+
+
+# ---------- итоги боя ----------
+
+def _win_from_root(root, personal):
+    cblk = root.get('common') if isinstance(root.get('common'), dict) else {}
+    winner = cblk.get('winnerTeam')
+    team = personal.get('team') if isinstance(personal, dict) else None
+    pers = root.get('personal') if isinstance(root.get('personal'), dict) else {}
+    if team is None:
+        for v in pers.itervalues():
+            if isinstance(v, dict) and v.get('team') is not None:
+                team = v.get('team')
+                break
+    if team is None:
+        dbid = (pers.get('avatar') or {}).get('accountDBID') if isinstance(pers.get('avatar'), dict) else None
+        players = root.get('players') if isinstance(root.get('players'), dict) else {}
+        team = (players.get(dbid) or {}).get('team') if dbid is not None else None
+    try:
+        winner, team = int(winner), int(team)
+    except Exception:
+        return None, False
+    if winner == 0:
+        return None, True
+    return winner == team, False
+
+
+def outcome_from_results(root):
+    """Итоги боя (fullForm) → поля памяти; None, если это не итоги."""
+    if not isinstance(root, dict) or not (
+            'personal' in root or 'common' in root or 'arenaUniqueID' in root):
+        return None
+    br = common.parse_battle_results(root)
+    personal = common.personal_battle_blob(root) or {}
+    out = {
+        'arena': root.get('arenaUniqueID'),
+        'dmg': int(br.get('dmg', 0) or 0),
+        'assist': int(br.get('assist', 0) or 0),
+        'spotted': int(br.get('spotted', 0) or 0),
+        'alive': bool(br.get('survived', True)),
+        'battle_t': int(br.get('battle_duration_sec') or 0) or None,
+    }
+    if not out['alive']:
+        out['death_t'] = int(br.get('player_death_time_sec') or 0) or None
+    out['won'], out['draw'] = _win_from_root(root, personal)
+    cblk = root.get('common') if isinstance(root.get('common'), dict) else {}
+    if cblk.get('bonusType') is not None:
+        out['bonus'] = cblk.get('bonusType')
+    comp = common.type_comp_descr(common.veh_comp_from_results(root))
+    if comp:
+        out['veh'] = int(comp)
+        try:
+            from gui.mods.smart_guide.smart_coach import statistics
+            out['tier'] = statistics._tier_from_comp(comp) or None
+            out['cls'] = statistics._class_from_comp(comp)
+            out['tank'] = statistics._tank_name_from_comp(comp)
+        except Exception:
+            pass
+    return out
+
+
+def apply_results(root):
+    """Итоги сервера → дополнить запись этого боя. True, если запись нашлась."""
+    out = outcome_from_results(root)
+    if not out or out.get('arena') is None:
+        return False
+    rec = _find(out['arena'])
+    if rec is None:
+        # итоги раньше записи старта (или старта не было) — подождут
+        _orphans[out['arena']] = out
+        while len(_orphans) > 4:
+            _orphans.pop(next(iter(_orphans)))
+        return False
+    _apply_outcome(rec, out)
+    _awaiting.discard(out['arena'])
+    save()
+    _log('results map=%s sq=%s won=%s draw=%s alive=%s dmg=%s score=%s' % (
+        rec.get('map'), rec.get('square'), rec.get('won'), rec.get('draw'),
+        rec.get('alive'), rec.get('dmg'), rec.get('score')))
+    return True
+
+
+# ---------- рекомендация ----------
+
+def _plural(n, one, few, many):
+    n = abs(int(n))
+    if n % 10 == 1 and n % 100 != 11:
+        return one
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return few
+    return many
+
+
+def _cell():
+    return {'n': 0, 'known': 0, 'wins': 0, 'alive': 0, 'early': 0,
+            'px': 0.0, 'py': 0.0, 'pn': 0, 'w': 0.0, 's': 0.0}
+
+
+def _same_side(rec, spawn_pos, side):
+    sp = rec.get('spawn')
+    if spawn_pos and sp and len(sp) >= 2:
+        return _d2(sp, spawn_pos) <= SIDE_R ** 2
+    if side and rec.get('side'):
+        return rec.get('side') == side
+    return True
+
+
+def evidence(map_key, cls, spawn_pos=None, side=None, bonus=None, veh=None):
+    """Опыт игрока по клеткам для (карта, свой респ, класс): {клетка: счётчики}."""
+    cells = {}
+    rows = load()['battles']
+    last = len(rows) - 1
+    for i, rec in enumerate(rows):
+        if rec.get('map') != map_key or rec.get('cls') != cls:
+            continue
+        if bonus is not None and rec.get('bonus') not in (None, bonus):
+            continue
+        if not _same_side(rec, spawn_pos, side):
+            continue
+        sq = rec.get('square')
+        if _rc(sq) is None:
+            continue
+        c = cells.setdefault(sq, _cell())
+        c['n'] += 1
+        if rec.get('won') is not None:
+            c['known'] += 1
+            c['wins'] += 1 if rec.get('won') else 0
+        if rec.get('alive'):
+            c['alive'] += 1
+        elif rec.get('alive') is False and 0 < int(rec.get('death_t') or 0) < EARLY_DEATH_S:
+            c['early'] += 1
+        pos = rec.get('pos')
+        if pos and len(pos) >= 2:
+            c['px'] += float(pos[0])
+            c['py'] += float(pos[1])
+            c['pn'] += 1
+        sc = rec.get('score')
+        if sc is None:
+            continue
+        w = 0.5 ** ((last - i) / HALF_LIFE)
+        if veh and rec.get('veh') == veh:
+            w *= SAME_TANK_W
+        c['w'] += w
+        c['s'] += w * float(sc)
+    return cells
+
+
+def baseline(cls):
+    """Средняя оценка игрока на этом классе (сжата к 0.5, пока боёв мало)."""
+    s, n = 0.0, 0
+    for rec in load()['battles']:
+        if rec.get('cls') == cls and rec.get('score') is not None:
+            s += float(rec['score'])
+            n += 1
+    return max(0.3, min(0.7, (0.5 * 6.0 + s) / (6.0 + n)))
+
+
+def _mean(sq, cells, prior):
+    w = s = 0.0
+    for other, c in cells.iteritems():
+        f = _share(other, sq)
+        if f > 0:
+            w += f * c['w']
+            s += f * c['s']
+    return (prior * PRIOR_K + s) / (PRIOR_K + w)
+
+
+def experience_line(sq, c):
+    """«По вашему опыту: E5 — 4 боя, 3 победы.» (от MIN_LINE боёв)."""
+    n = int((c or {}).get('n') or 0)
+    if n < MIN_LINE:
+        return u''
+    head = u'По вашему опыту: %s — %d %s' % (sq, n, _plural(n, u'бой', u'боя', u'боёв'))
+    if n >= 3 and c.get('early', 0) * 2 > n:
+        return head + u', рано гибли в %d: осторожнее.' % c['early']
+    if c.get('known'):
+        w = c.get('wins', 0)
+        return head + u', %d %s.' % (w, _plural(w, u'победа', u'победы', u'побед'))
+    return head + u', выжили в %d.' % c.get('alive', 0)
+
+
+def recommend(map_key, cls, spawn_pos=None, db_entry=None, side=None, veh=None, bonus=None):
+    """Клетка старта по опыту игрока.
+
+    → {'square', 'pos', 'source': 'db'|'learned', 'battles', 'wins', 'mean', 'line'} или None.
+    'db' — оставить клетку из базы (строка опыта, если он есть); 'learned' — своя клетка игрока.
+    """
+    if not map_key or not cls or cls == 'unknown' or not learning_enabled():
+        return None
+    live = _live or {}
+    if live.get('map') == map_key:
+        veh = veh or live.get('veh')
+        bonus = bonus if bonus is not None else live.get('bonus')
+        spawn_pos = spawn_pos or live.get('spawn_pos')
+    cells = evidence(map_key, cls, spawn_pos, side, bonus, veh)
+    if not cells:
+        return None
+    base = baseline(cls)
+    db_sq = (db_entry or {}).get('square') or u''
+    if _rc(db_sq) is None:
+        db_sq = u''
+    total = sum(c['n'] for c in cells.values())
+    cands = {}
+    if db_sq:
+        cands[db_sq] = list((db_entry or {}).get('pos') or [])
+    for sq, c in cells.iteritems():
+        if sq in cands or not c['pn']:
+            continue
+        pos = [round(c['px'] / c['pn'], 3), round(c['py'] / c['pn'], 3)]
+        if _near_enemy_base(pos, spawn_pos) or _forbidden(map_key, pos):
+            continue
+        cands[sq] = pos
+    scored = []
+    for sq, pos in cands.iteritems():
+        prior = base
+        if db_sq:
+            f = _share(db_sq, sq)
+            prior += DB_BONUS if f >= 1.0 else (DB_NEAR_BONUS if f > 0 else 0.0)
+        mean = _mean(sq, cells, prior)
+        direct = cells[sq]['w'] if sq in cells else 0.0
+        ucb = mean + UCB_C * math.sqrt(math.log(1.0 + total) / (1.0 + direct))
+        scored.append((ucb, sq, mean, pos))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    pick = None
+    for _ucb, sq, mean, pos in scored:
+        n = cells[sq]['n'] if sq in cells else 0
+        if sq == db_sq:
+            pick = (sq, mean, pos, 'db')
+            break
+        # 1–2 удачных боя не перебивают базу; на карте без базы — от 2 боёв и не хуже среднего
+        if n >= (MIN_OVERRIDE if db_sq else MIN_UNKNOWN) and mean >= base:
+            pick = (sq, mean, pos, 'learned')
+            break
+    if pick is None:
+        _log('pick map=%s cls=%s db=%s none cands=%d total=%d' % (
+            map_key, cls, db_sq or '-', len(cands), total))
+        return None
+    sq, mean, pos, source = pick
+    c = cells.get(sq) or _cell()
+    out = {
+        'square': sq, 'pos': list(pos or []), 'source': source, 'mean': round(mean, 3),
+        'base': round(base, 3), 'battles': c['n'], 'wins': c['wins'], 'known': c['known'],
+        'alive': c['alive'], 'line': experience_line(sq, c),
+    }
+    _log('pick map=%s cls=%s db=%s pick=%s src=%s n=%d wins=%d/%d mean=%.2f base=%.2f total=%d' % (
+        map_key, cls, db_sq or '-', sq, source, c['n'], c['wins'], c['known'],
+        mean, base, total))
+    return out
+
+
+def vehicle_summary(veh):
+    """Сводка по танку (typeCompDescr): бои, победы, выживание, карты."""
+    rows = [r for r in load()['battles'] if veh and r.get('veh') == veh]
+    known = [r for r in rows if r.get('won') is not None]
+    return {
+        'battles': len(rows),
+        'wins': sum(1 for r in known if r.get('won')),
+        'known': len(known),
+        'alive': sum(1 for r in rows if r.get('alive')),
+        'maps': len(set(r.get('map') for r in rows)),
+    }
+
+
+# ---------- события клиента ----------
+
+def _periods():
+    try:
+        from constants import ARENA_PERIOD
+        return ARENA_PERIOD.BATTLE, ARENA_PERIOD.AFTERBATTLE
+    except Exception:
+        return 3, 4
+
+
+def _elapsed(p):
+    """→ (сек боя или None вне периода BATTLE, период)."""
+    battle, _after = _periods()
+    try:
+        import BigWorld
+        arena = p.arena
+        period = int(arena.period)
+        if period != battle:
+            return None, period
+        left = float(arena.periodEndTime) - float(BigWorld.serverTime())
+        return max(0.0, float(arena.periodLength) - left), period
+    except Exception:
+        return None, None
+
+
+def _fill_vehicle(live, veh):
+    try:
+        vt = veh.typeDescriptor.type
+        live['veh'] = int(vt.compactDescr)
+        live['tier'] = int(getattr(vt, 'level', 0) or 0)
+        name = getattr(vt, 'userString', None) or getattr(vt, 'shortUserString', None)
+        if name:
+            live['tank'] = name if isinstance(name, unicode) else unicode(name, 'utf-8', 'ignore')
+    except Exception:
+        pass
+    try:
+        from gui.mods.smart_guide.smart_coach.live_features import _veh_class
+        cls = _veh_class(veh)
+        if cls and cls != 'unknown':
+            live['cls'] = cls
+    except Exception:
+        pass
+    if live.get('veh'):
+        s = vehicle_summary(live['veh'])
+        _log('session tank=%s cls=%s tier=%s memory tank_battles=%d maps=%d total=%d' % (
+            live['veh'], live.get('cls') or '-', live.get('tier'), s['battles'], s['maps'],
+            len(load()['battles'])))
+
+
+def _note_end(p, live):
+    if live.get('ended'):
+        return
+    live['ended'] = True
+    if live.get('died_t') is None and live.get('seen_alive'):
+        live['alive_end'] = True
+    try:
+        info = getattr(p.arena, 'periodAdditionalInfo', None)
+        winner = int(info[0]) if isinstance(info, (tuple, list)) and info else None
+        team = int(getattr(p, 'team', 0) or 0)
+        if winner == 0:
+            live['draw'] = True
+        elif winner in (1, 2) and team in (1, 2):
+            live['won'] = winner == team
+    except Exception:
+        pass
+
+
+def _tick(token):
+    if token != _token or _live is None or not common.in_battle():
+        return
+    live = _live
+    try:
+        import BigWorld
+        p = BigWorld.player()
+        from gui.mods.smart_guide import tactical_recorder as tr
+    except Exception:
+        return
+    t, period = _elapsed(p)
+    own = common.player_own_vehicle()
+    if own is not None and live.get('veh') is None:
+        _fill_vehicle(live, own)
+    if common.player_tank_alive():
+        if t is not None:
+            live['seen_alive'] = True
+            live['last_t'] = max(int(live.get('last_t') or 0), int(t))
+        pos = tr.get_current_minimap_pos()
+        if pos:
+            had_spawn = live.get('spawn_pos') is not None
+            add_sample(live, t, pos)
+            if not had_spawn and live.get('spawn_pos') is not None:
+                live['side'] = tr.get_current_spawn_side() or u''
+    elif t is not None and live.get('seen_alive') and live.get('died_t') is None:
+        live['died_t'] = int(t)
+        _log('died t=%d last_sq=%s' % (int(t), live.get('last_sq') or '-'))
+    if period == _periods()[1]:
+        _note_end(p, live)
+        return
+    delay = _TICK if (t is None or t <= OPEN_TO) else _LATE_TICK
+    try:
+        BigWorld.callback(delay, lambda: _tick(token))
+    except Exception:
+        pass
+
+
+def _on_avatar_ready(*_a, **_k):
+    global _live, _token
+    _token += 1
+    _live = None
+    if not learning_enabled():
+        return
+    try:
+        import BigWorld
+        from gui.mods.smart_guide import tactical_map_planner as tmp
+        p = BigWorld.player()
+        arena = p.arena
+        map_key = tmp.map_key_from_arena_type(arena.arenaType)
+    except Exception as ex:
+        _log('session skipped err=%s' % ex)
+        return
+    if not map_key:
+        _log('session skipped reason=unknown_map')
+        return
+    bonus = getattr(p, 'arenaBonusType', None)
+    if bonus is None:
+        bonus = getattr(arena, 'bonusType', None)
+    _live = new_session(getattr(p, 'arenaUniqueID', None), map_key, bonus)
+    token = _token
+    _log('session start map=%s bonus=%s' % (map_key, bonus))
+    try:
+        BigWorld.callback(_TICK, lambda: _tick(token))
+    except Exception:
+        pass
+
+
+def close_session():
+    """Выход из боя: записать, куда игрок встал (итоги сервера дополнят позже)."""
+    global _live
+    live, _live = _live, None
+    if not live or not learning_enabled():
+        return None
+    rec = record_from_session(live)
+    if rec is None:
+        _log('skip map=%s reason=no_opening_data' % live.get('map'))
+        return None
+    store(rec)
+    return rec
+
+
+def _on_leave(*_a, **_k):
+    global _token
+    _token += 1
+    try:
+        close_session()
+    except Exception as ex:
+        _log('close err=%s' % ex)
+
+
+def _roots(args, kwargs):
+    for a in list(args) + list(kwargs.values()):
+        if isinstance(a, dict) and ('personal' in a or 'common' in a or 'arenaUniqueID' in a):
+            yield a
+
+
+def _on_results(*args, **kwargs):
+    if not learning_enabled():
+        return
+    for root in _roots(args, kwargs):
+        try:
+            if apply_results(root):
+                return
+        except Exception as ex:
+            _log('results err=%s' % ex)
+
+
+def _cached_root(arena_id):
+    """Итоги боя из локального кэша клиента (fullForm), если событие не пришло."""
+    try:
+        import BigWorld
+        from Account import PlayerAccount
+        from shared_utils.account_helpers.BattleResultsCache import load as br_load, convertToFullForm
+        p = BigWorld.player()
+        if not isinstance(p, PlayerAccount):
+            return None
+        keys = [k for k in (getattr(p, 'name', None), getattr(p, 'databaseID', None)) if k]
+        if getattr(p, 'databaseID', None):
+            keys.append(str(p.databaseID))
+        for key in keys:
+            try:
+                compact = br_load(key, arena_id)
+                if compact:
+                    return convertToFullForm(compact)
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return None
+
+
+def _poll_cache(gen, attempt):
+    if gen != _cache_gen or not _awaiting or not learning_enabled():
+        return
+    for aid in list(_awaiting):
+        root = _cached_root(aid)
+        if root is not None and apply_results(root):
+            _log('results from cache arena=%s' % aid)
+    if _awaiting and attempt < 8:
+        try:
+            import BigWorld
+            BigWorld.callback(20.0, lambda: _poll_cache(gen, attempt + 1))
+        except Exception:
+            pass
+
+
+def _on_hangar(*_a, **_k):
+    global _cache_gen
+    if not _awaiting:
+        return
+    _cache_gen += 1
+    gen = _cache_gen
+    try:
+        import BigWorld
+        BigWorld.callback(15.0, lambda: _poll_cache(gen, 0))
+    except Exception:
+        pass
+
+
+_EVENTS = (
+    ('onAvatarReady', _on_avatar_ready),
+    ('onAvatarBecomeNonPlayer', _on_leave),
+    ('onBattleResultsReceived', _on_results),
+    ('onAccountShowGUI', _on_hangar),
+)
+
+
+def init():
+    global _hooked
+    if _hooked:
+        return
+    try:
+        from PlayerEvents import g_playerEvents
+        for name, fn in _EVENTS:
+            ev = getattr(g_playerEvents, name, None)
+            if ev is not None:
+                ev += fn
+        _hooked = True
+        _log('hooked learn=%s battles=%d' % (
+            'on' if learning_enabled() else 'off', len(load()['battles'])))
+    except Exception as ex:
+        _log('hook failed err=%s' % ex)
+
+
+def fini():
+    global _hooked, _token
+    _token += 1
+    if not _hooked:
+        return
+    try:
+        from PlayerEvents import g_playerEvents
+        for name, fn in _EVENTS:
+            ev = getattr(g_playerEvents, name, None)
+            if ev is not None:
+                ev -= fn
+    except Exception:
+        pass
+    _hooked = False
+
+
+# ---------- QA ----------
+
+def qa_set_path(p):
+    global _path_override, _data
+    _path_override = p
+    _data = None
+
+
+def qa_set_learning(on):
+    global _qa_learn
+    _qa_learn = on
+
+
+def qa_reset_state():
+    global _data, _live
+    _data = None
+    _live = None
+    _awaiting.clear()
+    _orphans.clear()
+
+
+def qa_record(map_key, cls, square, pos, spawn, won=True, alive=True, dmg=1500, tier=8,
+              death_t=None, veh=None, bonus=None, assist=0, spotted=1, arena=None):
+    """Готовый бой с итогами (для QA): клетка старта + исход."""
+    rec = {
+        'arena': arena, 'ts': 0, 'map': map_key, 'side': u'', 'spawn': list(spawn),
+        'bonus': bonus, 'veh': veh, 'tank': u'', 'cls': cls, 'tier': tier,
+        'square': square, 'pos': list(pos), 'share': 1.0, 'won': won, 'draw': False,
+        'alive': alive, 'death_t': None if alive else (death_t or 120), 'battle_t': 420,
+        'dmg': dmg, 'assist': assist, 'spotted': spotted, 'src': 'server',
+    }
+    rec['score'] = battle_score(rec)
+    load()['battles'].append(rec)
+    return rec
+
+
+def qa_fake_results(arena_id, won=True, alive=True, dmg=2000, life=300, team=1, comp=None):
+    """Минимальный fullForm итогов боя (для QA)."""
+    veh = {'damageDealt': dmg, 'damageAssistedRadio': 300, 'spottedEnemiesCount': 2,
+           'deathCount': 0 if alive else 1, 'lifeTime': life, 'team': team,
+           'shotCount': 8, 'piercedCount': 6}
+    if comp:
+        veh['typeCompDescr'] = comp
+    return {
+        'arenaUniqueID': arena_id,
+        'common': {'winnerTeam': team if won else (3 - team), 'duration': 420, 'bonusType': 1},
+        'personal': {'avatar': {'team': team}, (comp or 4097): veh},
+    }
+
+
+def sanity_run_memory_tests():
+    """(missed, label) — память тренера: старт, оценка, сглаживание, неизвестная карта, сброс."""
+    global _data, _live
+    import shutil
+    import tempfile
+    tests = []
+    saved = (_path_override, _qa_learn, _data, _live)
+    tmpdir = tempfile.mkdtemp(prefix='wormuzz_mem_')
+
+    def fresh(name):  # каждая проверка — на своём файле памяти
+        qa_set_path(os.path.join(tmpdir, name + '_' + _FILE))
+        qa_reset_state()
+    try:
+        qa_set_path(os.path.join(tmpdir, _FILE))
+        qa_set_learning(True)
+        qa_reset_state()
+        # старт: респ → маршрут D4 → стоит в E5
+        live = new_session(111, 'malinovka', 1)
+        live.update({'cls': 'td', 'tier': 8, 'veh': 4097})
+        add_sample(live, None, [0.52, 0.88])
+        for t in range(1, 20):
+            add_sample(live, t, [0.52, 0.80])
+        for t in range(20, 45):
+            add_sample(live, t, [0.35, 0.35])
+        for t in range(45, 151):
+            add_sample(live, t, [0.45, 0.45])
+        add_sample(live, 200, [0.95, 0.05])
+        sq, pos, share = settle(live)
+        tests.append((sq != u'E5' or share < 0.8, 'opening_settle_square'))
+        tests.append((live.get('spawn_pos') != [0.52, 0.88], 'opening_spawn_pos'))
+        late = new_session(112, 'malinovka', 1)
+        add_sample(late, 100, [0.45, 0.45])
+        tests.append((record_from_session(late) is not None, 'reconnect_without_spawn_skipped'))
+        # оценка боя
+        good = battle_score({'cls': 'td', 'tier': 8, 'won': True, 'alive': True, 'dmg': 2500, 'spotted': 2})
+        bad = battle_score({'cls': 'td', 'tier': 8, 'won': False, 'alive': False, 'death_t': 60,
+                            'battle_t': 400, 'dmg': 200, 'spotted': 0})
+        tests.append((good is None or good < 0.8, 'score_good_battle'))
+        tests.append((bad is None or bad > 0.25, 'score_bad_battle'))
+        tests.append((battle_score({'cls': 'mt'}) is not None, 'score_unknown_is_none'))
+        low = battle_score({'cls': 'mt', 'tier': 4, 'dmg': 600, 'won': None, 'alive': True})
+        high = battle_score({'cls': 'mt', 'tier': 10, 'dmg': 600, 'won': None, 'alive': True})
+        tests.append((not low or not high or low <= high, 'score_damage_by_tier'))
+        # запись: локально при выходе, потом итоги сервера (одна запись на бой)
+        live['ended'], live['alive_end'] = False, None
+        rec = record_from_session(live)
+        tests.append((not rec or rec.get('square') != u'E5' or rec.get('src') != 'local',
+                      'record_local_square'))
+        store(rec)
+        apply_results(qa_fake_results(111, won=True, alive=True, dmg=2600, comp=4097))
+        rows = [r for r in battles() if r.get('arena') == 111]
+        tests.append((len(rows) != 1, 'record_dedupe_by_arena'))
+        r0 = rows[0] if rows else {}
+        tests.append((r0.get('src') != 'server' or r0.get('won') is not True
+                      or r0.get('dmg') != 2600 or r0.get('score') is None, 'record_server_results'))
+        store(record_from_session(live))
+        tests.append((_find(111).get('dmg') != 2600 or _find(111).get('src') != 'server',
+                      'local_does_not_overwrite_server'))
+        apply_results(qa_fake_results(113, won=False, alive=False, dmg=100, life=70))
+        early = new_session(113, 'malinovka', 1)
+        early.update({'cls': 'td', 'tier': 8, 'died_t': 70})
+        add_sample(early, None, [0.52, 0.88])
+        add_sample(early, 50, [0.45, 0.45])
+        store(record_from_session(early))
+        r1 = _find(113) or {}
+        tests.append((r1.get('won') is not False or r1.get('src') != 'server', 'results_before_record_applied'))
+        tests.append((_win_from_root({'common': {'winnerTeam': 0}}, {'team': 1}) != (None, True),
+                      'draw_detected'))
+        # сглаживание: база F7, 2 удачных боя в E5 не перебивают базу
+        fresh('smooth')
+        db = {'square': u'F7', 'pos': [0.65, 0.55]}
+        home = [0.5, 0.9]
+        for i in range(6):  # средний уровень игрока на ПТ (другие карты)
+            qa_record('ensk', 'td', u'D4', [0.35, 0.35], home, won=bool(i % 2), dmg=1200)
+        for _ in range(2):
+            qa_record('malinovka', 'td', u'E5', [0.45, 0.45], home, won=True, dmg=3000)
+        r = recommend('malinovka', 'td', home, db) or {}
+        tests.append((r.get('source') != 'db' or r.get('square') != u'F7', 'two_wins_do_not_override_db'))
+        qa_record('malinovka', 'td', u'E5', [0.44, 0.46], home, won=False, alive=False, dmg=900)
+        qa_record('malinovka', 'td', u'E5', [0.46, 0.44], home, won=True, dmg=2600)
+        r = recommend('malinovka', 'td', home, db) or {}
+        tests.append((r.get('source') != 'learned' or r.get('square') != u'E5', 'four_battles_override_db'))
+        tests.append((u'4 боя, 3 победы' not in (r.get('line') or u''), 'experience_line_text'))
+        tests.append((recommend('malinovka', 'ht', home, db) is not None, 'other_class_not_mixed'))
+        tests.append((recommend('malinovka', 'td', [0.5, 0.1], db) is not None, 'other_spawn_not_mixed'))
+        # соседние клетки делят опыт
+        fresh('near')
+        for _ in range(3):
+            qa_record('himmelsdorf', 'mt', u'E6', [0.55, 0.45], home, won=True, dmg=2500)
+        cells = evidence('himmelsdorf', 'mt', home)
+        tests.append((_mean(u'E5', cells, 0.5) <= 0.5, 'neighbour_shares_evidence'))
+        tests.append((_mean(u'A1', cells, 0.5) != 0.5, 'far_square_no_evidence'))
+        # карта без базы: 1 бой — нет; 2 хороших — своя клетка; 2 плохих — нет
+        fresh('unknown')
+        qa_record('lost_city', 'lt', u'C3', [0.25, 0.25], [0.1, 0.1], won=True, dmg=1800, spotted=5)
+        tests.append((recommend('lost_city', 'lt', [0.1, 0.1]) is not None, 'unknown_map_one_battle_none'))
+        qa_record('lost_city', 'lt', u'C3', [0.26, 0.24], [0.1, 0.1], won=True, dmg=1600, spotted=4)
+        r = recommend('lost_city', 'lt', [0.1, 0.1]) or {}
+        tests.append((r.get('source') != 'learned' or r.get('square') != u'C3', 'unknown_map_learned_square'))
+        fresh('unknown_bad')
+        for _ in range(2):
+            qa_record('lost_city', 'lt', u'C3', [0.25, 0.25], [0.1, 0.1], won=False,
+                      alive=False, death_t=50, dmg=0, spotted=0)
+        qa_record('malinovka', 'lt', u'E5', [0.45, 0.45], home, won=True, dmg=2000, spotted=4)
+        tests.append((recommend('lost_city', 'lt', [0.1, 0.1]) is not None, 'unknown_map_bad_square_none'))
+        # у вражеской базы стартовую метку не ставим
+        fresh('enemy')
+        for _ in range(4):
+            qa_record('lost_city', 'mt', u'B2', [0.15, 0.15], [0.9, 0.9], won=True, dmg=3000)
+        tests.append((recommend('lost_city', 'mt', [0.9, 0.9]) is not None, 'enemy_base_rejected'))
+        # лимит и схема файла
+        fresh('cap')
+        for i in range(MAX_BATTLES + 5):
+            load()['battles'].append({'arena': i, 'map': 'm', 'cls': 'mt', 'square': u'E5'})
+        save()
+        qa_reset_state()
+        tests.append((len(battles()) != MAX_BATTLES or battles()[0].get('arena') != 5, 'size_cap'))
+        with open(path(), 'rb') as f:
+            doc = json.loads(f.read().decode('utf-8'))
+        tests.append((doc.get('schema') != SCHEMA, 'schema_version'))
+        with open(path(), 'wb') as f:
+            f.write(json.dumps({'schema': SCHEMA + 1, 'battles': []}))
+        qa_reset_state()
+        tests.append((save(), 'newer_schema_read_only'))
+        # выкл «Учиться на моих боях» — не пишет и не советует
+        qa_set_path(os.path.join(tmpdir, 'off_' + _FILE))
+        qa_reset_state()
+        qa_set_learning(False)
+        _live = live
+        tests.append((close_session() is not None or battles(), 'learning_off_no_record'))
+        qa_set_learning(True)
+        for _ in range(4):
+            qa_record('malinovka', 'td', u'E5', [0.45, 0.45], home, won=True)
+        qa_set_learning(False)
+        tests.append((recommend('malinovka', 'td', home, db) is not None, 'learning_off_no_advice'))
+        qa_set_learning(True)
+        save()
+        # сброс памяти: копия .bak, память пуста, советов нет
+        n = reset()
+        tests.append((n != 4, 'reset_count'))
+        tests.append((not os.path.isfile(os.path.join(tmpdir, _BAK)), 'reset_backup'))
+        tests.append((battles() or os.path.isfile(path()), 'reset_empty'))
+        tests.append((recommend('malinovka', 'td', home, db) is not None, 'reset_no_advice'))
+        tests.append((_plural(1, 'a', 'b', 'c') != 'a' or _plural(3, 'a', 'b', 'c') != 'b'
+                      or _plural(11, 'a', 'b', 'c') != 'c' or _plural(22, 'a', 'b', 'c') != 'b',
+                      'plural_ru'))
+    finally:
+        qa_set_path(saved[0])
+        qa_set_learning(saved[1])
+        _data, _live = saved[2], saved[3]
+        _awaiting.clear()
+        _orphans.clear()
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    return tests

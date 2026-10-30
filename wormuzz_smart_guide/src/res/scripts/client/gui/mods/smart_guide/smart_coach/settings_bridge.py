@@ -136,6 +136,7 @@ _NOTIFY_LABELS = {
     'auto_tank_advice': (u'Авто-совет', lambda v: u'включён' if v else u'выключен'),
     'postbattle_popup': (u'Окно разбора после боя', lambda v: u'включено' if v else u'выключено'),
     'battle_minimap_only': (u'Тихий режим', lambda v: u'в бою без текста, метки на миникарте' if v else u'выключен'),
+    'learn_from_battles': (u'Учиться на моих боях', lambda v: u'включено' if v else u'выключено'),
     'battle_advice_style': (u'Стиль подсказок', lambda v: {
         'quiet': u'спокойно', 'normal': u'обычно', 'active': u'активно'}.get(v, v)),
 }
@@ -163,7 +164,7 @@ def apply_ui_settings(ui, notify_user=True):
     changed = []
     bool_keys = (
         'enabled', 'battle_hints', 'postbattle_analysis', 'tank_advice',
-        'auto_tank_advice', 'postbattle_popup', 'battle_minimap_only',
+        'auto_tank_advice', 'postbattle_popup', 'battle_minimap_only', 'learn_from_battles',
     )
     for key in bool_keys:
         if key not in ui:
@@ -195,6 +196,23 @@ def apply_ui_settings(ui, notify_user=True):
     if ok and notify_user:
         _notify_key(changed[-1], cfg.get(changed[-1]))
     return ok
+
+
+def reset_memory():
+    """Кнопка «Сбросить память тренера»: копия в smart_coach_memory.bak.json."""
+    try:
+        from gui.mods.smart_guide.smart_coach import coach_memory
+        n = coach_memory.reset()
+    except Exception as ex:
+        common.log_info('[SmartCoach][settings] memory reset failed: %s' % ex)
+        n = -1
+    if n < 0:
+        notify(u'не удалось сбросить память тренера')
+    elif n == 0:
+        notify(u'память тренера уже пуста')
+    else:
+        notify(u'память тренера сброшена (%d боёв), копия — smart_coach_memory.bak.json' % n)
+    return n
 
 
 def init_sync():

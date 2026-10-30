@@ -167,6 +167,10 @@ def check_shipped_settings():
         fail('shipped tactical_recorder_enabled is not false')
     else:
         ok('shipped tactical_recorder_enabled=false')
+    if data.get('learn_from_battles') is not True:
+        fail('shipped learn_from_battles is not true')
+    else:
+        ok('shipped learn_from_battles=true')
 
 
 def check_settings_ui():
@@ -1023,6 +1027,47 @@ def check_tactical_recorder():
             ok('tactical_recorder: %s' % label)
 
 
+def check_coach_memory():
+    """Память тренера: старт, итоги, сглаживание, карта без базы, сброс, выкл обучения."""
+    import imp
+    root = _sg_client_root()
+    _ensure_sg_stubs(root)
+    common_path = os.path.join(root, 'gui', 'mods', 'smart_guide', 'common.py')
+    common = imp.load_source('gui.mods.smart_guide.common', common_path)
+    sys.modules['gui.mods.smart_guide.common'] = common
+    sys.modules['gui.mods.smart_guide'].common = common
+    common.info = lambda msg: None
+    common.log_info = lambda msg: None
+    sc_root = os.path.join(root, 'gui', 'mods', 'smart_guide', 'smart_coach')
+    try:
+        sc = imp.load_source('gui.mods.smart_guide.smart_coach.settings',
+                             os.path.join(sc_root, 'settings.py'))
+        sys.modules['gui.mods.smart_guide.smart_coach.settings'] = sc
+        cm = imp.load_source('gui.mods.smart_guide.smart_coach.coach_memory',
+                             os.path.join(sc_root, 'coach_memory.py'))
+    except Exception as ex:
+        fail('coach_memory import: %s' % ex)
+        return
+    if not sc._DEFAULT.get('learn_from_battles'):
+        fail('learn_from_battles default not true')
+    else:
+        ok('learn_from_battles default true')
+    for missed, label in cm.sanity_run_memory_tests():
+        if missed:
+            fail('coach_memory: %s' % label)
+        else:
+            ok('coach_memory: %s' % label)
+    ui_path = os.path.join(sc_root, 'settings_ui_modsapi.py')
+    with open(ui_path, 'rb') as f:
+        ui = f.read().decode('utf-8')
+    if u'Учиться на моих боях' not in ui or u'Сбросить память тренера' not in ui:
+        fail('settings UI missing coach memory toggle/reset')
+    elif '_on_button_clicked)' not in ui:
+        fail('settings UI reset button handler not registered')
+    else:
+        ok('settings UI has coach memory toggle + reset button')
+
+
 def check_damage_record():
     """3885 < dossier 5865 → не рекорд (боевой баг «лучший урон — рекорд!»)."""
     import imp
@@ -1157,6 +1202,7 @@ def main():
     check_marker_cleanup()
     check_tactical_planner()
     check_tactical_recorder()
+    check_coach_memory()
     check_audit_report_tool()
     check_damage_record()
     check_qa_department()

@@ -1,0 +1,70 @@
+{
+  "name": "coach_memory_reset",
+  "type": "coach_memory",
+  "steps": [
+    {
+      "add": [
+        {
+          "map": "malinovka",
+          "cls": "td",
+          "square": "H3",
+          "pos": [
+            0.25,
+            0.75
+          ],
+          "spawn": [
+            0.5,
+            0.9
+          ],
+          "won": true,
+          "repeat": 4
+        }
+      ],
+      "query": {
+        "map": "malinovka",
+        "cls": "td",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "G6",
+          "pos": [
+            0.55,
+            0.62
+          ]
+        }
+      },
+      "expect": {
+        "source": "learned",
+        "square": "H3"
+      }
+    },
+    {
+      "reset": 4,
+      "total": 0,
+      "query": {
+        "map": "malinovka",
+        "cls": "td",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "G6",
+          "pos": [
+            0.55,
+            0.62
+          ]
+        }
+      },
+      "expect": {
+        "none": true
+      }
+    },
+    {
+      "reset": 0,
+      "total": 0
+    }
+  ]
+}

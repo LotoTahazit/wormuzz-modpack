@@ -73,6 +73,8 @@ _DEFAULT = {
     'tactical_recorder_auto_import': True,
     'tank_advice': True,
     'auto_tank_advice': True,
+    # память тренера: где игрок встал на старте и чем кончился бой → совет клетки по его опыту
+    'learn_from_battles': True,
     'categories': {
         'survival': True,
         'position': True,
@@ -92,7 +94,7 @@ _BOOL_KEYS = (
     'hard_stabilize',
     'tactical_advisor', 'tactical_prebattle', 'tactical_early_check',
     'tactical_recorder_enabled', 'tactical_recorder_auto_import',
-    'tank_advice', 'auto_tank_advice',
+    'tank_advice', 'auto_tank_advice', 'learn_from_battles',
     'battle_overlay_enabled', 'battle_overlay_fallback_panel', 'battle_overlay_duplicate_to_panel',
     'battle_overlay_safe_fallback', 'battle_overlay_backend',
     'battle_advice_audit', 'battle_trace_logging', 'smart_coach_debug_log',
@@ -514,6 +516,10 @@ def tactical_recorder_enabled():
 
 def tactical_recorder_auto_import():
     return bool(_get().get('tactical_recorder_auto_import', True))
+
+
+def learn_from_battles():
+    return bool(_get().get('learn_from_battles', True))
 
 
 def battle_hint_test_mode():

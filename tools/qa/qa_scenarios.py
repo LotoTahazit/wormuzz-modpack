@@ -727,6 +727,103 @@ def _run_settings_menu(mods, sc, exp, res):
         st._cfg, st.load = old_cfg, old_load
 
 
+def _coach_memory_mod():
+    name = 'gui.mods.smart_guide.smart_coach.coach_memory'
+    mod = sys.modules.get(name)
+    if mod is None:
+        mod = imp.load_source(name, os.path.join(
+            SG_SRC, 'gui', 'mods', 'smart_guide', 'smart_coach', 'coach_memory.py'))
+        sys.modules[name] = mod
+    return mod
+
+
+def _memory_session(cm, spec):
+    """Старт боя: респ на отсчёте, затем отрезки пути [t0, t1, x, y] → close_session()."""
+    live = cm.new_session(spec.get('arena'), spec['map'], spec.get('bonus', 1))
+    live.update({'cls': spec['cls'], 'tier': spec.get('tier', 8), 'veh': spec.get('veh')})
+    cm.add_sample(live, None, spec['spawn'])
+    for t0, t1, x, y in spec.get('path') or []:
+        for t in range(int(t0), int(t1)):
+            cm.add_sample(live, t, [x, y])
+    if spec.get('died_t') is not None:
+        live['died_t'] = spec['died_t']
+    cm._live = live
+    return cm.close_session()
+
+
+def _run_coach_memory(mods, sc, exp, res):
+    """Память тренера по шагам: бои, старт боя, итоги, запрос совета, сброс, выкл обучения."""
+    import shutil
+    import tempfile
+    cm = _coach_memory_mod()
+    name = sc['name']
+    tmpdir = tempfile.mkdtemp(prefix='wormuzz_qa_mem_')
+    try:
+        cm.qa_set_path(os.path.join(tmpdir, 'smart_coach_memory.json'))
+        cm.qa_set_learning(True)
+        cm.qa_reset_state()
+        for i, step in enumerate(sc.get('steps') or []):
+            tag = '%s step %d' % (name, i + 1)
+            if 'learning' in step:
+                cm.qa_set_learning(bool(step['learning']))
+            for b in step.get('add') or []:
+                b = dict(b)
+                for _ in range(int(b.pop('repeat', 1))):
+                    cm.qa_record(b['map'], b['cls'], b['square'], b['pos'], b['spawn'],
+                                 won=b.get('won', True), alive=b.get('alive', True),
+                                 dmg=b.get('dmg', 1500), tier=b.get('tier', 8),
+                                 death_t=b.get('death_t'), spotted=b.get('spotted', 1),
+                                 assist=b.get('assist', 0))
+            if step.get('session'):
+                rec = _memory_session(cm, step['session'])
+                if step.get('expect_no_record') and rec is not None:
+                    res.fail('%s: recorded while it must not' % tag)
+            if step.get('results'):
+                r = step['results']
+                cm.apply_results(cm.qa_fake_results(
+                    r['arena'], won=r.get('won', True), alive=r.get('alive', True),
+                    dmg=r.get('dmg', 2000), life=r.get('life', 300)))
+            if 'reset' in step:
+                n = cm.reset()
+                if n != step['reset']:
+                    res.fail('%s: reset count %s != %s' % (tag, n, step['reset']))
+            er = step.get('expect_record')
+            if er:
+                rows = [b for b in cm.battles() if b.get('arena') == er.get('arena')]
+                if len(rows) != er.get('count', 1):
+                    res.fail('%s: records for arena %s = %d' % (tag, er.get('arena'), len(rows)))
+                for k in ('square', 'won', 'src', 'alive'):
+                    if k in er and rows and rows[-1].get(k) != er[k]:
+                        res.fail('%s: record %s=%r want %r' % (tag, k, rows[-1].get(k), er[k]))
+                if er.get('scored') and rows and rows[-1].get('score') is None:
+                    res.fail('%s: record without score' % tag)
+            if 'total' in step and len(cm.battles()) != step['total']:
+                res.fail('%s: memory has %d battles, want %d' % (tag, len(cm.battles()), step['total']))
+            q = step.get('query')
+            if q:
+                got = cm.recommend(q['map'], q['cls'], q.get('spawn'), db_entry=q.get('db'))
+                want = step.get('expect') or {}
+                if want.get('none'):
+                    if got is not None:
+                        res.fail('%s: expected no advice, got %s' % (tag, got.get('square')))
+                    continue
+                if got is None:
+                    res.fail('%s: no advice' % tag)
+                    continue
+                for k in ('source', 'square', 'battles', 'wins'):
+                    if k in want and got.get(k) != want[k]:
+                        res.fail('%s: %s=%r want %r' % (tag, k, got.get(k), want[k]))
+                if want.get('line_contains') and want['line_contains'] not in (got.get('line') or u''):
+                    res.fail(u'%s: line %r lacks %r' % (tag, got.get('line'), want['line_contains']))
+                if want.get('no_line') and got.get('line'):
+                    res.fail(u'%s: unexpected line %r' % (tag, got.get('line')))
+    finally:
+        cm.qa_set_learning(None)
+        cm.qa_set_path(None)
+        cm.qa_reset_state()
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
 def run_scenarios_qa():
     res = QAResult('scenarios')
     paths = sorted(glob.glob(os.path.join(SCENARIOS_DIR, '*.json')))
@@ -782,6 +879,8 @@ def run_scenarios_qa():
                 _run_opening_marker(mods, sc, exp, res)
             elif stype == 'settings_menu':
                 _run_settings_menu(mods, sc, exp, res)
+            elif stype == 'coach_memory':
+                _run_coach_memory(mods, sc, exp, res)
             elif sc.get('map') or exp.get('require_target_square') or exp.get('forbid_fake_square'):
                 _run_tactical(mods, sc, exp, res)
                 if not stype:

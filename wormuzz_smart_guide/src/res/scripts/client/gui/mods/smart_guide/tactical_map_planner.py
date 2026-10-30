@@ -19,6 +19,7 @@ _LAST_SQUARE = u''
 _PHASE = 'opening'
 _UPDATE_REASON = ''
 _QA_USER_ENTRIES = []
+_MEM_PICK = {}
 
 _ROLE_LABELS = {
     'td_sniper': u'ПТ-снайпер',
@@ -338,6 +339,7 @@ def reset_battle():
     global _ACTIVE, _OPENING_DONE, _LAST_EMIT, _LAST_SQUARE, _PHASE, _UPDATE_REASON, _SPAWN_POS
     _SPAWN_POS = None
     _STICKY.clear()
+    _MEM_PICK.clear()
     _ACTIVE = None
     _OPENING_DONE = False
     _LAST_EMIT = 0.0
@@ -1480,6 +1482,8 @@ def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False, unkn
             and ((waypoint_only and pos) or (sq and pos))),
     }
     for pk, sk in (('target_pos', 'target_square'), ('fallback_pos', 'fallback_square')):
+        if pk == 'target_pos' and entry and entry.get('memory'):
+            continue  # своя клетка игрока: он там реально стоял — не тянем в соседний куст
         # старт без слота: куст до 150 м у респа; уже в кусте — ок
         rad = 150.0 if waypoint_only and pk == 'target_pos' else None
         c = _cover_snap(plan[pk], cls, snapshot, radius=rad, allow_here=bool(waypoint_only))
@@ -1507,6 +1511,63 @@ def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False, unkn
     return plan
 
 
+def _memory_pick(map_key, cls, entry):
+    """Опыт игрока (coach_memory): клетка из базы или своя → dict или None."""
+    if not map_key:
+        return None
+    home = _spawn_pos()
+    # один расчёт на бой (план старта пересобирается на тиках) — и одна строка в логе
+    key = (map_key, cls, (entry or {}).get('square'),
+           tuple(round(float(v), 2) for v in home[:2]) if home else None)
+    if key not in _MEM_PICK:
+        try:
+            from gui.mods.smart_guide.smart_coach import coach_memory as cm
+            _MEM_PICK[key] = cm.recommend(map_key, cls, home, db_entry=entry)
+        except Exception as ex:
+            _log_db('memory pick err=%s' % ex)
+            _MEM_PICK[key] = None
+    return _MEM_PICK[key]
+
+
+def _memory_entry(mem, entry, subrole, cls):
+    """Своя клетка игрока вместо (или при отсутствии) слота из базы."""
+    slot = {
+        'square': mem['square'], 'pos': list(mem.get('pos') or []),
+        'reason': 'player_memory', 'subrole': subrole, 'vehicle_class': cls, 'memory': True,
+    }
+    fb = (entry or {}).get('fallback') or u''
+    if fb and fb != mem['square']:
+        slot['fallback'] = fb
+        slot['fallback_pos'] = list((entry or {}).get('fallback_pos') or [])
+    return slot
+
+
+def _with_memory(plan, mem):
+    """Строка «по вашему опыту» в стартовую подсказку (≤3 строк: CoachBox рисует 3)."""
+    if not plan or not mem:
+        return plan
+    sq = mem.get('square') or u''
+    if not sq or (plan.get('target_square') or u'').upper() != sq.upper():
+        return plan
+    plan['memory'] = dict((k, mem.get(k)) for k in (
+        'source', 'battles', 'wins', 'known', 'mean'))
+    if mem.get('source') == 'learned':
+        plan['reason'] = 'player_memory'
+        plan['confidence'] = max(int(plan.get('confidence', 0) or 0),
+                                 62 + 4 * min(int(mem.get('battles') or 0), 4))
+    line = mem.get('line') or u''
+    if not line:
+        return plan
+    text = list(plan.get('text') or [])
+    while len(text) < 3:
+        text.append(u'')
+    # первая пустая строка; иначе вместо строки отката (откат подскажет fallback позже)
+    idx = text.index(u'') if u'' in text[:3] else 2
+    text[idx] = line
+    plan['text'] = text[:3]
+    return plan
+
+
 def choose_opening_position(snapshot):
     cls, sub, blocked = log_vehicle_class(snapshot)
     if blocked or cls == 'unknown':
@@ -1523,11 +1584,15 @@ def choose_opening_position(snapshot):
     entry = None
     if map_key:
         entry = _pick_map_entry(map_key, spawn, subrole, 'opening', cls)
+    # память тренера: клетка, которая лучше работает у этого игрока (и на картах без базы)
+    mem = _memory_pick(map_key, cls, entry)
+    if mem and mem.get('source') == 'learned':
+        entry = _memory_entry(mem, entry, subrole, cls)
     if entry:
         plan = _plan_from_entry(map_key, spawn, 'opening', snapshot, entry, False, unknown_map=False)
         if plan and plan.get('vehicle_class') == cls and _subrole_matches_class(
                 plan.get('subrole'), cls):
-            return plan
+            return _with_memory(plan, mem)
     # Нет слота роли на своей стороне — waypoint у своей базы по классу.
     return _plan_from_entry(
         map_key or '', spawn, 'opening', snapshot, None, True,

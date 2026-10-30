@@ -5,6 +5,7 @@ from __future__ import print_function
 from gui.mods.smart_guide import common
 from gui.mods.smart_guide import battle_coach, battle_hints, personal_build, settings_ui
 from gui.mods.smart_guide import smart_coach, tactical_recorder
+from gui.mods.smart_guide.smart_coach import coach_memory
 
 
 def init():
@@ -18,6 +19,7 @@ def init():
     battle_hints.init()
     personal_build.init()
     tactical_recorder.init()
+    coach_memory.init()
 
 
 def fini():
@@ -26,5 +28,6 @@ def fini():
     battle_hints.fini()
     personal_build.fini()
     tactical_recorder.fini()
+    coach_memory.fini()
     settings_ui.fini()
     common.info('unloaded')

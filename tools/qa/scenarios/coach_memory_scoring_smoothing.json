@@ -1,0 +1,143 @@
+{
+  "name": "coach_memory_scoring_smoothing",
+  "type": "coach_memory",
+  "steps": [
+    {
+      "add": [
+        {
+          "map": "malinovka",
+          "cls": "td",
+          "square": "H3",
+          "pos": [
+            0.25,
+            0.75
+          ],
+          "spawn": [
+            0.5,
+            0.9
+          ],
+          "won": true,
+          "dmg": 3000,
+          "repeat": 2
+        }
+      ],
+      "query": {
+        "map": "malinovka",
+        "cls": "td",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "G6",
+          "pos": [
+            0.55,
+            0.62
+          ]
+        }
+      },
+      "expect": {
+        "source": "db",
+        "square": "G6",
+        "no_line": true
+      }
+    },
+    {
+      "add": [
+        {
+          "map": "malinovka",
+          "cls": "td",
+          "square": "H3",
+          "pos": [
+            0.25,
+            0.75
+          ],
+          "spawn": [
+            0.5,
+            0.9
+          ],
+          "won": false,
+          "alive": false,
+          "dmg": 900
+        },
+        {
+          "map": "malinovka",
+          "cls": "td",
+          "square": "H3",
+          "pos": [
+            0.25,
+            0.75
+          ],
+          "spawn": [
+            0.5,
+            0.9
+          ],
+          "won": true,
+          "dmg": 2600
+        }
+      ],
+      "query": {
+        "map": "malinovka",
+        "cls": "td",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "G6",
+          "pos": [
+            0.55,
+            0.62
+          ]
+        }
+      },
+      "expect": {
+        "source": "learned",
+        "square": "H3",
+        "battles": 4,
+        "wins": 3,
+        "line_contains": "4 боя, 3 победы"
+      }
+    },
+    {
+      "query": {
+        "map": "malinovka",
+        "cls": "ht",
+        "spawn": [
+          0.5,
+          0.9
+        ],
+        "db": {
+          "square": "G6",
+          "pos": [
+            0.55,
+            0.62
+          ]
+        }
+      },
+      "expect": {
+        "none": true
+      }
+    },
+    {
+      "query": {
+        "map": "malinovka",
+        "cls": "td",
+        "spawn": [
+          0.5,
+          0.1
+        ],
+        "db": {
+          "square": "G6",
+          "pos": [
+            0.55,
+            0.62
+          ]
+        }
+      },
+      "expect": {
+        "none": true
+      }
+    }
+  ]
+}

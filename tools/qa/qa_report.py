@@ -66,6 +66,7 @@ def build_report(platform_mode, sections, release_mode, dry_run):
         'scenarios': 'Scenario QA',
         'advice': 'Advice Consistency QA',
         'tactical': 'Tactical QA',
+        'memory': 'Coach memory QA',
         'coachbox': 'CoachBox/UI QA',
         'reticle': 'Reticle mods QA',
     }
@@ -137,7 +138,7 @@ def build_report(platform_mode, sections, release_mode, dry_run):
     lines.append('Runtime QA:')
     rt_fail = any(
         _find(sections, n) and _find(sections, n).critical
-        for n in ('scenarios', 'advice', 'tactical'))
+        for n in ('scenarios', 'advice', 'tactical', 'memory'))
     lines.append(_line('Status', 'FAIL' if rt_fail else 'PASS'))
     lines.append('')
 

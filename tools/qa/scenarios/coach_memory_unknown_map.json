@@ -1,0 +1,84 @@
+{
+  "name": "coach_memory_unknown_map",
+  "type": "coach_memory",
+  "steps": [
+    {
+      "add": [
+        {
+          "map": "qa_unknown_map",
+          "cls": "lt",
+          "square": "C3",
+          "pos": [
+            0.25,
+            0.25
+          ],
+          "spawn": [
+            0.1,
+            0.1
+          ],
+          "won": true,
+          "dmg": 1800,
+          "spotted": 5
+        }
+      ],
+      "query": {
+        "map": "qa_unknown_map",
+        "cls": "lt",
+        "spawn": [
+          0.1,
+          0.1
+        ]
+      },
+      "expect": {
+        "none": true
+      }
+    },
+    {
+      "add": [
+        {
+          "map": "qa_unknown_map",
+          "cls": "lt",
+          "square": "C3",
+          "pos": [
+            0.26,
+            0.24
+          ],
+          "spawn": [
+            0.1,
+            0.1
+          ],
+          "won": true,
+          "dmg": 1600,
+          "spotted": 4
+        }
+      ],
+      "query": {
+        "map": "qa_unknown_map",
+        "cls": "lt",
+        "spawn": [
+          0.1,
+          0.1
+        ]
+      },
+      "expect": {
+        "source": "learned",
+        "square": "C3",
+        "battles": 2,
+        "line_contains": "2 боя, 2 победы"
+      }
+    },
+    {
+      "query": {
+        "map": "qa_unknown_map",
+        "cls": "mt",
+        "spawn": [
+          0.1,
+          0.1
+        ]
+      },
+      "expect": {
+        "none": true
+      }
+    }
+  ]
+}

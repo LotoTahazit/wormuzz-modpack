@@ -68,6 +68,7 @@ def run_tactical_qa():
                     _check_entry(res, map_key, spawn, subrole, entry)
     res.note('checked %d opening entries' % checked)
     _run_runtime_tests(res)
+    _check_coach_memory_planner(res)
     _check_recorder_naming(res)
     _check_cover_map(res)
     return res
@@ -98,6 +99,84 @@ def _check_entry(res, map_key, spawn, subrole, entry):
         if fb and len(fbp) == 2 and fb != _client_cell(fbp):
             res.fail('%s/%s/%s fallback %s != client minimap cell %s' % (
                 map_key, spawn, subrole, fb, _client_cell(fbp)))
+
+
+def _check_coach_memory_planner(res):
+    """Стартовая метка с памятью тренера: база → своя клетка (3+ боя) → карта без базы → выкл."""
+    import shutil
+    import sys
+    import tempfile
+    setup_import_stubs()
+    tmpdir = tempfile.mkdtemp(prefix='wormuzz_qa_mem_plan_')
+    try:
+        tmp = sys.modules.get('gui.mods.smart_guide.tactical_map_planner') or imp.load_source(
+            'gui.mods.smart_guide.tactical_map_planner',
+            os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide', 'tactical_map_planner.py'))
+        cm = sys.modules.get('gui.mods.smart_guide.smart_coach.coach_memory') or imp.load_source(
+            'gui.mods.smart_guide.smart_coach.coach_memory',
+            os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide', 'smart_coach', 'coach_memory.py'))
+        cm.qa_set_path(os.path.join(tmpdir, 'smart_coach_memory.json'))
+        cm.qa_set_learning(True)
+        cm.qa_reset_state()
+        home = [0.5, 0.9]
+        snap = {'arena_name': 'malinovka', 'vehicle_class': 'td', 'class': 'td',
+                'vehicle_subrole': 'td_sniper', 'battle_elapsed': 5}
+
+        def plan_for(s):
+            tmp.reset_battle()
+            tmp._SPAWN_POS = list(home if s.get('arena_name') == 'malinovka' else [0.1, 0.1])
+            return tmp.choose_opening_position(dict(s)) or {}
+
+        base = plan_for(snap)
+        db_sq = base.get('target_square')
+        if not db_sq:
+            res.fail('coach memory planner: malinovka td has no DB square')
+            return
+        for _ in range(2):
+            cm.qa_record('malinovka', 'td', u'H3', [0.25, 0.75], home, won=True, dmg=3000)
+        p2 = plan_for(snap)
+        if p2.get('target_square') != db_sq:
+            res.fail('coach memory planner: 2 battles moved start %s -> %s' % (
+                db_sq, p2.get('target_square')))
+        cm.qa_record('malinovka', 'td', u'H3', [0.24, 0.76], home, won=False, alive=False, dmg=900)
+        cm.qa_record('malinovka', 'td', u'H3', [0.26, 0.74], home, won=True, dmg=2600)
+        p4 = plan_for(snap)
+        txt = p4.get('text') or []
+        if p4.get('target_square') != u'H3' or p4.get('reason') != 'player_memory':
+            res.fail('coach memory planner: learned square not used (got %s)' % p4.get('target_square'))
+        elif not p4.get('marker') or p4.get('target_pos') != [0.25, 0.75]:
+            res.fail('coach memory planner: learned marker/pos wrong %s' % p4.get('target_pos'))
+        elif len(txt) > 3 or not [l for l in txt if u'По вашему опыту: H3' in l]:
+            res.fail('coach memory planner: start hint lacks experience line')
+        else:
+            res.note(u'coach memory: malinovka td %s -> H3 (4 боя, 3 победы)' % db_sq)
+        unk = {'arena_name': 'qa_unknown_map', 'vehicle_class': 'lt', 'class': 'lt',
+               'vehicle_subrole': 'light_scout', 'battle_elapsed': 5}
+        if plan_for(unk).get('target_square'):
+            res.fail('coach memory planner: unknown map got a square without memory')
+        for _ in range(2):
+            cm.qa_record('qa_unknown_map', 'lt', u'C3', [0.25, 0.25], [0.1, 0.1], won=True,
+                         dmg=1800, spotted=5)
+        pu = plan_for(unk)
+        if pu.get('target_square') != u'C3' or not pu.get('marker'):
+            res.fail('coach memory planner: unknown map ignores learned C3 (got %s)' % pu.get(
+                'target_square'))
+        cm.qa_set_learning(False)
+        poff = plan_for(snap)
+        if poff.get('target_square') != db_sq or poff.get('memory'):
+            res.fail('coach memory planner: learning off still uses memory')
+    except Exception as ex:
+        res.fail('coach memory planner: %s' % ex)
+    finally:
+        try:
+            cm.qa_set_learning(None)
+            cm.qa_set_path(None)
+            cm.qa_reset_state()
+            tmp._SPAWN_POS = None
+            tmp.reset_battle()
+        except Exception:
+            pass
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 def _check_recorder_naming(res):

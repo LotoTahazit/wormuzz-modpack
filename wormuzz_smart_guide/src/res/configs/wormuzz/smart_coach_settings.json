@@ -54,6 +54,7 @@
   "tactical_recorder_enabled": false,
   "tank_advice": true,
   "auto_tank_advice": true,
+  "learn_from_battles": true,
   "categories": {
     "survival": true,
     "position": true,
