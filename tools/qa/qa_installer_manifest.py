@@ -543,6 +543,190 @@ def _check_capture_sound_mod(res):
                 sys.modules[n] = m
 
 
+def _check_voice_retry_mod(res):
+    """wormuzz.voice_retry: в обоих установщиках всегда; сбой Vivox -> тихие повторы, окно только в конце."""
+    import imp
+    import io
+    import sys
+    import types
+    import zipfile as _zip
+    for rel, iss, src in (
+            ('wormuzz.voice_retry.wotmod', 'installer.iss', u'Source: "{#VoiceRetryMod}"'),
+            ('mir_tanki_mods/voice_retry/mods/payload/wormuzz.voice_retry.mtmod', 'installer_mirtanks.iss',
+             u'Source: "mir_tanki_mods\\voice_retry\\mods\\payload\\wormuzz.voice_retry.mtmod"')):
+        path = os.path.join(INSTALLER_DIR, *rel.split('/'))
+        if not os.path.isfile(path):
+            res.fail('voice_retry package missing: %s' % rel)
+        elif 'res/scripts/client/gui/mods/mod_wormuzz_voice_retry.pyc' not in _zip.ZipFile(path).namelist():
+            res.fail('voice_retry package without pyc: %s' % rel)
+        txt = io.open(os.path.join(INSTALLER_DIR, iss), 'r', encoding='utf-8-sig').read()
+        line = [l for l in txt.splitlines() if l.startswith(src)]
+        if not line or 'Components:' in line[0]:
+            res.fail('%s: voice_retry must be installed always (Source without Components)' % iss)
+        if 'wormuzz.voice_retry*' not in txt:
+            res.fail('%s: voice_retry missing in uninstall cleanup' % iss)
+    src = os.path.join(INSTALLER_DIR, '..', 'wormuzz_voice_retry', 'src', 'res', 'scripts', 'client', 'gui', 'mods',
+                       'mod_wormuzz_voice_retry.py')
+    names = ('BigWorld', 'VOIP', 'VOIP.VOIPManager')
+    saved = dict((n, sys.modules.get(n)) for n in names)
+    try:
+        bw = types.ModuleType('BigWorld')
+        pending = {}
+        seq = [0]
+
+        def callback(delay, fn):
+            seq[0] += 1
+            pending[seq[0]] = (delay, fn)
+            return seq[0]
+        bw.callback = callback
+        bw.cancelCallback = lambda cid: pending.pop(cid, None)
+
+        def run_next():
+            cid = min(pending)
+            delay, fn = pending.pop(cid)
+            fn()
+            return delay
+        vmod = types.ModuleType('VOIP.VOIPManager')
+        vmod.VOIPCommon = type('VC', (object,), {'KEY_RETURN_CODE': 'rc', 'CODE_SUCCESS': 0})
+        log = []
+
+        class _Fsm(object):
+            state = 'NONE'
+
+            def reset(self):
+                self.state = 'NONE'
+
+        class _Mgr(object):
+            """Как клиент WG 2.4.1: initialize(domain, server, livekitServer), onVoipInited -> окно при неудаче."""
+            def __init__(self):
+                self._VOIPManager__initialized = False
+                self._VOIPManager__fsm = _Fsm()
+
+            def initialize(self, domain, server, livekitServer):
+                if self._VOIPManager__initialized:
+                    return
+                self._VOIPManager__fsm.state = 'INITIALIZING'
+                log.append(('init', domain, server, livekitServer))
+
+            def onVoipInited(self, data):
+                if data['rc'] == 0:
+                    self._VOIPManager__initialized = True
+                    self._VOIPManager__fsm.state = 'INITIALIZED'
+                    log.append('ok')
+                else:
+                    self._VOIPManager__initialized = False
+                    self._VOIPManager__fsm.reset()
+                    log.append('dialog')
+
+            def isInitialized(self):
+                return self._VOIPManager__initialized
+
+            def isNotInitialized(self):
+                return not self._VOIPManager__initialized and self._VOIPManager__fsm.state == 'NONE'
+
+            def logout(self):
+                log.append('logout')
+
+            def finalise(self):
+                self._VOIPManager__initialized = False
+                self._VOIPManager__fsm.reset()
+
+            def destroy(self):
+                pass
+        vmod.VOIPManager = _Mgr
+        _Mgr.__module__ = 'VOIP.VOIPManager'
+        pkg = types.ModuleType('VOIP')
+        pkg.VOIPManager = vmod
+        sys.modules['BigWorld'] = bw
+        sys.modules['VOIP'] = pkg
+        sys.modules['VOIP.VOIPManager'] = vmod
+        mod = imp.load_source('_qa_voice_retry', src)
+        mod.init()
+        ok, bad = {'rc': 0}, {'rc': 1}
+        # 1) всё хорошо с первого раза — как без мода
+        m = _Mgr()
+        m.initialize('d', 's', '')
+        m.onVoipInited(ok)
+        if log != [('init', 'd', 's', ''), 'ok'] or pending:
+            res.fail('voice_retry: first-time success must pass through: %s %s' % (log, pending))
+        # 2) разовый сбой -> без окна, повтор с теми же аргументами, потом успех
+        del log[:]
+        m = _Mgr()
+        m.initialize('d', 's', '')
+        m.onVoipInited(bad)
+        if 'dialog' in log or len(pending) != 1 or m.isInitialized():
+            res.fail('voice_retry: first failure must not show the dialog and must schedule a retry: %s' % log)
+        if run_next() != mod.RETRY_DELAYS[0] or log[-1] != ('init', 'd', 's', ''):
+            res.fail('voice_retry: retry must call initialize with the same args: %s' % log)
+        m.onVoipInited(ok)
+        if log[-1] != 'ok' or 'dialog' in log or pending:
+            res.fail('voice_retry: success after retry must connect silently: %s %s' % (log, pending))
+        # 3) сервер лежит -> 3 тихих повтора, окно один раз в конце
+        del log[:]
+        m = _Mgr()
+        m.initialize('d', 's', '')
+        m.onVoipInited(bad)
+        delays = []
+        for _ in range(10):  # без бесконечного цикла, если мод повторяет вечно
+            if not pending:
+                break
+            delays.append(run_next())
+            m.onVoipInited(bad)
+        if delays != list(mod.RETRY_DELAYS) or log.count('dialog') != 1 or log[-1] != 'dialog' \
+                or log.count(('init', 'd', 's', '')) != 1 + len(mod.RETRY_DELAYS):
+            res.fail('voice_retry: persistent failure must retry %s then show the dialog once: %s %s'
+                     % (mod.RETRY_DELAYS, delays, log))
+        # 4) после повтора нет ответа -> сторож показывает окно
+        del log[:]
+        m = _Mgr()
+        m.initialize('d', 's', '')
+        m.onVoipInited(bad)
+        run_next()
+        if len(pending) != 1 or 'dialog' in log:
+            res.fail('voice_retry: watchdog must be armed after a retry: %s' % log)
+        if run_next() != mod.WATCHDOG_S or log[-1] != 'dialog':
+            res.fail('voice_retry: no answer after retry must end with the client dialog: %s' % log)
+        # 5) выход из аккаунта во время ожидания -> повтор отменён
+        del log[:]
+        m = _Mgr()
+        m.initialize('d', 's', '')
+        m.onVoipInited(bad)
+        m.logout()
+        if pending or log != [('init', 'd', 's', ''), 'logout']:
+            res.fail('voice_retry: logout must cancel the pending retry: %s %s' % (log, pending))
+        # 6) Lesta: initialize(voipSettings)
+        del log[:]
+
+        class _MgrL(_Mgr):
+            def initialize(self, voipSettings):
+                self._VOIPManager__fsm.state = 'INITIALIZING'
+                log.append(('initL', voipSettings))
+        _MgrL.__module__ = 'VOIP.VOIPManager'
+        mod.fini()
+        vmod.VOIPManager = _MgrL
+        mod.init()
+        m = _MgrL()
+        conf = {'server': 'x'}
+        m.initialize(conf)
+        m.onVoipInited(bad)
+        run_next()
+        m.onVoipInited(ok)
+        if log != [('initL', conf), ('initL', conf), 'ok']:
+            res.fail('voice_retry: Lesta initialize(voipSettings) must be retried with the same settings: %s' % log)
+        mod.fini()
+        if getattr(_MgrL.onVoipInited, '__name__', '') == '_inited_hook' \
+                or getattr(_MgrL.initialize, '__name__', '') == '_initialize_hook':
+            res.fail('voice_retry: fini must restore VOIPManager')
+    except Exception as ex:
+        res.fail('voice_retry mod test crashed: %s' % ex)
+    finally:
+        for n, m in saved.items():
+            if m is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = m
+
+
 def run_installer_qa(platform, dry_run, release_mode):
     res = QAResult('installer')
     base = os.path.join(SG_SRC, 'gui', 'mods', 'smart_guide')
@@ -572,6 +756,7 @@ def run_installer_qa(platform, dry_run, release_mode):
     _check_traffic_removed_and_responsive(res)
     _check_capture_chime(res)
     _check_capture_sound_mod(res)
+    _check_voice_retry_mod(res)
     _check_lesta_reticle(res)
 
     wotmod = _find_wotmod(platform if platform != 'all' else 'wg')

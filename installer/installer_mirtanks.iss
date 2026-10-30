@@ -101,6 +101,9 @@ Source: "mir_tanki_mods\no_elevate\mods\payload\wormuzz.no_elevate.mtmod"; DestD
 ; Звуки боя (wormuzz.capture_sound 1.3.0): захват базы (таймер, 10 с, «банкрот») и выстрел чужой арты;
 ;   звуки — банк XVM + EXPROMT sounds.xc, поэтому компонент внутри xvm.
 Source: "mir_tanki_mods\capture_sound\mods\payload\wormuzz.capture_sound.mtmod"; DestDir: "{code:GetModsDir}"; Components: "xvm\capturesound"; Flags: ignoreversion
+; Голосовая связь (wormuzz.voice_retry 1.0.0, всегда; отдельной галки нет): повтор подключения Vivox при разовом
+;   сбое (Lesta без мода молча остаётся без голоса до перезахода).
+Source: "mir_tanki_mods\voice_retry\mods\payload\wormuzz.voice_retry.mtmod"; DestDir: "{code:GetModsDir}"; Flags: ignoreversion
 Source: "mir_tanki_mods\nidin_setup\mods\payload\wormuzz.nidin_setup.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 ; Smart Coach: по умолчанию выключен; API (ModsSettings/ModsList) не дублируем — без них работает на JSON
@@ -158,6 +161,7 @@ Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.xp_convert_filter.mtmo
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.ballistic_reticle.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.no_elevate.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.capture_sound*.mtmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.voice_retry*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.nidin_setup.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.smart_guide.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.coach_marker.mtmod"
@@ -204,7 +208,7 @@ begin
   Idx := WizardForm.ComponentsList.ItemIndex;
   Txt := '';
   case Idx of
-    0: Txt := 'Игровые моды (.mtmod) — ставятся в mods\<версия клиента>\. Можно включать по одному.';
+    0: Txt := 'Игровые моды (.mtmod) — ставятся в mods\<версия клиента>\. Можно включать по одному. Вместе с любыми компонентами всегда ставится wormuzz.voice_retry: если голосовая связь при входе не подключилась с первого раза (сбой сервера голоса), игра тихо пробует ещё раз (без мода голос пропадает до перезахода).';
     1: Txt := 'F10 + кнопка «Случайный танк» над каруселью (XVM, нужен xvm\expromt) + иконка в фильтрах карусели. Логика — wormuzz.random_vehicle (.mtmod).';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.01 (Lesta 1.45) + smartRepair.json — пробел (57), пресет модпака, «экономить на ремонте». OpenWG только из XVM.';
     3: Txt := 'Отметки на орудие (ProTanki / Yusha): gunmarkscalc 8.1.00 для Lesta 1.45 — прогресс к 1/2/3 отметкам в ангаре и в бою.';
@@ -1147,6 +1151,7 @@ begin
   DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.coach_marker*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.capture_sound*.mtmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.voice_retry*.mtmod');
   // Старые default-конфиги тренера (историю/аналитику игрока не трогаем).
   DeleteRel('res_mods\configs\wormuzz\smart_guide.json');
 end;

@@ -17,6 +17,7 @@
 #define DispersionMod "wormuzz.dispersion.wotmod"
 #define ResponsiveMod "wormuzz.responsive_reticle.wotmod"
 #define CaptureSoundMod "wormuzz.capture_sound.wotmod"
+#define VoiceRetryMod "wormuzz.voice_retry.wotmod"
 #define NidinMod "wormuzz.nidin_setup.wotmod"
 #define TankAdvisorMod "wormuzz.tank_advisor.wotmod"
 ; Версия модпака (см. #define ModPackVersion).
@@ -164,6 +165,9 @@ Source: "{#ResponsiveMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\respo
 ;   чаще, «банкрот»; выстрел чужой арты — курица / «пиу», громкость по пролёту снаряда. Выбор в «Настройка модификаций».
 ;   Звуки — банк XVM (installer\_build_capture_chimes.py) + EXPROMT sounds.xc, поэтому компонент внутри xvm.
 Source: "{#CaptureSoundMod}"; DestDir: "{code:GetModsDir}"; Components: "xvm\capturesound"; Flags: ignoreversion
+; Голосовая связь (wormuzz.voice_retry 1.0.0, всегда; отдельной галки нет): клиент при первой неудаче Vivox сразу
+;   показывает «сервис временно недоступен» и не повторяет — мод повторяет подключение (3/8/15 с), окно — только если не помогло.
+Source: "{#VoiceRetryMod}"; DestDir: "{code:GetModsDir}"; Flags: ignoreversion
 ; Утилита проверки обновления (всегда; отдельного компонента в мастере нет)
 Source: "ModPackUpdateChecker\wormuZZ_check_update.cmd"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
 Source: "ModPackUpdateChecker\wormuZZ_check_update.ps1"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
@@ -192,6 +196,7 @@ Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.dispersion*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\pruszko.responsive_reticle_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.responsive_reticle*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.capture_sound*.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.voice_retry*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.modssettingsapi_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\me.poliroid.modslistapi_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\net.openwg.gameface_1.1.5.wotmod"
@@ -249,7 +254,7 @@ begin
   Idx := WizardForm.ComponentsList.ItemIndex;
   Txt := '';
   case Idx of
-    0: Txt := 'Игровые моды — ставятся в mods\<версия клиента>\ и работают без XVM. Можно включать по одному.';
+    0: Txt := 'Игровые моды — ставятся в mods\<версия клиента>\ и работают без XVM. Можно включать по одному. Вместе с любыми компонентами всегда ставится wormuzz.voice_retry: если голосовая связь при входе не подключилась с первого раза (сбой сервера голоса), игра тихо пробует ещё раз вместо окна «сервис временно недоступен».';
     1: Txt := 'Нажми F10 в ангаре, чтобы выбрать случайный доступный танк. Работает без XVM и Gameface. Экранная кнопка появится в отдельном обновлении.';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.02 (WG 2.4.1.0) + smartRepair.json — пробел (57), приоритет как в пресете модпака, «экономить на ремонте» включено. OpenWG не дублируется.';
     3: Txt := 'Прострел на миникарте (wormuZZ, WG): у врага на миникарте мигает метка «Внимание», если из твоего дула до него есть прямая линия огня (не через рельеф, дома и камни). Видна только тебе; после смерти не рисует. Прицел не трогает.';
@@ -1407,6 +1412,7 @@ begin
   DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.coach_marker*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.capture_sound*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.voice_retry*.wotmod');
   DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.enemyannouncer_*.wotmod');
