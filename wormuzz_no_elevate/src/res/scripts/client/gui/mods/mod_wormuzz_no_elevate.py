@@ -3,9 +3,13 @@
 
 Vanilla: luch pricela bet v stenu v 10-40 m -> pushka podnimaetsya v dom.
 Mod: korotkiy udar v STATICHESKUYU MODEL (dom/stena/kamen) s podyomom vyshe
-dula zamenyaem tochkoj vdol GORIZONTALI kamery na rabochej distancii,
-Y = vysota dula.
+dula zamenyaem tochkoj vdol kursa kamery na rabochej distancii pod TEKUSHCHIM
+uglom stvola - ne zadiraetsya i ne opuskaetsya.
 
+0.1.6: derzhim tekushchiy ugol stvola (vektor vystrela getCurShotPosition()[1]),
+  a ne gorizont na vysote dula: ran'she pushku, smotrevshuyu vverh (cel' na holme,
+  pod'em dorogi), prinuditel'no opuskalo do gorizonta. Net vektora -> poslednij
+  ugol do prepyatstviya, sovsem nichego -> gorizont (kak 0.1.5).
 0.1.5: obyortka gunRotator.shotPointSourceFunctor (instans, kazhdyy boy).
   VehicleGunRotator.__onTick: shotPoint = functor() -> __updateShotPointOnServer
   -> updateRotationAndGunMarker. V 0.1.3/0.1.4 patchili updateRotationAndGunMarker
@@ -25,9 +29,10 @@ Vrazheskuyu tehniku vblizi ne trogaem. Ne fiksacija E / ne ballistika.
 from __future__ import print_function
 
 import logging
+import math
 import BigWorld
 
-_VERSION = '0.1.5'
+_VERSION = '0.1.6'
 _log = logging.getLogger('wormuzz.no_elevate')
 
 # Blizhe etogo - kandidat na stenu/dom, ne cel na distancii.
@@ -50,9 +55,14 @@ _MARK = 'wormuzz_no_elevate_spsf'
 _INNER = '_wormuzz_inner'
 _CHAIN_MAX = 32
 
+# Ugol stvola, kotoryy derzhim, rad (mir): ne zadirat' vyshe/nizhe razumnogo.
+PITCH_MIN = -0.35
+PITCH_MAX = 0.6
+
 _initialized = False
 _running = False
 _last_far = 0.0
+_last_far_pitch = None
 _last_suppress_log = 0.0
 _last_keep_log = 0.0
 # None = ne provereno, True = zond rel'efa rabotaet, False = API slomano.
@@ -120,6 +130,28 @@ def _gun_ref(rotator, player=None):
         except Exception:
             pass
     return None
+
+
+def _barrel_pitch(rotator):
+    """Tekushchiy ugol stvola (rad, mir) po vektoru vystrela ili None."""
+    fn = getattr(rotator, 'getCurShotPosition', None) if rotator is not None else None
+    if not callable(fn):
+        return None
+    try:
+        v = fn()[1]
+        if not _is_vec3(v):
+            return None
+        h = (v.x * v.x + v.z * v.z) ** 0.5
+        if h < 0.01:
+            return None
+        return math.atan2(v.y, h)
+    except Exception:
+        return None
+
+
+def _pitch_of(ref, sp):
+    h = ((sp.x - ref.x) ** 2 + (sp.z - ref.z) ** 2) ** 0.5
+    return math.atan2(sp.y - ref.y, h) if h > 0.01 else None
 
 
 def _enemy_target_near(player, near_m):
@@ -211,13 +243,14 @@ def _cam_dir():
     return None, 0.0
 
 
-def _log_suppress(d, elev, aim_d, via):
+def _log_suppress(d, elev, aim_d, via, pitch=None, src='flat'):
     global _last_suppress_log
     now = _now()
     if now and (now - _last_suppress_log) < _LOG_SUPPRESS_EVERY:
         return
     _last_suppress_log = now
-    _info('suppress via=%s d=%.1f elev=%.2f -> flat aim_d=%.0f' % (via, d, elev, aim_d))
+    _info('suppress via=%s d=%.1f elev=%.2f -> hold pitch=%.1f deg (%s) aim_d=%.0f' % (
+        via, d, elev, math.degrees(pitch or 0.0), src, aim_d))
 
 
 def _log_keep_terrain(d, elev):
@@ -229,14 +262,18 @@ def _log_keep_terrain(d, elev):
     _info('keep terrain d=%.1f elev=%.2f (vanilla)' % (d, elev))
 
 
-def _fix_shot_point(ref, sp, via='spsf'):
-    """Korotkiy podyom v model' -> gorizontalnaya tochka na vysote dula."""
-    global _last_far
+def _fix_shot_point(ref, sp, via='spsf', pitch=None):
+    """Korotkiy podyom v model' -> tochka vdol' kursa kamery pod tekushchim uglom stvola.
+
+    pitch - tekushchiy ugol stvola (rad); None -> poslednij ugol do prepyatstviya,
+    net i ego -> gorizont na vysote dula. Ne zadiraem i ne opuskaem."""
+    global _last_far, _last_far_pitch
     if ref is None or not _is_vec3(sp):
         return sp
     d = _dist(ref, sp)
     if d >= NEAR_M:
         _last_far = d
+        _last_far_pitch = _pitch_of(ref, sp)
         return sp
     if d < 0.5:
         return sp
@@ -269,9 +306,13 @@ def _fix_shot_point(ref, sp, via='spsf'):
         return sp
     aim_d = _last_far if _last_far >= NEAR_M else DEFAULT_AIM_M
     s = aim_d / hn
+    src = 'barrel'
+    if pitch is None:
+        pitch, src = (_last_far_pitch, 'last') if _last_far_pitch is not None else (0.0, 'flat')
+    pitch = max(PITCH_MIN, min(PITCH_MAX, pitch))
     import Math
-    out = Math.Vector3(ref.x + hx * s, ref.y, ref.z + hz * s)
-    _log_suppress(d, elev, aim_d, via)
+    out = Math.Vector3(ref.x + hx * s, ref.y + math.tan(pitch) * aim_d, ref.z + hz * s)
+    _log_suppress(d, elev, aim_d, via, pitch, src)
     return out
 
 
@@ -291,7 +332,7 @@ def _shot_point_hook(p):
     try:
         player = BigWorld.player()
         rot = getattr(player, 'gunRotator', None)
-        return _fix_shot_point(_gun_ref(rot, player), p, via='spsf')
+        return _fix_shot_point(_gun_ref(rot, player), p, via='spsf', pitch=_barrel_pitch(rot))
     except Exception:
         return p
 
@@ -362,7 +403,7 @@ def init():
         return
     _initialized = True
     _running = True
-    _info('init v%s NEAR=%.0f ELEV_Y=%.2f flat_horiz=1 spsf=1 terrain_skip=1' % (
+    _info('init v%s NEAR=%.0f ELEV_Y=%.2f hold_pitch=1 spsf=1 terrain_skip=1' % (
         _VERSION, NEAR_M, ELEVATE_Y))
     try:
         BigWorld.callback(1.0, _tick)
@@ -371,10 +412,11 @@ def init():
 
 
 def fini():
-    global _running, _initialized, _last_far
+    global _running, _initialized, _last_far, _last_far_pitch
     _running = False
     _initialized = False
     _last_far = 0.0
+    _last_far_pitch = None
     try:
         rot = getattr(BigWorld.player(), 'gunRotator', None)
         if rot is not None:

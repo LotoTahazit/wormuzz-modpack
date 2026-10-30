@@ -205,9 +205,32 @@ def _check_no_elevate(ne, stubs, res):
     if ne._fix_shot_point(ref, sp) is not sp:
         res.fail('no_elevate: slope/dune point flattened (reticle sticks to terrain)')
     bw.TERRAIN['fn'] = lambda x, z: 0.0
+    ne._last_far_pitch = None
     out = ne._fix_shot_point(ref, V(0.0, 6.0, 15.0))
     if not hasattr(out, 'y') or abs(out.y - 2.2) > 1e-6:
         res.fail('no_elevate: close wall not flattened to muzzle height: %r' % (out,))
+    # 0.1.6: ствол держит текущий угол — не задирается в стену, но и не опускается к горизонту
+    import math
+
+    def _pitch(p):
+        return math.atan2(p.y - ref.y, ((p.x - ref.x) ** 2 + (p.z - ref.z) ** 2) ** 0.5)
+    for want in (0.12, -0.05):
+        out = ne._fix_shot_point(ref, V(0.0, 6.0, 15.0), pitch=want)
+        if not hasattr(out, 'y') or abs(_pitch(out) - want) > 1e-3:
+            res.fail('no_elevate: barrel pitch %.2f not held at a close wall (got %r)' % (want, out))
+    far = V(0.0, 2.2 + math.tan(0.08) * 100.0, 103.0)
+    ne._fix_shot_point(ref, far)
+    out = ne._fix_shot_point(ref, V(0.0, 6.0, 15.0))
+    if not hasattr(out, 'y') or abs(_pitch(out) - 0.08) > 1e-3:
+        res.fail('no_elevate: no barrel vector -> must hold the last angle before the wall: %r' % (out,))
+    ne._last_far_pitch = None
+
+    class _Raised(object):
+        def getCurShotPosition(self):
+            return (V(0.0, 2.2, 3.0), V(0.0, 0.2, 1.0))
+    bp = ne._barrel_pitch(_Raised())
+    if bp is None or abs(bp - math.atan2(0.2, 1.0)) > 1e-6:
+        res.fail('no_elevate: barrel pitch from shot vector wrong: %r' % (bp,))
     sp = V(0.0, 6.0, 60.0)
     if ne._fix_shot_point(ref, sp) is not sp:
         res.fail('no_elevate: house beyond NEAR_M touched')
