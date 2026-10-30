@@ -16,6 +16,12 @@ _ACTIVE = None
 _OPENING_DONE = False
 _LAST_EMIT = 0.0
 _LAST_SQUARE = u''
+# Что последним сказали ТЕКСТОМ: (намерение, клетка). _LAST_SQUARE — клетка метки, её
+# on_battle_tick переписывает раньше проверки — по ней текст совета не выходил никогда.
+_LAST_SAID = None
+# «Уходи к своим» держим, пока враги мигают в засвете: иначе метка прыгает «уходи» <-> «смени фланг».
+_BREAK_HOLD_S = 15.0
+_BREAK_HOLD = {'reason': '', 'until': -1.0}
 _PHASE = 'opening'
 _UPDATE_REASON = ''
 _QA_USER_ENTRIES = []
@@ -338,7 +344,10 @@ def _load_maps():
 
 def reset_battle():
     global _ACTIVE, _OPENING_DONE, _LAST_EMIT, _LAST_SQUARE, _PHASE, _UPDATE_REASON, _SPAWN_POS
+    global _LAST_SAID
     _SPAWN_POS = None
+    _LAST_SAID = None
+    _BREAK_HOLD.update(reason='', until=-1.0)
     _STICKY.clear()
     _MEM_PICK.clear()
     _SUPPRESS_LOGGED.clear()
@@ -1492,6 +1501,21 @@ def _pick_dynamic_entry(map_key, spawn, subrole, intent, cls=None):
     return None
 
 
+def _hold_break_away(snap, intent, reason):
+    """«Уходи к своим» не гаснет 15 с, если враги на миг пропали из засвета.
+
+    Важнее отката — только мало HP и наша база (защита / сбить захват)."""
+    t = float(snap.get('battle_time') or snap.get('battle_elapsed') or 0)
+    if intent == 'break_away':
+        _BREAK_HOLD.update(reason=reason, until=t + _BREAK_HOLD_S)
+        return intent, reason
+    left = _BREAK_HOLD['until'] - t
+    if _BREAK_HOLD['reason'] and 0.0 <= left <= _BREAK_HOLD_S \
+            and intent not in ('survival_low_hp', 'defend_base', 'reset_cap'):
+        return 'break_away', _BREAK_HOLD['reason']
+    return intent, reason
+
+
 def choose_dynamic_plan(snapshot, active_plan=None):
     try:
         from gui.mods.smart_guide.smart_coach import dynamic_intents as di
@@ -1510,6 +1534,7 @@ def choose_dynamic_plan(snapshot, active_plan=None):
     map_key = get_map_key(snap)
     snap['_map_key'] = map_key or ''
     intent, reason = di.select_dynamic_intent(snap, active_plan)
+    intent, reason = _hold_break_away(snap, intent, reason)
     if not intent:
         return None
     snap['_dynamic_reason'] = reason
@@ -1927,7 +1952,7 @@ def on_battle_tick(snapshot):
 
 
 def get_trigger_candidate(snapshot):
-    global _OPENING_DONE, _LAST_EMIT, _UPDATE_REASON
+    global _OPENING_DONE, _LAST_EMIT, _UPDATE_REASON, _LAST_SAID
     snap = _snapshot_ctx(snapshot)
     on_battle_tick(snap)
     plan = _ACTIVE
@@ -1978,9 +2003,11 @@ def get_trigger_candidate(snapshot):
     if phase != 'opening' and plan.get('phase') == 'fallback':
         if now - _LAST_EMIT < 60.0:
             return None
-        if _LAST_SQUARE == plan.get('target_square'):
+        said = ('fallback', plan.get('target_square') or '')
+        if _LAST_SAID == said:
             return None
         _LAST_EMIT = now
+        _LAST_SAID = said
         return _make_trigger_candidate(plan, 'tactical_update', 'fallback')
     dyn = plan.get('dynamic_intent')
     if dyn and phase != 'opening':
@@ -1992,9 +2019,10 @@ def get_trigger_candidate(snapshot):
         if now - _LAST_EMIT < cd:
             return None
         sq = plan.get('target_square') or ''
-        if sq and _LAST_SQUARE == sq and dyn not in ('survival_low_hp', 'defend_base', 'reset_cap'):
+        if sq and _LAST_SAID == (dyn, sq) and dyn not in ('survival_low_hp', 'defend_base', 'reset_cap'):
             return None
         _LAST_EMIT = now
+        _LAST_SAID = (dyn, sq)
         rule_id = 'tactical_dynamic_%s' % dyn
         return _make_trigger_candidate(plan, rule_id, plan.get('phase', 'mid'))
     return None
@@ -2267,5 +2295,57 @@ def sanity_run_tactical_tests():
     tests.append((u'безопасный сектор' in dyn_txt.lower(), 'fallback_no_vague_sector'))
     if not dyn.get('target_square'):
         tests.append((not dyn.get('movement_blocked'), 'fallback_blocked_without_pos'))
+    tests.extend(_said_square_tests())
 
+    return tests
+
+
+def _said_square_tests():
+    """Метка переехала на новую клетку — текст совета обязан выйти (раньше гасился всегда)."""
+    global build_tactical_plan, _LAST_EMIT
+    tests = []
+    real_build = build_tactical_plan
+    snap = {'battle_time': 200, 'vehicle_class': 'mt', 'class': 'mt'}
+    plans = [
+        {'dynamic_intent': 'break_away', 'reason': 'flank_outnumbered', 'confidence': 80,
+         'target_square': 'D3', 'target_pos': [0.21, 0.32], 'marker': True, 'phase': 'mid',
+         'cooldown': 55, 'text': [u'На фланге вас меньше — откатывайся к своим!', u'Езжай на D3.']},
+    ]
+    try:
+        build_tactical_plan = lambda s: dict(plans[0])
+        reset_battle()
+        on_battle_tick(snap)  # метка уже стоит на D3 (как в бою: тик раньше триггера)
+        _LAST_EMIT = -999.0
+        cand = get_trigger_candidate(snap)
+        tests.append((not cand or cand.get('rule_id') != 'tactical_dynamic_break_away',
+                      'dynamic_text_after_marker_move'))
+        tests.append((cand is not None and u'откатывайся' not in u' '.join(cand.get('tactical_text') or []),
+                      'dynamic_text_has_advice'))
+        _LAST_EMIT = -999.0
+        tests.append((get_trigger_candidate(snap) is not None, 'dynamic_same_square_not_repeated'))
+        plans[0] = dict(plans[0], target_square='E2', target_pos=[0.15, 0.47])
+        _LAST_EMIT = -999.0
+        tests.append((get_trigger_candidate(snap) is None, 'dynamic_new_square_said_again'))
+    finally:
+        build_tactical_plan = real_build
+        reset_battle()
+    # «уходи» держится 15 с, мало HP / база — важнее
+    reset_battle()
+    s = {'battle_time': 200}
+    tests.append((_hold_break_away(s, 'break_away', 'flank_outnumbered') != ('break_away', 'flank_outnumbered'),
+                  'break_hold_set'))
+    s = {'battle_time': 207}
+    tests.append((_hold_break_away(s, 'rotate_flank', 'stale_no_impact') != ('break_away', 'flank_outnumbered'),
+                  'break_hold_beats_rotate_flank'))
+    tests.append((_hold_break_away(s, None, '') != ('break_away', 'flank_outnumbered'),
+                  'break_hold_when_enemies_blink'))
+    tests.append((_hold_break_away(s, 'survival_low_hp', 'low_hp')[0] != 'survival_low_hp',
+                  'break_hold_low_hp_wins'))
+    s = {'battle_time': 216}
+    tests.append((_hold_break_away(s, 'rotate_flank', 'stale_no_impact')[0] != 'rotate_flank',
+                  'break_hold_expires'))
+    s = {'battle_time': 100}
+    tests.append((_hold_break_away(s, None, '')[0] is not None, 'break_hold_no_leak_back_in_time'))
+    reset_battle()
+    tests.append((_hold_break_away({'battle_time': 207}, None, '')[0] is not None, 'break_hold_reset_battle'))
     return tests
