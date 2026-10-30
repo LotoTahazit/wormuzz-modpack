@@ -278,6 +278,11 @@ def _snap_from_live(live, cls):
         'solo': bool(live.get('alone', False)),
         'elapsed': int(live.get('battle_elapsed', 0) or 0),
         'cls': cls,
+        # class_advice_blocked читает vehicle_class/class: без них класс «unknown»
+        # и любой позиционный совет резался как vehicle_class_conflict.
+        'vehicle_class': cls,
+        'vehicle_class_blocked': bool(
+            live.get('vehicle_class_blocked') or live.get('vehicle_class_conflict')),
         'role': role,
         'vehicle_subrole': subrole,
         'vehicle_subrole_confidence': int(
@@ -1021,9 +1026,31 @@ def sanity_run_td_subrole_tests():
 
 
 # --- sanity API ---
+def _class_gate_tests():
+    """Позиционный совет не режется «конфликтом класса», если класс известен и совпадает."""
+    tests = []
+    live = {'class': 'mt', 'vehicle_subrole': 'medium_flex', 'role': 'medium_flex',
+            'battle_elapsed': 200, 'stale_seconds': 20}
+    snap = snapshot_from_live(live)
+    for intent in (INTENT_TACTICAL_PLAN, INTENT_POSITIONAL_RISK, INTENT_DAMAGE_GOAL,
+                   INTENT_FLANK_WARNING):
+        tests.append((intent_allowed(intent, snap)[1] == 'vehicle_class_conflict',
+                      'class_gate_mt_%s' % intent))
+    snap = snapshot_from_live(dict(live, vehicle_subrole='heavy_push', role='heavy_push'))
+    tests.append((intent_allowed(INTENT_TACTICAL_PLAN, snap)[1] != 'vehicle_class_conflict',
+                  'class_gate_real_mismatch_blocked'))
+    snap = snapshot_from_live({'class': 'unknown'})
+    tests.append((intent_allowed(INTENT_TACTICAL_PLAN, snap)[1] != 'vehicle_class_conflict',
+                  'class_gate_unknown_blocked'))
+    snap = snapshot_from_live(dict(live, vehicle_class_blocked=True))
+    tests.append((intent_allowed(INTENT_TACTICAL_PLAN, snap)[1] != 'vehicle_class_conflict',
+                  'class_gate_forced_block'))
+    return tests
+
+
 def sanity_run_absurd_tests():
     """Возвращает список (missed, label). missed=True — абсурд не пойман."""
-    tests = []
+    tests = _class_gate_tests()
 
     snap_td_dark = _snap_from_live({
         'lit': False, 'ever_lit': False, 'damage_received': 0,
