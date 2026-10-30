@@ -201,10 +201,15 @@ def _check_traffic_removed_and_responsive(res):
             res.fail('installer.iss: wormuzz.responsive_reticle purged unconditionally after install')
 
 
-_CHIME_SOUNDS = (196659818, 514927868)  # Sound XVM xvm_battleEnd_5_sec / _30_sec = таймер / сердцебиение
+# Sound XVM xvm_battleEnd_5_sec / _30_sec / _1_min / _2_min / _3_min = таймер / сердцебиение /
+# они же в последние 10 с / «банкрот»
+_CHIME_SOUNDS = (196659818, 514927868, 719097728, 599082073, 156386534)
 _CAPTURE_ALIASES = (('wormuzz_capture_timer', 'xvm_battleEnd_5_sec'),
                     ('wormuzz_capture_heartbeat', 'xvm_battleEnd_30_sec'),
-                    ('wormuzz_capture_off', ''))
+                    ('wormuzz_capture_off', ''),
+                    ('wormuzz_capture_timer_fast', 'xvm_battleEnd_1_min'),
+                    ('wormuzz_capture_heartbeat_fast', 'xvm_battleEnd_2_min'),
+                    ('wormuzz_capture_bankrupt', 'xvm_battleEnd_3_min'))
 _CHIME_BANKS = (
     'xvm/wg/res_mods/mods/shared_resources/xvm/audioww/xvm_wg.bnk',
     'xvm/lesta/res_mods/mods/shared_resources/xvm/audioww/xvm_lesta.bnk',
@@ -298,16 +303,46 @@ def _check_capture_sound_mod(res):
     src = os.path.join(INSTALLER_DIR, '..', 'wormuzz_capture_sound', 'src', 'res', 'scripts', 'client', 'gui', 'mods',
                        'mod_wormuzz_capture_sound.py')
     names = ('BigWorld', 'gui', 'gui.battle_control', 'gui.battle_control.controllers',
-             'gui.battle_control.controllers.team_bases_ctrl', 'gui.modsSettingsApi')
+             'gui.battle_control.controllers.team_bases_ctrl', 'gui.modsSettingsApi', 'SoundGroups')
     saved = dict((n, sys.modules.get(n)) for n in names)
     try:
         bw = types.ModuleType('BigWorld')
         bw.callback = lambda delay, fn: None
         tbc = types.ModuleType('gui.battle_control.controllers.team_bases_ctrl')
         tbc._BASE_CAPTURE_SOUND_NAME_ALLY, tbc._BASE_CAPTURE_SOUND_NAME_ENEMY = 'base_capture_1', 'base_capture_2'
+        played = []
+
+        class _Snd(object):
+            def __init__(self, name):
+                self.name, self.on = name, False
+
+            def play(self):
+                self.on = True
+                played.append(self.name)
+
+            def stop(self):
+                self.on = False
+
+        class _Ctrl(object):
+            """Как в клиенте: __sounds[baseTeam] — звук захвата; наша команда 1."""
+            def __init__(self):
+                self._BattleTeamsBasesController__sounds = {}
+                arena = type('DP', (object,), {'isEnemyTeam': lambda s, team: team != 1})()
+                self._BattleTeamsBasesController__battleCtx = type(
+                    'Ctx', (object,), {'getArenaDP': lambda s: arena})()
+
+            def invalidateTeamBasePoints(self, baseTeam, baseID, points, timeLeft, invadersCnt, capturingStopped):
+                pass
+
+            def invalidateTeamBaseCaptured(self, baseTeam, baseID):
+                self._BattleTeamsBasesController__sounds.pop(baseTeam, None)
+        tbc.BattleTeamsBasesController = _Ctrl
+        sg = types.ModuleType('SoundGroups')
+        sg.g_instance = type('G', (object,), {'getSound2D': lambda s, name: _Snd(name)})()
         for n in names[:5]:
             sys.modules[n] = types.ModuleType(n)
         sys.modules['BigWorld'] = bw
+        sys.modules['SoundGroups'] = sg
         sys.modules[names[4]] = tbc
         sys.modules[names[3]].team_bases_ctrl = tbc
         sys.modules.pop('gui.modsSettingsApi', None)
@@ -322,6 +357,44 @@ def _check_capture_sound_mod(res):
         mod._on_changed(mod.LINKAGE, {'enabled': False})
         if state() != ('base_capture_1', 'base_capture_2'):
             res.fail('capture_sound disabled must restore client siren: %s' % (state(),))
+        # 1.1.0: последние 10 с — вдвое чаще; «банкрот» при захвате нашей базы
+        mod._on_changed(mod.LINKAGE, {'enabled': True, 'ours': 0, 'enemy': 3, 'bankrupt': True})
+        c = _Ctrl()
+        snd = c._BattleTeamsBasesController__sounds
+        snd[1] = _Snd('wormuzz_capture_timer')
+        first = snd[1]
+        c.invalidateTeamBasePoints(1, 1, 60, 25, 2, False)
+        if snd[1] is not first:
+            res.fail('capture_sound: switched before the last 10 s')
+        c.invalidateTeamBasePoints(1, 1, 92, 8, 2, False)
+        if snd[1].name != 'wormuzz_capture_timer_fast' or first.on:
+            res.fail('capture_sound: last 10 s must switch to the fast timer: %s' % snd[1].name)
+        fast = snd[1]
+        c.invalidateTeamBasePoints(1, 1, 94, 6, 2, False)
+        if snd[1] is not fast:
+            res.fail('capture_sound: fast timer restarted on every update')
+        c.invalidateTeamBasePoints(1, 1, 94, 20, 1, False)
+        if snd[1].name != 'wormuzz_capture_timer':
+            res.fail('capture_sound: capture slowed down - back to normal tempo expected')
+        snd[2] = _Snd('wormuzz_capture_off')
+        c.invalidateTeamBasePoints(2, 1, 95, 5, 1, False)
+        if snd[2].name != 'wormuzz_capture_off':
+            res.fail('capture_sound: "off" must stay silent in the last 10 s')
+        del played[:]
+        c.invalidateTeamBaseCaptured(1, 1)
+        c.invalidateTeamBaseCaptured(1, 1)
+        if played != ['wormuzz_capture_bankrupt']:
+            res.fail('capture_sound: our base captured must play "bankrupt" once: %s' % played)
+        del played[:]
+        c.invalidateTeamBaseCaptured(2, 1)
+        if played:
+            res.fail('capture_sound: enemy base captured must not play "bankrupt"')
+        mod._on_changed(mod.LINKAGE, {'bankrupt': False})
+        c2 = _Ctrl()
+        c2.invalidateTeamBaseCaptured(1, 1)
+        if played:
+            res.fail('capture_sound: "bankrupt" off in settings must stay silent')
+        mod.fini()
         xc = read_text(os.path.join(INSTALLER_DIR, 'EXPROMT_MAX', 'sounds.xc'))
         for _, ev in mod._CHOICES:
             if ev and not re.search(r'"%s"\s*:' % ev, xc):

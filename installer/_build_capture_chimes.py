@@ -5,7 +5,9 @@
 когда захват прекращается. Мод wormuzz.capture_sound подставляет вместо base_capture_* имена
 wormuzz_capture_timer / _heartbeat / _off, EXPROMT sounds.xc (XVM soundMapping) отправляет их в события
 xvm_battleEnd_5_sec / xvm_battleEnd_30_sec / тишину. Эти события XVM в EXPROMT выключены; скрипт кладёт
-в банк XVM на их место дорожки по 2 минуты. Новых объектов в банк не добавляем: меняются только DIDX/DATA
+в банк XVM на их место дорожки по 2 минуты. Последние 10 секунд захвата мод переключает на ту же дорожку
+вдвое чаще (wormuzz_capture_*_fast -> xvm_battleEnd_1_min / _2_min), а захват нашей базы — «банкрот»
+(wormuzz_capture_bankrupt -> xvm_battleEnd_3_min, свой синтез: нисходящие «духовые», не запись из передачи). Новых объектов в банк не добавляем: меняются только DIDX/DATA
 и у двух Sound-объектов кодек Vorbis -> PCM и размер. Повторный запуск даёт тот же результат.
 
   python _build_capture_chimes.py [папка для wav-превью]
@@ -37,6 +39,14 @@ DRUM = ((1.0, 1.0, 0.20), (1.5, 0.25, 0.10), (2.4, 0.08, 0.05))  # глухой 
 # Sound-объекты XVM: событие xvm_battleEnd_5_sec -> 196659818, xvm_battleEnd_30_sec -> 514927868
 SOUND_TIMER = 196659818  # «тук» раз в секунду
 SOUND_HEARTBEAT = 514927868  # «тум-тум» каждые 1,6 с
+# xvm_battleEnd_1_min / _2_min / _3_min (тоже выключены в EXPROMT)
+SOUND_TIMER_FAST = 719097728  # последние 10 с: «тук» раз в полсекунды, на тон выше
+SOUND_HEARTBEAT_FAST = 599082073  # последние 10 с: «тум-тум» вдвое чаще
+SOUND_BANKRUPT = 156386534  # нашу базу захватили: «банкрот»
+FAST_LENGTH = 20.0  # хватает с запасом: игра глушит звук, когда захват кончился или сбит
+PEAK = 0.9  # громкость дорожек (доля полной шкалы); было 0.6 / 0.7 — тонуло в бою
+PEAK_FAST = 0.95
+BRASS = ((1, 1.0), (2, 0.62), (3, 0.45), (4, 0.3), (5, 0.2), (6, 0.12), (7, 0.07))
 
 
 def _hit(freq, partials, seconds, attack, sweep=None):
@@ -52,32 +62,69 @@ def _hit(freq, partials, seconds, attack, sweep=None):
     return out
 
 
-def _loop(cycle, period, peak):
-    """Один такт, повторённый до LENGTH; все такты одинаковые."""
+def _loop(cycle, period, peak, length=LENGTH):
+    """Один такт, повторённый до length; все такты одинаковые."""
     step = int(period * SR)
     cycle = (cycle + [0.0] * step)[:step]
     g = peak / max(abs(v) for v in cycle)
     one = [int(round(v * g * 32767)) for v in cycle]
-    count = int(LENGTH / period)
+    count = int(length / period)
     return struct.pack('<%dh' % (step * count), *(one * count))
 
 
 def _timer():
-    return _loop(_hit(520.0, WOOD, 0.3, 0.002), 1.0, 0.6)
+    return _loop(_hit(520.0, WOOD, 0.3, 0.002), 1.0, PEAK)
 
 
-def _heartbeat():
+def _timer_fast():
+    return _loop(_hit(620.0, WOOD, 0.3, 0.002), 0.5, PEAK_FAST, FAST_LENGTH)
+
+
+def _beat(gap_s):
     beat = _hit(90.0, DRUM, 1.2, 0.003, lambda t: 1.0 + 0.45 * math.exp(-t / 0.035))
-    gap = int(0.22 * SR)
+    gap = int(gap_s * SR)
     cycle = [0.0] * (gap + len(beat))
     for k, v in enumerate(beat):
         cycle[k] += v
         cycle[gap + k] += v
-    return _loop(cycle, 1.6, 0.7)
+    return cycle
+
+
+def _heartbeat():
+    return _loop(_beat(0.22), 1.6, PEAK)
+
+
+def _heartbeat_fast():
+    return _loop(_beat(0.18), 0.8, PEAK_FAST, FAST_LENGTH)
+
+
+def _bankrupt():
+    """«Банкрот»: четыре нисходящие ноты «духовых», последняя тянется с вибрато и гаснет (~3,6 с)."""
+    notes = ((392.0, 0.0, 0.40), (370.0, 0.48, 0.40), (349.2, 0.96, 0.40), (329.6, 1.44, 2.1))
+    total = int(3.7 * SR)
+    out = [0.0] * total
+    for i, (freq, start, dur) in enumerate(notes):
+        last = i == len(notes) - 1
+        n0, n = int(start * SR), int(dur * SR)
+        ph = 0.0
+        for k in range(n):
+            t = k / float(SR)
+            vib = 1.0 + (0.018 * math.sin(2 * math.pi * 5.5 * t) * min(1.0, t / 0.4) if last else 0.0)
+            ph += 2 * math.pi * freq * vib / SR
+            env = min(1.0, t / 0.03)  # атака
+            env *= math.exp(-t / 1.4) if last else (1.0 if t < dur - 0.06 else max(0.0, (dur - t) / 0.06))
+            wah = 0.55 + 0.45 * min(1.0, t / 0.12)  # «уа» в начале ноты
+            v = sum(a * math.sin(h * ph) for h, a in BRASS)
+            if n0 + k < total:
+                out[n0 + k] += v * env * wah
+    g = PEAK / max(abs(v) for v in out)
+    return struct.pack('<%dh' % total, *[int(round(v * g * 32767)) for v in out])
 
 
 def sounds():
-    return {SOUND_TIMER: _timer(), SOUND_HEARTBEAT: _heartbeat()}
+    return {SOUND_TIMER: _timer(), SOUND_HEARTBEAT: _heartbeat(),
+            SOUND_TIMER_FAST: _timer_fast(), SOUND_HEARTBEAT_FAST: _heartbeat_fast(),
+            SOUND_BANKRUPT: _bankrupt()}
 
 
 def wem_pcm(pcm):
@@ -149,7 +196,9 @@ def main():
     pcm = sounds()
     preview_dir = sys.argv[1] if len(sys.argv) > 1 else None
     if preview_dir:
-        names = {SOUND_TIMER: 'capture_timer.wav', SOUND_HEARTBEAT: 'capture_heartbeat.wav'}
+        names = {SOUND_TIMER: 'capture_timer.wav', SOUND_HEARTBEAT: 'capture_heartbeat.wav',
+                 SOUND_TIMER_FAST: 'capture_timer_fast.wav', SOUND_HEARTBEAT_FAST: 'capture_heartbeat_fast.wav',
+                 SOUND_BANKRUPT: 'capture_bankrupt.wav'}
         for sid, data in pcm.items():
             with open(os.path.join(preview_dir, names[sid]), 'wb') as f:
                 f.write(wav_preview(data))
