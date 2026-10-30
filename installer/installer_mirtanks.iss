@@ -71,7 +71,7 @@ Name: "rvf\smartcoach"; Description: "  • Позиция на старте б�
 Name: "xvm"; Description: "▶ XVM 13 (под Мир танков)"; Types: custom
 Name: "xvm\expromt"; Description: "  • EXPROMT_MAX (основной XVM-конфиг wormuZZ)"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (макрос wormuZZ, battleLabels)"; Types: custom
-Name: "xvm\capturesound"; Description: "  • Звук захвата базы: таймер вместо сирены (wormuZZ)"; Types: custom
+Name: "xvm\capturesound"; Description: "  • Звуки: захват базы и выстрел чужой арты (wormuZZ)"; Types: custom
 
 [Files]
 ; Превью компонентов (страница выбора): генератор branding\previews\_build_previews.py
@@ -98,7 +98,8 @@ Source: "Винтик\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Comp
 Source: "mir_tanki_mods\xp_convert_filter\mods\payload\wormuzz.xp_convert_filter.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\ballistic_reticle\mods\payload\wormuzz.ballistic_reticle.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\no_elevate\mods\payload\wormuzz.no_elevate.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\noelevate"; Flags: ignoreversion skipifsourcedoesntexist
-; Звук захвата базы (wormuzz.capture_sound 1.0.0): звуки — банк XVM + EXPROMT sounds.xc, поэтому компонент внутри xvm.
+; Звуки боя (wormuzz.capture_sound 1.3.0): захват базы (таймер, 10 с, «банкрот») и выстрел чужой арты;
+;   звуки — банк XVM + EXPROMT sounds.xc, поэтому компонент внутри xvm.
 Source: "mir_tanki_mods\capture_sound\mods\payload\wormuzz.capture_sound.mtmod"; DestDir: "{code:GetModsDir}"; Components: "xvm\capturesound"; Flags: ignoreversion
 Source: "mir_tanki_mods\nidin_setup\mods\payload\wormuzz.nidin_setup.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
@@ -232,8 +233,10 @@ begin
     12: Txt := 'XVM 14 (Lesta): движок интерфейса — статистика в ушах, маркеры, миникарта. Сам по себе ничего не меняет, настройки — в EXPROMT_MAX ниже.';
     13: Txt := 'EXPROMT_MAX: уши со статистикой, точка засвета у врагов, миникарта, лог урона, кнопка «F10 / Случайный танк» и остальной конфиг wormuZZ.';
     14: Txt := 'Тащометр: шкала «насколько ты тащишь» в бою (урон, фраги, захват, ассисты, танкование). Перетаскивается мышью.';
-    15: Txt := 'Звук захвата базы (wormuZZ): вместо сирены (похожа на воздушную тревогу) — негромкий «таймер»: «тук» раз в секунду, пока захватывают нашу базу. Когда базу захватываем мы — без звука.' + #13#10 + #13#10
-      + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — отдельно для нашей базы и базы врага: таймер, сердцебиение, сирена (как в игре) или без звука. Окно настроек ставится вместе с Винтиком или Отметками.' + #13#10 + #13#10
+    15: Txt := 'Звуки боя (wormuZZ).' + #13#10 + #13#10
+      + 'Захват базы: вместо сирены (похожа на воздушную тревогу) — негромкий «таймер»: «тук» раз в секунду, пока захватывают нашу базу, а последние 10 секунд — вдвое чаще. Базу всё-таки взяли — звук «банкрот». Когда базу захватываем мы — без звука.' + #13#10 + #13#10
+      + 'Выстрел чужой арты: курица или детское «пиу» — каждый раз другой звук. Чем ближе к тебе летит снаряд, тем громче: издалека тихо, в тебя — во весь голос. Своя арта молчит.' + #13#10 + #13#10
+      + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — звук для нашей базы и базы врага (таймер, сердцебиение, сирена или без звука), «банкрот» и выстрел арты (курица, «пиу», вперемешку или выключено). Окно настроек ставится вместе с Винтиком или Отметками.' + #13#10 + #13#10
       + 'Звуки лежат в банке XVM, поэтому нужен XVM с EXPROMT_MAX.';
   end;
   CompDescLabel.Text := Txt;

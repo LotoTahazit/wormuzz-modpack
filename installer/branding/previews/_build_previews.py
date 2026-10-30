@@ -226,17 +226,22 @@ def draw_responsive(d):
 
 
 def draw_capture(d):
-    ctext(d, (144, 40), 'захватывают нашу базу: 60%', 12)
-    d.rounded_rectangle([24, 50, 264, 62], 4, fill='#2B3038', outline=GREY)
-    d.rectangle([26, 52, 26 + int(236 * 0.6), 60], fill=GOLD)
-    y0 = 100
+    ctext(d, (144, 37), 'захватывают нашу базу: 60%', 12)
+    d.rounded_rectangle([24, 45, 264, 55], 4, fill='#2B3038', outline=GREY)
+    d.rectangle([26, 47, 26 + int(236 * 0.6), 53], fill=GOLD)
+    y0 = 74
     pts = []
     for i in range(4):
         x = 24 + i * 60
-        pts += [(x, y0), (x + 18, y0), (x + 24, y0 - 22), (x + 30, y0 + 10), (x + 36, y0), (x + 60, y0)]
+        pts += [(x, y0), (x + 18, y0), (x + 23, y0 - 13), (x + 28, y0 + 6), (x + 33, y0), (x + 60, y0)]
     d.line(pts, fill=GREEN, width=2)
-    ctext(d, (144, 128), 'таймер · сердцебиение · без сирены', 12)
-    ctext(d, (144, 148), 'выбор — в «Настройка модификаций»', 11, GREY)
+    ctext(d, (144, 94), 'таймер · сердцебиение · «банкрот»', 12)
+    ctext(d, (144, 115), 'чужая арта: курица / «пиу»', 12, GOLD, True)
+    for i in range(4):
+        x = 60 + i * 9
+        d.rectangle([x, 136 - 4 - i * 3, x + 5, 136], fill=GOLD if i == 3 else GREEN)
+    d.text((104, 128), 'ближе снаряд — громче', font=font(11), fill=WHITE)
+    ctext(d, (144, 151), 'выбор — в «Настройка модификаций»', 11, GREY)
 
 
 CARDS = {
@@ -251,7 +256,7 @@ CARDS = {
     'noelevate': ('Без задирания пушки', draw_noelevate), 'nidin': ('NIDIN — полевая модернизация', draw_nidin),
     'advisor': ('Советник по танку', draw_advisor), 'smartcoach': ('Позиция на старте', draw_smartcoach), 'xvm': ('XVM + EXPROMT_MAX', draw_xvm),
     'expromt': ('EXPROMT_MAX — уши и логи', draw_xvm), 'tach': ('Тащометр', draw_tach),
-    'capture': ('Звук захвата базы', draw_capture),
+    'capture': ('Звуки: захват базы и арта', draw_capture),
 }
 
 
