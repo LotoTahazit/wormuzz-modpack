@@ -21,6 +21,7 @@ alwaysApply: true
   - Полный HTML в **`format`**: `<font face='Arial' size='22' color='{{c:spotted}}'>•</font>` (не заменять на «только `color` + `textFormat`» без проверки в клиенте).
   - Позиция-эталон: **`x: -6`**, **`y: 2`**, **`align`/`valign`** как в текущем файле; подгонять только мелкими шагами.
 - Не добавлять у точки **`width` / `height` / `bgColor` / `borderColor` / `src`** без необходимости.
+- **Название танка — как в игре:** **`{{vehicle}}`** (короткое имя из клиента, по-русски), без `py:title`. НЕ **`{{vehicle-short}}`** (сокращения XVM «Prog65», «Ob.430U») и НЕ шрифт **`face='mono'`** для названия (ZurichCondMono без кириллицы → квадратики). В **`medium`** (Alt) WN8 — отдельная колонка: **`standardFields` `[ "frags", "nick", "vehicle" ]`**, `vehicleFormat*` = WN8 (mono, цифры). В **`vehicleNames.xc`** все замены **`null`**.
 
 ## colors.xc
 

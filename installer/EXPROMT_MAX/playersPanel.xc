@@ -80,15 +80,15 @@
       "removeSquadIcon": false,
       "removeSpottedIndicator": true,
       "font": { "name": "Tahoma", "size": 14 },
-      "nickFormatLeft": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font size='13' color='{{c:wn8|#C8C4BC}}'>{{py:title('{{vehicle-short}}')}}</font></font>",
-      "nickFormatRight": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font size='13' color='{{c:wn8|#C8C4BC}}'>{{py:title('{{vehicle-short}}')}}</font></font>",
+      "nickFormatLeft": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font size='13' color='{{c:wn8|#C8C4BC}}'>{{vehicle%.18s~..}}</font></font>",
+      "nickFormatRight": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font size='13' color='{{c:wn8|#C8C4BC}}'>{{vehicle%.18s~..}}</font></font>",
       "extraFieldsLeft": [ ${"def.earsClassTint"}, ${"def.earsClassLabel"} ],
       "extraFieldsRight": [ ${"def.earsClassTint"}, ${"def.earsClassLabel"}, ${"def.earsEnemySpotDot"} ]
     },
     // Режим на ALT: танк + число WN8. Ближе к центру экрана: левые уши — WN8 справа, правые — WN8 слева.
     "medium": {
       "enabled": true,
-      "standardFields": [ "frags", "nick" ],
+      "standardFields": [ "frags", "nick", "vehicle" ],
       "width": 302,
       "height": 46,
       "gap": 2,
@@ -100,12 +100,20 @@
       "fragsOffsetXRight": 0,
       "fragsFormatLeft": "<font face='Tahoma' size='12' color='#5CB85C' alpha='{{alive?#FF|#40}}'>{{frags}}</font>",
       "fragsFormatRight": "<font face='Tahoma' size='12' color='#C07070' alpha='{{alive?#FF|#40}}'>{{frags}}</font>",
-      "nickMinWidth": 160,
-      "nickMaxWidth": 240,
+      // Название танка — как в игре ({{vehicle}} = короткое имя из клиента, по-русски); шрифт панели (Tahoma),
+      // в 'mono' нет кириллицы — были квадратики. {{vehicle-short}} — сокращения XVM («Prog65», «Ob.430U»), не берём.
+      "nickMinWidth": 112,
+      "nickMaxWidth": 124,
       // Large / medium: левые и правые уши — одинаковые extraFields и (в medium) одинаковый nickFormat.
-      "nickFormatLeft": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font face='mono' size='13' color='{{c:wn8|#C8C4BC}}'>{{py:title('{{vehicle-short}}')%-9.9s~..}}</font> <font face='mono' size='13' color='{{c:wn8}}'>{{wn8%4d|----}}</font></font>",
+      "nickFormatLeft": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font size='13' color='{{c:wn8|#C8C4BC}}'>{{vehicle%.15s~..}}</font></font>",
       // Правая панель — тот же порядок полей и тот же формат ника, что слева (Alt).
-      "nickFormatRight": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font face='mono' size='13' color='{{c:wn8|#C8C4BC}}'>{{py:title('{{vehicle-short}}')%-9.9s~..}}</font> <font face='mono' size='13' color='{{c:wn8}}'>{{wn8%4d|----}}</font></font>",
+      "nickFormatRight": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font size='13' color='{{c:wn8|#C8C4BC}}'>{{vehicle%.15s~..}}</font></font>",
+      // WN8 — своя колонка (стандартное поле "vehicle"): ровно под друг другом, у иконки танка.
+      "vehicleWidth": 40,
+      "vehicleOffsetXLeft": 0,
+      "vehicleOffsetXRight": 0,
+      "vehicleFormatLeft": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font face='mono' size='13' color='{{c:wn8}}'>{{wn8%4d|----}}</font></font>",
+      "vehicleFormatRight": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font face='mono' size='13' color='{{c:wn8}}'>{{wn8%4d|----}}</font></font>",
       "extraFieldsLeft": [ ${"def.earsClassTint"}, ${"def.earsClassLabel"} ],
       "extraFieldsRight": [ ${"def.earsClassTint"}, ${"def.earsClassLabel"}, ${"def.earsEnemySpotDot"} ]
     }
