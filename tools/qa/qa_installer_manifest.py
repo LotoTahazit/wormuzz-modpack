@@ -340,19 +340,29 @@ def _check_reticle_preset_lesta(res):
     saved = dict((n, sys.modules.get(n)) for n in names)
     old_cwd = os.getcwd()
     tmp = tempfile.mkdtemp(prefix='wormuzz_qa_reticle_')
-    known = ('arcade', 'sniper', 'contour', 'contourPenetrableZone', 'contourImpenetrableZone')
+    known = ('arcade', 'sniper', 'contour', 'contourPenetrableZone', 'contourImpenetrableZone',
+             'horStabilizationSnp', 'enableOpticalSnpEffect', 'increasedZoom', 'sniperZoom')
+
+    class SettingAbstract(object):
+        """Как в клиенте: настройки нет — заглушка, не None."""
+
+    class _Options(object):
+        indices = dict((n, i) for i, n in enumerate(known))
+
+        def getSetting(self, name):
+            return object() if name in known else SettingAbstract()
 
     class _Core(object):
         def __init__(self):
             self.vals = {'arcade': {'net': 100, 'gunTagType': 3}, 'sniper': {'net': 100, 'cassette': 0},
-                         'contour': 0, 'contourPenetrableZone': 2, 'contourImpenetrableZone': 1}
+                         'contour': 0, 'contourPenetrableZone': 2, 'contourImpenetrableZone': 1,
+                         'horStabilizationSnp': False, 'enableOpticalSnpEffect': True, 'increasedZoom': False,
+                         'sniperZoom': 0}
             self.applied = []
-            self.options = self
+            self.options = _Options()
 
         def getSetting(self, name):
-            if self.options is self and name in known:
-                return self.vals.get(name)
-            return None
+            return self.vals.get(name)
 
         def applySettings(self, diff):
             self.applied.append(sorted(diff))
@@ -439,14 +449,18 @@ def _check_reticle_preset_lesta(res):
         synced[0] = True
         while cbs:
             cbs.pop(0)()
-        want = ['arcade', 'contour', 'contourImpenetrableZone', 'contourPenetrableZone', 'sniper']
+        want = ['arcade', 'contour', 'contourImpenetrableZone', 'contourPenetrableZone', 'enableOpticalSnpEffect',
+                'horStabilizationSnp', 'increasedZoom', 'sniper', 'sniperZoom']
         if core.applied != [want]:
             res.fail('reticle preset (Lesta): expected one apply of %r (no armorFlashlight), got %r' % (want, core.applied))
         a = core.vals.get('arcade') or {}
         if a.get('net') != 0 or a.get('gunTagType') != 6 or (core.vals.get('sniper') or {}).get('cassette') != 100:
             res.fail('reticle preset (Lesta): values from reticle_preset_lesta.xml not applied: %r' % (core.vals,))
+        if (not core.vals['horStabilizationSnp'] or core.vals['enableOpticalSnpEffect']
+                or not core.vals['increasedZoom'] or core.vals['sniperZoom'] != 1):
+            res.fail('reticle preset (Lesta): sniper stabilization/lens/zoom not applied: %r' % (core.vals,))
         if not os.path.isfile(marker):
-            res.fail('reticle preset (Lesta): marker not written after apply')
+            res.fail('reticle preset (Lesta): marker not written after apply (unknown settings counted?)')
         core.vals['sniper'] = dict(core.vals['sniper'], net=100)  # игрок сам поменял прицел
         _run(False)
         if len(core.applied) != 1:

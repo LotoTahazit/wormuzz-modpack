@@ -6,7 +6,8 @@ Lesta (Мир танков): reticle_preset_lesta.xml → через настр�
   «Настройки»: прицел и обводка хранятся на сервере аккаунта, правка preferences.xml их не меняет
   (и путь там BigWorld.getPreferencesFilePath без wg_ — раньше «preferences.xml not found»).
   Только после синхронизации настроек с сервером; один раз — потом свой прицел игрока не трогаем
-  (метка wormuzz_reticle_lesta_applied.txt рядом с preferences.xml).
+  (метка wormuzz_reticle_lesta_applied.txt рядом с preferences.xml). Кроме меток прицела и обводки —
+  снайпер: стабилизация, без эффекта оптики, доп. приближения, вход x2 (_LESTA_EXTRA_TAGS).
 PyMacro: os/sys не использовать (XVM parser).
 """
 from __future__ import print_function
@@ -283,6 +284,7 @@ def _take_hook_once():
 
 
 _LESTA_MARKER = 'wormuzz_reticle_lesta_applied.txt'
+_LESTA_EXTRA_TAGS = ('horStabilizationSnp', 'enableOpticalSnpEffect', 'increasedZoom', 'sniperZoom')
 _LESTA_SYNC_TRIES = 60
 _lesta_tries = [0]
 
@@ -304,6 +306,34 @@ def _lesta_prefs_path():
             if _isfile(p):
                 return p
     return None
+
+
+def _load_lesta_preset(preset_rel):
+    px = _find_preset_xml(preset_rel)
+    if not px:
+        return None
+    try:
+        rp = _et().parse(px).getroot().find('replayPrefs')
+        if rp is None:
+            return None
+        vals = {}
+        for tag in _REPLAY_TAGS + _LESTA_EXTRA_TAGS:
+            el = rp.find(tag)
+            if el is not None and el.text:
+                vals[tag] = el.text.strip()
+        return vals or None
+    except Exception as ex:
+        _log(u'preset load failed: ' + unicode(ex))
+        return None
+
+
+def _has_setting(core, tag):
+    """Настройка есть в этом клиенте (для чужой Lesta getSetting даёт SettingAbstract, не None)."""
+    indices = getattr(core.options, 'indices', None)
+    if indices is not None:
+        return tag in indices
+    setting = core.options.getSetting(tag)
+    return setting is not None and type(setting).__name__ != 'SettingAbstract'
 
 
 def _decode_preset(preset):
@@ -338,7 +368,7 @@ def _try_apply_lesta():
         else:
             _log('skip (Lesta): account settings not synced')
         return
-    preset = _load_preset_values(_client_cfg()[0])
+    preset = _load_lesta_preset(_client_cfg()[0])
     if not preset:
         _log('skip (Lesta): reticle preset xml not found')
         return
@@ -350,7 +380,7 @@ def _try_apply_lesta():
     want = {}
     for tag, val in _decode_preset(preset).items():
         try:
-            if core.options.getSetting(tag) is not None:
+            if _has_setting(core, tag):
                 want[tag] = val
         except Exception:
             pass  # armorFlashlight* в «Мире танков» нет

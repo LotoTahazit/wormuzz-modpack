@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- replayPrefs для Lesta (Мир танков): общие ключи с WG — те же значения, что reticle_preset_wg.xml -->
+<!-- replayPrefs для Lesta (Мир танков): общие ключи с WG — те же значения, что reticle_preset_wg.xml;
+     + снайпер как у автора в WG: горизонтальная стабилизация, без эффекта оптики, доп. приближения, вход x2.
+     В игре ставит wormuzz_reticle_preset.py через настройки (они на сервере аккаунта), один раз. -->
 <wormuzzReticlePreset version="1" clientVersion="1.42.0">
 	<replayPrefs>
 		<arcade>KGRwMQpTJ3JlbG9hZGVyVGltZXInCnAyCkwxMDBMCnNTJ2d1blRhZ1R5cGUnCnAzCkk2CnNTJ3pvb21JbmRpY2F0b3InCnA0CkkxMDAKc1MnZ3VuVGFnJwpwNQpJMTAwCnNTJ2NlbnRyYWxUYWdUeXBlJwpwNgpMMTBMCnNTJ2Nhc3NldHRlJwpwNwpJMTAwCnNTJ25ldFR5cGUnCnA4CkkwCnNTJ21peGluZycKcDkKSTEwMApzUydtaXhpbmdUeXBlJwpwMTAKTDNMCnNTJ3JlbG9hZGVyJwpwMTEKSTAKc1MnY2VudHJhbFRhZycKcDEyCkkxMDAKc1MnbmV0JwpwMTMKSTAKc1MnY29uZGl0aW9uJwpwMTQKSTAKcy4=</arcade>
@@ -12,5 +14,9 @@
 		<armorFlashlightOpacity>STEKLg==</armorFlashlightOpacity>
 		<armorFlashlightFill>STAKLg==</armorFlashlightFill>
 		<armorFlashlightResolutionScaling>STAKLg==</armorFlashlightResolutionScaling>
+		<horStabilizationSnp>STEKLg==</horStabilizationSnp>
+		<enableOpticalSnpEffect>STAKLg==</enableOpticalSnpEffect>
+		<increasedZoom>STEKLg==</increasedZoom>
+		<sniperZoom>STEKLg==</sniperZoom>
 	</replayPrefs>
 </wormuzzReticlePreset>
