@@ -761,11 +761,23 @@ def _tick(token):
         pass
 
 
+def _replay_playing():
+    try:
+        import BattleReplay
+        ctrl = getattr(BattleReplay, 'g_replayCtrl', None)
+        return bool(ctrl is not None and ctrl.isPlaying)
+    except Exception:
+        return False
+
+
 def _on_avatar_ready(*_a, **_k):
     global _live, _token
     _token += 1
     _live = None
     if not learning_enabled():
+        return
+    if _replay_playing():
+        _log('session skipped reason=replay')
         return
     try:
         import BigWorld
