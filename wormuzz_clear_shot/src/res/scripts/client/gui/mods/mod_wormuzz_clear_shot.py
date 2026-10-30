@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """Подсветка на миникарте прострела (wormuZZ).
 
+v1.4.2: иконка горит ровно (highlight) и раз в _PULSE_EVERY вспыхивает ванильной анимацией
+  «враг обнаружен» (firstEnemy / enemySPG — getSpottedAnimation, не пинг союзника). В 1.4.1
+  мигание highlight/unhighlight на глаз не видно — свет стоял ровно.
 v1.4.1: подсветка иконки ПУЛЬСИРУЕТ (горит _PULSE_ON, гаснет _PULSE_OFF), пока есть прострел.
 v1.4.0: враг с прострелом просто ЗАГОРАЕТСЯ на миникарте — своя подсветка иконки
   (VehicleMinimapEntry.highlight()/unhighlight(), как при наведении на игрока в ушах).
@@ -26,7 +29,7 @@ v1.3.5: Turret/gun peek counts as clear shot again.
   Do NOT restore blind high dy=1.7 tip points from 1.3.3.
 v1.3.4: hull/center only + static/dynamic rock guards (missed turret peeks).
 v1.3.3: require first hit == enemy (still FP over rocks via high points).
-Drawing: ONLY VehicleEntry.highlight() on the minimap (no ATTENTION entry, no ping animation).
+Drawing: VehicleEntry.highlight() + spotted flash (firstEnemy/enemySPG) on the minimap; no ATTENTION entry.
 Does NOT draw 3D tank silhouette (that is vanilla/XVM spotted outline).
 """
 from __future__ import print_function
@@ -36,7 +39,7 @@ import logging
 import BigWorld
 import Math
 
-_VERSION = '1.4.1'
+_VERSION = '1.4.2'
 _log = logging.getLogger('wormuzz.clear_shot')
 
 PERIOD = 0.2
@@ -44,9 +47,10 @@ _LOG_EVERY = 3.0
 _DEBUG_EVERY = 1.0  # per-enemy LOS debug throttle
 # Hit must land within this of aim-point distance to count as "on enemy"
 _HIT_DIST_SLACK = 3.5
-# Пульс подсветки иконки врага: горит / гаснет, с
-_PULSE_ON = 0.6
-_PULSE_OFF = 0.4
+# Вспышка иконки врага «враг обнаружен», с (как в 1.3.7); пинги союзников — другие анимации
+_PULSE_EVERY = 0.7
+_ANIM_DEFAULT = 'firstEnemy'
+_ANIM_SPG = 'enemySPG'
 # Muzzle farther than this from own tank = bogus origin (local offset etc.)
 _MUZZLE_MAX_M = 15.0
 
@@ -58,7 +62,7 @@ except ImportError:
     _LOF_OK = False
 
 _running = False
-# vid -> [id иконки на миникарте, горит ли, когда переключили] (иконка пересоздаётся — зажигаем заново)
+# vid -> [id иконки на миникарте, когда вспыхнула] (иконка пересоздаётся — зажигаем заново)
 _lit = {}
 # vid -> последний залогированный статус прострела (лог только при смене)
 _los_state = {}
@@ -542,14 +546,31 @@ def _set_light(plugin, eid, on):
         return False
 
 
+def _anim_for(entry):
+    try:
+        if entry.getClassTag() == 'SPG':
+            return _ANIM_SPG
+    except Exception:
+        pass
+    return _ANIM_DEFAULT
+
+
+def _set_anim(plugin, eid, anim):
+    try:
+        plugin._invoke(eid, 'setAnimation', anim)
+    except Exception:
+        pass
+
+
 def _unlight(plugin, vid):
     st = _lit.pop(vid, None)
     if st:
         _set_light(plugin, st[0], False)
+        _set_anim(plugin, st[0], '')
 
 
 def _light(plugin, vid, entry, now):
-    """Зажечь и дальше пульсировать: горит _PULSE_ON, гаснет _PULSE_OFF."""
+    """Зажечь иконку и раз в _PULSE_EVERY вспыхнуть «враг обнаружен»."""
     eid = _entry_id(entry)
     if not eid:
         return False
@@ -557,11 +578,11 @@ def _light(plugin, vid, entry, now):
     if st is None or st[0] != eid:
         if not _set_light(plugin, eid, True):
             return False
-        _lit[vid] = [eid, True, now]
-        return True
-    on, at = st[1], st[2]
-    if now - at >= (_PULSE_ON if on else _PULSE_OFF) and _set_light(plugin, eid, not on):
-        st[1], st[2] = not on, now
+        st = _lit[vid] = [eid, None]
+    if st[1] is None or now - st[1] >= _PULSE_EVERY:
+        _set_anim(plugin, eid, '')
+        _set_anim(plugin, eid, _anim_for(entry))
+        st[1] = now
     return True
 
 
@@ -685,8 +706,8 @@ def _on_battle(*_a, **_k):
     _last_log = 0.0
     _last_debug = 0.0
     BigWorld.callback(0.3, _tick)
-    _info('v%s armed icon highlight pulse %.1f/%.1f (hull/turret/gun LOS + static check)' % (
-        _VERSION, _PULSE_ON, _PULSE_OFF))
+    _info('v%s armed icon highlight + spotted pulse %.1fs (hull/turret/gun LOS + static check)' % (
+        _VERSION, _PULSE_EVERY))
 
 
 def _on_leave(*_a, **_k):

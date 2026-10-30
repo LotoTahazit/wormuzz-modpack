@@ -463,15 +463,18 @@ def _check_clear_shot(cs, stubs, res):
 
 
 def _check_clear_shot_light(cs, stubs, res, Veh):
-    """1.4.1: подсветка иконки врага пульсирует, гаснет без прострела; никаких ATTENTION-значков."""
+    """1.4.2: иконка горит (highlight) и вспыхивает «враг обнаружен»; без прострела гаснет; без ATTENTION."""
     bw = stubs['BigWorld']
 
     class _Entry(object):
-        def __init__(self, eid):
-            self.eid = eid
+        def __init__(self, eid, tag='mediumTank'):
+            self.eid, self.tag = eid, tag
 
         def getID(self):
             return self.eid
+
+        def getClassTag(self):
+            return self.tag
 
         def isActive(self):
             return True
@@ -497,6 +500,7 @@ def _check_clear_shot_light(cs, stubs, res, Veh):
     pl = _Plugin()
     old_plugin = cs._plugin
     cs._plugin = pl
+    pulse = [(101, 'setAnimation', ''), (101, 'setAnimation', 'firstEnemy')]
 
     def tick(dt, wanted=(11,)):
         clock[0] += dt
@@ -504,25 +508,27 @@ def _check_clear_shot_light(cs, stubs, res, Veh):
     try:
         cs._lit.clear()
         tick(0.0)
-        tick(0.2)  # ещё горит
-        if pl.calls != [(101, 'highlight')]:
-            res.fail('clear_shot: clear enemy must light up first, got %r' % (pl.calls,))
-        tick(cs._PULSE_ON)
-        tick(cs._PULSE_OFF)
-        if pl.calls[1:] != [(101, 'unhighlight'), (101, 'highlight')]:
-            res.fail('clear_shot: enemy icon light must pulse on/off: %r' % (pl.calls,))
-        pl._entries[11] = _Entry(102)  # иконку пересоздали (вышел/вошёл в засвет)
+        tick(0.2)  # горит, до следующей вспышки рано
+        if pl.calls != [(101, 'highlight')] + pulse:
+            res.fail('clear_shot: clear enemy must light up and flash once, got %r' % (pl.calls,))
+        tick(cs._PULSE_EVERY)
+        if pl.calls[3:] != pulse:
+            res.fail('clear_shot: enemy icon must pulse (spotted flash) while clear: %r' % (pl.calls,))
+        if any(c[1] == 'unhighlight' for c in pl.calls):
+            res.fail('clear_shot: light must stay on while the line of fire lasts: %r' % (pl.calls,))
+        pl._entries[11] = _Entry(102, 'SPG')  # иконку пересоздали; арта — своя анимация
         tick(0.2)
-        if pl.calls[-1] != (102, 'highlight'):
-            res.fail('clear_shot: re-created minimap icon not lit again: %r' % (pl.calls,))
+        if pl.calls[-3:] != [(102, 'highlight'), (102, 'setAnimation', ''), (102, 'setAnimation', 'enemySPG')]:
+            res.fail('clear_shot: re-created icon not lit again / SPG anim: %r' % (pl.calls,))
         tick(0.2, ())
-        if pl.calls[-1] != (102, 'unhighlight') or cs._lit:
+        if pl.calls[-2:] != [(102, 'unhighlight'), (102, 'setAnimation', '')] or cs._lit:
             res.fail('clear_shot: lost line of fire must unlight the enemy: %r' % (pl.calls,))
-        if any(c[0] == 'addEntry' or 'setAnimation' in c for c in pl.calls):
-            res.fail('clear_shot: must not draw ATTENTION entries / ping animations: %r' % (pl.calls,))
+        anims = set(c[2] for c in pl.calls if c[1] == 'setAnimation')
+        if any(c[0] == 'addEntry' for c in pl.calls) or not anims <= set(['', 'firstEnemy', 'enemySPG']):
+            res.fail('clear_shot: no ATTENTION entries / ally ping animations: %r' % (pl.calls,))
         tick(0.2)
         cs._clear_marks()
-        if pl.calls[-1] != (102, 'unhighlight'):
+        if (102, 'unhighlight') not in pl.calls[-2:]:
             res.fail('clear_shot: battle end must unlight enemies: %r' % (pl.calls,))
     finally:
         cs._plugin = old_plugin
