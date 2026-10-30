@@ -1,6 +1,11 @@
 # -*- coding: utf-8 -*-
 """Подсветка на миникарте прострела (wormuZZ).
 
+v1.4.0: враг с прострелом просто ЗАГОРАЕТСЯ на миникарте — своя подсветка иконки
+  (VehicleMinimapEntry.highlight()/unhighlight(), как при наведении на игрока в ушах).
+  Раньше: ванильный ATTENTION_MARKER + анимация firstEnemy — то же, что пинг союзника
+  «Поддержите огнём», путалось. Союзники так подсветить не могут. Свет включаем один раз
+  при появлении прострела, гасим при пропаже (без мигания).
 v1.3.7: per-enemy `los` log only when an enemy's clear status changes.
 v1.3.6: LOS origin = real world muzzle of OWN tank.
   1.3.5 used typeDescriptor.activeGunShotPosition raw — that is a LOCAL
@@ -20,7 +25,7 @@ v1.3.5: Turret/gun peek counts as clear shot again.
   Do NOT restore blind high dy=1.7 tip points from 1.3.3.
 v1.3.4: hull/center only + static/dynamic rock guards (missed turret peeks).
 v1.3.3: require first hit == enemy (still FP over rocks via high points).
-Drawing: ONLY minimap ATTENTION_MARKER + VehicleEntry.setAnimation.
+Drawing: ONLY VehicleEntry.highlight() on the minimap (no ATTENTION entry, no ping animation).
 Does NOT draw 3D tank silhouette (that is vanilla/XVM spotted outline).
 """
 from __future__ import print_function
@@ -30,16 +35,12 @@ import logging
 import BigWorld
 import Math
 
-_VERSION = '1.3.7'
+_VERSION = '1.4.0'
 _log = logging.getLogger('wormuzz.clear_shot')
 
 PERIOD = 0.2
 _LOG_EVERY = 3.0
 _DEBUG_EVERY = 1.0  # per-enemy LOS debug throttle
-_PULSE_EVERY = 0.7
-_ANIM_DEFAULT = 'firstEnemy'
-_ANIM_SPG = 'enemySPG'
-_ANIM_ENTRY_CLIP = 'attack'
 # Hit must land within this of aim-point distance to count as "on enemy"
 _HIT_DIST_SLACK = 3.5
 # Muzzle farther than this from own tank = bogus origin (local offset etc.)
@@ -53,8 +54,8 @@ except ImportError:
     _LOF_OK = False
 
 _running = False
-_marks = {}
-_flash_ids = {}
+# vid -> id иконки на миникарте, которую мы зажгли (иконка пересоздаётся — зажигаем заново)
+_lit = {}
 # vid -> последний залогированный статус прострела (лог только при смене)
 _los_state = {}
 _plugin = None
@@ -63,8 +64,6 @@ _orig_stop = None
 _patched = False
 _last_log = 0.0
 _last_debug = 0.0
-_logged_flash_ok = False
-_flash_symbol = None
 
 
 def _info(msg):
@@ -520,193 +519,48 @@ def _scan():
     return found
 
 
-def _anim_name_for(entry):
+def _entry_id(entry):
     try:
-        if entry is not None and hasattr(entry, 'getClassTag'):
-            if entry.getClassTag() == 'SPG':
-                return _ANIM_SPG
+        return entry.getID() if entry is not None else None
     except Exception:
-        pass
-    return _ANIM_DEFAULT
-
-
-def _mm_settings():
-    from gui.Scaleform.daapi.view.battle.shared.minimap import settings
-    return settings
-
-
-def _drop_flash(plugin, vid):
-    fid = _flash_ids.pop(vid, None)
-    if not fid:
-        return
-    if plugin is None:
-        return
-    try:
-        plugin._delEntry(fid)
-    except Exception:
-        pass
-
-
-def _symbol_candidates():
-    mm = _mm_settings()
-    names = []
-    att = getattr(mm.ENTRY_SYMBOL_NAME, 'ATTENTION_MARKER', None)
-    if att:
-        names.append(att)
-    flash = getattr(mm.ENTRY_SYMBOL_NAME, 'MARK_POSITION', None)
-    if flash:
-        names.append(flash)
-    anim = getattr(mm.ENTRY_SYMBOL_NAME, 'ANIMATION', None)
-    if anim:
-        names.append(anim)
-    return names
-
-
-def _ensure_flash(plugin, vid, matrix):
-    global _logged_flash_ok, _flash_symbol
-    fid = _flash_ids.get(vid)
-    if fid:
-        try:
-            plugin._setMatrix(fid, matrix)
-            plugin._setActive(fid, True)
-            return fid
-        except Exception:
-            _flash_ids.pop(vid, None)
-            fid = None
-    try:
-        mm = _mm_settings()
-        transform = mm.TRANSFORM_FLAG.FULL
-        container = mm.CONTAINER_NAME.PERSONAL
-    except Exception as ex:
-        _info('flash settings fail: %s' % ex)
         return None
 
-    symbols = _symbol_candidates()
-    if _flash_symbol and _flash_symbol in symbols:
-        symbols = [_flash_symbol] + [s for s in symbols if s != _flash_symbol]
 
-    last_ex = None
-    for symbol in symbols:
-        try:
-            fid = plugin._addEntry(
-                symbol,
-                container,
-                matrix=matrix,
-                active=True,
-                transformProps=transform)
-        except Exception as ex:
-            last_ex = ex
-            fid = None
-            continue
-        if fid:
-            _flash_ids[vid] = fid
-            _flash_symbol = symbol
-            if not _logged_flash_ok:
-                _logged_flash_ok = True
-                _info('flash entry ok symbol=%s id=%s' % (symbol, fid))
-            return fid
-    if last_ex is not None:
-        _info('flash add fail vid=%s: %s' % (vid, last_ex))
-    else:
-        _info('flash add empty vid=%s' % vid)
-    return None
-
-
-def _pulse_vehicle_icon(plugin, entry, anim):
-    if entry is None:
+def _set_light(plugin, eid, on):
+    """Подсветка иконки (как наведение на игрока в ушах): не пинг и не значок."""
+    if plugin is None or not eid:
         return False
     try:
-        eid = entry.getID()
-    except Exception:
-        return False
-    if not eid:
-        return False
-    try:
-        plugin._invoke(eid, 'setAnimation', '')
-    except Exception:
-        pass
-    try:
-        plugin._invoke(eid, 'setAnimation', anim)
-        return True
-    except Exception:
-        return False
-
-
-def _pulse_flash_clip(plugin, fid):
-    if not fid or _flash_symbol is None:
-        return
-    try:
-        mm = _mm_settings()
-        if _flash_symbol != getattr(mm.ENTRY_SYMBOL_NAME, 'ANIMATION', None):
-            return
-    except Exception:
-        return
-    try:
-        plugin._invoke(fid, 'setAnimation', '')
-    except Exception:
-        pass
-    try:
-        plugin._invoke(fid, 'setAnimation', _ANIM_ENTRY_CLIP)
-    except Exception:
-        pass
-
-
-def _try_icon_alpha(plugin, entry, alpha):
-    if entry is None:
-        return
-    try:
-        eid = entry.getID()
-    except Exception:
-        return
-    if not eid:
-        return
-    for method, args in (
-        ('setAlpha', (alpha,)),
-        ('as_setAlpha', (alpha,)),
-    ):
-        try:
-            plugin._invoke(eid, method, *args)
-            return
-        except Exception:
-            continue
-
-
-def _pulse_entry(plugin, vid, entry, now, force=False):
-    last = _marks.get(vid)
-    if not force and last is not None and (now - last) < _PULSE_EVERY:
-        try:
-            matrix = entry.getMatrix() if entry is not None else None
-            if matrix is not None:
-                _ensure_flash(plugin, vid, matrix)
-        except Exception:
-            pass
-        return True
-    try:
-        matrix = entry.getMatrix() if entry is not None else None
-        if matrix is None:
-            return False
-        anim = _anim_name_for(entry)
-        icon_ok = _pulse_vehicle_icon(plugin, entry, anim)
-        _try_icon_alpha(plugin, entry, 1.0)
-        fid = _ensure_flash(plugin, vid, matrix)
-        if fid:
-            _pulse_flash_clip(plugin, fid)
-        if not fid and not icon_ok:
-            return False
-        _marks[vid] = now
+        plugin._invoke(eid, 'highlight' if on else 'unhighlight')
         return True
     except Exception as ex:
-        _info('pulse fail vid=%s: %s' % (vid, ex))
-        _drop_flash(plugin, vid)
+        _info('light %s fail id=%s: %s' % ('on' if on else 'off', eid, ex))
         return False
+
+
+def _unlight(plugin, vid):
+    eid = _lit.pop(vid, None)
+    if eid:
+        _set_light(plugin, eid, False)
+
+
+def _light(plugin, vid, entry):
+    eid = _entry_id(entry)
+    if not eid:
+        return False
+    if _lit.get(vid) == eid:
+        return True
+    if _set_light(plugin, eid, True):
+        _lit[vid] = eid
+        return True
+    return False
 
 
 def _clear_marks():
     plugin = _plugin
-    for vid in list(_flash_ids.keys()):
-        _drop_flash(plugin, vid)
-    _marks.clear()
-    _flash_ids.clear()
+    for vid in list(_lit.keys()):
+        _unlight(plugin, vid)
+    _lit.clear()
 
 
 def _sync_marks(wanted):
@@ -717,40 +571,26 @@ def _sync_marks(wanted):
     if not entries:
         return 0
 
-    now = 0.0
-    try:
-        now = BigWorld.time()
-    except Exception:
-        pass
-
-    for vid in list(_marks.keys()) + list(_flash_ids.keys()):
+    for vid in list(_lit.keys()):
         if vid not in wanted:
-            _marks.pop(vid, None)
-            _drop_flash(plugin, vid)
+            _unlight(plugin, vid)
 
     n = 0
     for vid in wanted:
-        if _live_entity(vid) is None:
-            _marks.pop(vid, None)
-            _drop_flash(plugin, vid)
-            continue
         entry = entries.get(vid)
-        if entry is None:
-            _marks.pop(vid, None)
-            _drop_flash(plugin, vid)
+        if _live_entity(vid) is None or entry is None:
+            _unlight(plugin, vid)
             continue
         try:
             if hasattr(entry, 'isActive') and not entry.isActive():
-                _marks.pop(vid, None)
-                _drop_flash(plugin, vid)
+                _unlight(plugin, vid)
                 continue
             if hasattr(entry, 'isAlive') and not entry.isAlive():
-                _marks.pop(vid, None)
-                _drop_flash(plugin, vid)
+                _unlight(plugin, vid)
                 continue
         except Exception:
             pass
-        if _pulse_entry(plugin, vid, entry, now):
+        if _light(plugin, vid, entry):
             n += 1
     return n
 
@@ -814,10 +654,7 @@ def _tick():
         now = BigWorld.time()
         if now - _last_log >= _LOG_EVERY:
             _last_log = now
-            _info(
-                'tick clear=%s marks=%s flash=%s sym=%s lof=%s mode=attention' % (
-                    len(found), painted, len(_flash_ids),
-                    _flash_symbol or '-', _LOF_OK))
+            _info('tick clear=%s lit=%s lof=%s mode=highlight' % (len(found), painted, _LOF_OK))
     except Exception as ex:
         _info('tick err: %s' % ex)
     try:
@@ -827,17 +664,15 @@ def _tick():
 
 
 def _on_battle(*_a, **_k):
-    global _running, _last_log, _last_debug, _logged_flash_ok, _flash_symbol
+    global _running, _last_log, _last_debug
     _clear_marks()
     _los_state.clear()
     _patch()
     _running = True
     _last_log = 0.0
     _last_debug = 0.0
-    _logged_flash_ok = False
-    _flash_symbol = None
     BigWorld.callback(0.3, _tick)
-    _info('v%s armed attention+icon (hull/turret/gun LOS + static check)' % _VERSION)
+    _info('v%s armed icon highlight (hull/turret/gun LOS + static check)' % _VERSION)
 
 
 def _on_leave(*_a, **_k):

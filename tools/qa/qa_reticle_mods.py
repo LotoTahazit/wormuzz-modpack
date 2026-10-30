@@ -459,6 +459,67 @@ def _check_clear_shot(cs, stubs, res):
     stubs['BigWorld'].player().gunRotator = None
     if cs._alive(_Veh(V(), alive=False)) or not cs._alive(my):
         res.fail('clear_shot: Vehicle.isAlive() is a method — dead/alive check broken')
+    _check_clear_shot_light(cs, stubs, res, _Veh)
+
+
+def _check_clear_shot_light(cs, stubs, res, Veh):
+    """1.4.0: враг загорается (highlight) один раз, гаснет без прострела; никаких ATTENTION-значков."""
+    bw = stubs['BigWorld']
+
+    class _Entry(object):
+        def __init__(self, eid):
+            self.eid = eid
+
+        def getID(self):
+            return self.eid
+
+        def isActive(self):
+            return True
+
+    class _Plugin(object):
+        def __init__(self):
+            self._entries = {11: _Entry(101)}
+            self.calls = []
+
+        def _invoke(self, eid, name, *args):
+            self.calls.append((eid, name) + args)
+
+        def _addEntry(self, *a, **k):
+            self.calls.append(('addEntry',) + a)
+            return 1
+
+    enemy = Veh(_V(10.0, 0.0, 10.0))
+    old_entity = getattr(bw, 'entity', None)
+    bw.entity = lambda vid: enemy if vid == 11 else None
+    pl = _Plugin()
+    old_plugin = cs._plugin
+    cs._plugin = pl
+    try:
+        cs._lit.clear()
+        cs._sync_marks({11})
+        cs._sync_marks({11})
+        if pl.calls != [(101, 'highlight')]:
+            res.fail('clear_shot: clear enemy must light once (highlight), got %r' % (pl.calls,))
+        pl._entries[11] = _Entry(102)  # иконку пересоздали (вышел/вошёл в засвет)
+        cs._sync_marks({11})
+        if pl.calls[-1] != (102, 'highlight'):
+            res.fail('clear_shot: re-created minimap icon not lit again: %r' % (pl.calls,))
+        cs._sync_marks(set())
+        if pl.calls[-1] != (102, 'unhighlight') or cs._lit:
+            res.fail('clear_shot: lost line of fire must unlight the enemy: %r' % (pl.calls,))
+        if any(c[0] == 'addEntry' or 'setAnimation' in c for c in pl.calls):
+            res.fail('clear_shot: must not draw ATTENTION entries / ping animations: %r' % (pl.calls,))
+        cs._sync_marks({11})
+        cs._clear_marks()
+        if pl.calls[-1] != (102, 'unhighlight'):
+            res.fail('clear_shot: battle end must unlight enemies: %r' % (pl.calls,))
+    finally:
+        cs._plugin = old_plugin
+        cs._lit.clear()
+        if old_entity is None:
+            del bw.entity
+        else:
+            bw.entity = old_entity
 
 
 def _check_dispersion(disp, stubs, res):
