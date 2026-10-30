@@ -60,7 +60,7 @@ Name: "rvf"; Description: "▶ Игровые моды (.mtmod, Lesta)"; Types: 
 Name: "rvf\core"; Description: "  • F10 + кнопка «Случайный танк» (wormuZZ, Lesta)"; Types: custom
 Name: "rvf\wintik"; Description: "  • Винтик / Wintik (ProTanki / Yusha)"; Types: custom
 Name: "rvf\gunmarks"; Description: "  • Отметки на орудие (ProTanki / Yusha)"; Types: custom
-Name: "rvf\hits"; Description: "  • Цветные отметки попадания (ProTanki)"; Types: custom
+Name: "rvf\hits"; Description: "  • Цветные отметки попадания (wormuZZ, как на WG)"; Types: custom
 Name: "rvf\dispersion"; Description: "  • Уменьшение размера прицела (wormuZZ)"; Types: custom
 Name: "rvf\responsive"; Description: "  • Быстрый отклик прицела (wormuZZ)"; Types: custom
 Name: "rvf\xpfilter"; Description: "  • Фильтр «Курс обмена» (wormuZZ)"; Types: custom
@@ -111,8 +111,9 @@ Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\cover_map_lesta.json"; D
 ; ── Отметки (ProTanki) Lesta 1.45.0.0: gunmarkscalc 8.1.00 ──
 Source: "Отметки на ствол\Lesta\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.smartequipment_*,tv.protanki.enemyannouncer_*,tv.protanki.damagestickers*"
-; ── Цветные отметки попадания ──
-Source: "Цветные попадания\Lesta\mods\1.45.0.0\tv.protanki.damagestickers.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\hits"; Flags: ignoreversion
+; ── Цветные отметки попадания: wormuzz.hit_colors (_build_hit_colors_lesta.py) — схема как на WG.
+;    Заменяет tv.protanki.damagestickers (те же текстуры D_*), его удаляем всегда.
+Source: "Цветные попадания\Lesta\mods\wormuzz.hit_colors.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\hits"; Flags: ignoreversion
 ; Круг сведения ×0.5814 и его минимальный размер (wormuzz.dispersion 0.1.3); Pruszko purge on install
 Source: "mir_tanki_mods\dispersion\mods\payload\wormuzz.dispersion.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\dispersion"; Flags: ignoreversion
 ; Быстрый отклик прицела (wormuzz.responsive_reticle 0.3.1): маркер и круг каждый кадр; сервер/башня — 10 Гц
@@ -144,6 +145,7 @@ Type: files; Name: "{code:GetModsDirForUninstall}\me.poliroid.modslistapi_*.mtmo
 Type: files; Name: "{code:GetModsDirForUninstall}\svetofor*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.gunmarkscalc_*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.damagestickers*.mtmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.hit_colors*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.dispersion*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.responsive_reticle*.mtmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\pruszko.dispersion_reticle_*.mtmod"
@@ -205,7 +207,7 @@ begin
     1: Txt := 'F10 + кнопка «Случайный танк» над каруселью (XVM, нужен xvm\expromt) + иконка в фильтрах карусели. Логика — wormuzz.random_vehicle (.mtmod).';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.01 (Lesta 1.45) + smartRepair.json — пробел (57), пресет модпака, «экономить на ремонте». OpenWG только из XVM.';
     3: Txt := 'Отметки на орудие (ProTanki / Yusha): gunmarkscalc 8.1.00 для Lesta 1.45 — прогресс к 1/2/3 отметкам в ангаре и в бою.';
-    4: Txt := 'Цветные отметки попадания (ProTanki): damagestickers — цветные следы попаданий на броне вместо стандартных серых.';
+    4: Txt := 'Цветные отметки попадания (wormuZZ, как на WG): пробитие — красное, непробитие и рикошет — зелёные, фугас без пробития — белый. Вместо стандартных серых следов.';
     5: Txt := 'Уменьшение размера прицела (wormuZZ.dispersion 0.1.3).' + #13#10 + #13#10
       + 'Круг сведения рисуется в 0.58 от игрового — реальный разброс вместо раздутого. Минимальный размер круга уменьшен так же, поэтому и сведённый круг меньше игрового. Танки с двойной стабилизацией — оба круга; арта — без изменений.' + #13#10 + #13#10
       + 'Без липкости к рельефу. При установке pruszko.dispersion_reticle удаляется.';
@@ -1071,8 +1073,10 @@ begin
   DeleteFile(ExpandConstant('{app}\mods\configs\protanki\enemyAnnouncer.json'));
   if not WizardIsComponentSelected('rvf\gunmarks') then
     DeleteMaskInRel(ModsRel, 'tv.protanki.gunmarkscalc_*.mtmod');
+  // ProTanki damagestickers заменён wormuzz.hit_colors (те же текстуры D_*) — удаляем всегда.
+  DeleteMaskInRel(ModsRel, 'tv.protanki.damagestickers*.mtmod');
   if not WizardIsComponentSelected('rvf\hits') then
-    DeleteMaskInRel(ModsRel, 'tv.protanki.damagestickers*.mtmod');
+    DeleteMaskInRel(ModsRel, 'wormuzz.hit_colors*.mtmod');
   // Pruszko dispersion/responsive — всегда (дубли наших модов).
   DeleteMaskInRel(ModsRel, 'pruszko.dispersion_reticle_*.mtmod');
   DeleteMaskInRel(ModsRel, 'pruszko.responsive_reticle_*.mtmod');
@@ -1128,6 +1132,7 @@ begin
   DeleteMaskInRel(ModsRel, 'tv.lebwa.gunmarks_*.mtmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.gunmarkscalc_*.mtmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.damagestickers*.mtmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.hit_colors*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.dispersion*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.responsive_reticle*.mtmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.random_vehicle*.mtmod');

@@ -5,6 +5,7 @@ from __future__ import print_function
 import glob
 import os
 import re
+import struct
 import zipfile
 
 from qa_utils import (
@@ -121,6 +122,31 @@ def _check_hit_colors_bc7(res):
                 res.fail('hit_colors must ship 12 tinted textures, found %d' % len(dds))
             if 'res/scripts/client/gui/mods/mod_wormuzz_hit_colors.pyc' not in zf.namelist():
                 res.fail('hit_colors diagnostics pyc missing (game.log path/vfs report)')
+
+
+def _check_hit_colors_lesta(res):
+    """Мир танков: старые следы D_*_AM.dds (DXT5 128, 8 mip) — схема как на WG, ProTanki не ставим."""
+    path = os.path.join(INSTALLER_DIR, u'Цветные попадания', 'Lesta', 'mods', 'wormuzz.hit_colors.mtmod')
+    if not os.path.isfile(path):
+        res.fail('Lesta hit_colors missing: run "Цветные попадания/_build_hit_colors_lesta.py"')
+        return
+    with zipfile.ZipFile(path, 'r') as zf:
+        dds = [n for n in zf.namelist() if n.endswith('.dds')]
+        if len(dds) != 10:
+            res.fail('Lesta hit_colors must ship 10 tinted D_* textures, found %d' % len(dds))
+        for name in dds:
+            head = zf.read(name)[:128]
+            if head[84:88] != b'DXT5' or struct.unpack_from('<II', head, 12) != (128, 128):
+                res.fail('Lesta hit_colors texture not DXT5 128x128: %s' % name)
+        if [n for n in zf.namelist() if n.endswith('.prefab') or n.endswith('.xml') and 'meta' not in n]:
+            res.fail('Lesta hit_colors must ship textures only')
+    mt = os.path.join(INSTALLER_DIR, 'installer_mirtanks.iss')
+    if os.path.isfile(mt):
+        src = _iss_active_source(read_text(mt))
+        if not any('wormuzz.hit_colors.mtmod' in l and 'rvf\\hits' in l for l in src):
+            res.fail('MirTanks installer must ship wormuzz.hit_colors.mtmod under rvf\\hits')
+        if any('tv.protanki.damagestickers' in (re.findall(r'Source:\s*"([^"]+)"', l) or [''])[0] for l in src):
+            res.fail('MirTanks installer must not ship tv.protanki.damagestickers (same D_* files as hit_colors)')
 
 
 def _find_wotmod(platform):
@@ -335,6 +361,7 @@ def run_installer_qa(platform, dry_run, release_mode):
 
     _check_shared_py_macro(res)
     _check_hit_colors_bc7(res)
+    _check_hit_colors_lesta(res)
     _check_traffic_removed_and_responsive(res)
     _check_capture_chime(res)
     _check_capture_sound_mod(res)

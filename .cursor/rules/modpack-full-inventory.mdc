@@ -48,7 +48,7 @@ alwaysApply: true
 |-----------|-------|----|-------|------------------------------|
 | `rvf\wintik` | smartequipment | **8.1.02** | **8.1.01** | `smartRepair.json` (пробел 57, экономить ремонт) |
 | `rvf\gunmarks` | gunmarkscalc **8.1.02** WG / 8.1.00 Lesta (+ gundecals WG) | да | да | `gunMarksCalculator.json` |
-| `rvf\hits` | WG: `wormuzz.hit_colors` **≥1.5.0** (только текстуры AP/APCR/HE/HEAT, префабы НЕ подменять; диагностика `[hit_colors]` в game.log, `_build_hit_colors_wg.py`) + `tv.protanki.damagestickers` (старые `D_*`); Lesta: damagestickers (`D_*`) | да | да | — |
+| `rvf\hits` | WG: `wormuzz.hit_colors` **≥1.5.0** (только текстуры AP/APCR/HE/HEAT, префабы НЕ подменять; диагностика `[hit_colors]` в game.log, `_build_hit_colors_wg.py`) + `tv.protanki.damagestickers` (старые `D_*`); Lesta: `wormuzz.hit_colors.mtmod` **1.0.0** (старые `D_*_AM.dds`, DXT5, `_build_hit_colors_lesta.py`; пробитие красное, непробитие/рикошет зелёные — один след, фугас без пробития белый), ProTanki damagestickers НЕ ставить (те же файлы) | да | да | — |
 | deps | ModsSettingsAPI 1.7.1 WG / 1.7.0 Lesta, ModsListAPI | WG **1.8.0** (одна) | Lesta **1.6.01** | — |
 
 ## Явно НЕ в составе (не возвращать без запроса)
