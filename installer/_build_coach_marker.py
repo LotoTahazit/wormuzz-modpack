@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Метка Smart Coach на миникарте — голубой флаг (FLAG_POINT), отличимый от пингов союзников.
+"""Метка Smart Coach — голубой флаг (FLAG_POINT), отличимый от пингов союзников.
 
-Берёт gui/flash/minimapEntriesLibrary.swf из клиента, перекрашивает растры FlagPointEntryUI
-и кладёт SWF в wormuzz.coach_marker.(wotmod|mtmod). Пересобирать после каждого патча клиента.
+Берёт из клиента gui/flash/minimapEntriesLibrary.swf (флаг на миникарте, FlagPointEntryUI) и
+gui/flash/battleStaticMarkers.swf (флаг над землёй, FlagMarkerUI), перекрашивает их растры и
+кладёт оба SWF в wormuzz.coach_marker.(wotmod|mtmod). Пересобирать после каждого патча клиента.
+
+У 3D-флага общие с «Внимание на точку» (AttentionMarkerUI / IconStatesUI) свечения НЕ трогаем:
+иначе посинеют и пинги союзников. Красим только столб и сам флажок.
 """
 import glob
 import io
@@ -14,6 +18,11 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SWF = 'gui/flash/minimapEntriesLibrary.swf'
+# (SWF, символ, символы, чьи растры не трогать, усиление альфы)
+SWFS = (
+    (SWF, 'FlagPointEntryUI', (), 1.5),
+    ('gui/flash/battleStaticMarkers.swf', 'FlagMarkerUI', ('AttentionMarkerUI', 'IconStatesUI'), 1.0),
+)
 TINT = (0x33, 0xDD, 0xFF)
 TARGETS = (
     (r'C:\Games\World_of_Tanks_EU', os.path.join(HERE, 'wormuzz.coach_marker.wotmod')),
@@ -24,7 +33,7 @@ META = u"""<root>
 \t<version>1.0.0</version>
 \t<name>wormuZZ Smart Coach marker</name>
 \t<author>wormuZZ</author>
-\t<description>Голубой флаг Smart Coach на миникарте (client %s)</description>
+\t<description>Голубой флаг Smart Coach на миникарте и над землёй (client %s)</description>
 </root>
 """
 
@@ -106,7 +115,7 @@ def shape_bitmaps(code, b):
     return out
 
 
-def recolor(b):
+def recolor(b, boost=1.5):
     cid, fmt, w, h = struct.unpack_from('<HBHH', b, 0)
     if fmt != 5:
         raise ValueError('bitmap %d format %d' % (cid, fmt))
@@ -117,20 +126,24 @@ def recolor(b):
             continue
         rgb = [min(255, c * 255 // a) for c in px[i + 1:i + 4]]
         lum, white = (max(rgb) / 255.0) ** 0.5, min(rgb) / 255.0
-        px[i] = a = min(255, a * 3 // 2)
+        px[i] = a = min(255, int(a * boost))
         for k in range(3):
             c = (TINT[k] + (255 - TINT[k]) * white * white) * lum
             px[i + 1 + k] = int(c * a / 255)
     return struct.pack('<HBHH', cid, fmt, w, h) + zlib.compress(bytes(px), 9)
 
 
-def build(game, out_path):
+def _client_swf(game, swf):
     pkgs = sorted(glob.glob(os.path.join(game, 'res', 'packages', 'gui*.pkg')))
-    raw = next(zipfile.ZipFile(p).read(SWF) for p in pkgs if SWF in zipfile.ZipFile(p).NameToInfo)
+    return next(zipfile.ZipFile(p).read(swf) for p in pkgs if swf in zipfile.ZipFile(p).NameToInfo)
+
+
+def recolor_swf(raw, symbol, avoid=(), boost=1.5):
+    """SWF с перекрашенными растрами symbol (кроме общих с avoid) -> (swf, ids)."""
     body = zlib.decompress(raw[8:]) if raw[:3] == b'CWS' else raw[8:]
     d = raw[:8] + body
     pos = skip_rect(d, 8) + 4
-    names, shapes, sprites = {}, {}, {}
+    names, shapes, sprites, lossless = {}, {}, {}, set()
     for code, b, _ in tags(d, pos, len(d)):
         if code == 76:
             n, = struct.unpack_from('<H', b, 0)
@@ -148,6 +161,8 @@ def build(game, out_path):
                 if c2 in (26, 70) and bytearray(bb[:1])[0] & 2:
                     refs.append(struct.unpack_from('<H', bb, (1 if c2 == 26 else 2) + 2)[0])
             sprites[struct.unpack_from('<H', b, 0)[0]] = refs
+        elif code == 36 and bytearray(b[2:3])[0] == 5:
+            lossless.add(struct.unpack_from('<H', b, 0)[0])
 
     def collect(cid, seen):
         if cid in seen:
@@ -157,26 +172,36 @@ def build(game, out_path):
             return set().union(*[collect(r, seen) for r in sprites[cid]] or [set()])
         return set(shapes.get(cid, []))
 
-    ids = collect(names['FlagPointEntryUI'], set())
+    ids = collect(names[symbol], set())
+    for other in avoid:
+        if other in names:
+            ids -= collect(names[other], set())
+    ids &= lossless
     if not ids:
-        raise ValueError('FlagPointEntryUI bitmaps not found')
+        raise ValueError('%s bitmaps not found' % symbol)
     out, done = [d[:pos]], set()
     for code, b, whole in tags(d, pos, len(d)):
         cid = struct.unpack_from('<H', b, 0)[0] if len(b) >= 2 else None
         if code == 36 and cid in ids:
-            nb = recolor(b)
+            nb = recolor(b, boost)
             whole = struct.pack('<HI', (36 << 6) | 0x3f, len(nb)) + nb
             done.add(cid)
         out.append(whole)
     if done != ids:
         raise ValueError('not recolored: %s' % sorted(ids - done))
     new = b''.join(out)
-    swf = b'CWS' + new[3:4] + struct.pack('<I', len(new)) + zlib.compress(new[8:], 9)
+    return b'CWS' + new[3:4] + struct.pack('<I', len(new)) + zlib.compress(new[8:], 9), done
+
+
+def build(game, out_path):
     ver = _client_version(game)
     with zipfile.ZipFile(out_path, 'w', zipfile.ZIP_STORED) as z:
         z.writestr('meta.xml', (META % ver).encode('utf-8'))
-        z.writestr('res/' + SWF, swf)
-    print('OK: %s (client %s, bitmaps %s)' % (out_path, ver, sorted(done)))
+        for swf_path, symbol, avoid, boost in SWFS:
+            swf, done = recolor_swf(_client_swf(game, swf_path), symbol, avoid, boost)
+            z.writestr('res/' + swf_path, swf)
+            print('  %s %s bitmaps %s' % (swf_path, symbol, sorted(done)))
+    print('OK: %s (client %s)' % (out_path, ver))
 
 
 def _client_version(game):

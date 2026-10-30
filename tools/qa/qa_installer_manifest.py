@@ -38,7 +38,8 @@ def _check_coach_marker(res, rel, ver):
         return
     z = zipfile.ZipFile(path)
     meta = z.read('meta.xml').decode('utf-8')
-    if '(client %s)' % ver.group(1) not in meta or 'res/gui/flash/minimapEntriesLibrary.swf' not in z.namelist():
+    swfs = ('res/gui/flash/minimapEntriesLibrary.swf', 'res/gui/flash/battleStaticMarkers.swf')
+    if '(client %s)' % ver.group(1) not in meta or any(n not in z.namelist() for n in swfs):
         res.fail('coach marker %s not built for client %s: run installer/_build_coach_marker.py' % (rel, ver.group(1)))
 _SHARED_MACROS = (
     'shared/py_macro/wormuzz_pack_update.py',
