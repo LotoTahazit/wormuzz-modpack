@@ -150,6 +150,11 @@ def _notify_key(key, value):
     notify(u'%s — %s' % (title, fmt(value)))
 
 
+_HINTS_LABELS = (u'Выключены', u'Только метки на миникарте, без текста', u'Спокойно — только важное',
+                 u'Обычно', u'Активно — чаще и подробнее')
+_TANK_LABELS = (u'Выключен', u'Только по запросу', u'Сам при смене танка')
+
+
 def apply_ui_settings(ui, notify_user=True):
     """Словарь varName из ModsSettingsAPI → smart_coach_settings.json."""
     if not ui or not isinstance(ui, dict):
@@ -159,6 +164,26 @@ def apply_ui_settings(ui, notify_user=True):
     ui.pop('enabled', None)
     if 'coach_enabled' in ui:
         ui['enabled'] = ui.pop('coach_enabled')
+    # списки окна → те же ключи файла (подсказки: выкл / только метки / спокойно / обычно / активно)
+    ui_modes = {}
+    if 'battle_hints_mode' in ui:
+        try:
+            mode = max(0, min(4, int(ui.pop('battle_hints_mode'))))
+        except Exception:
+            mode = 3
+        ui['battle_hints'] = mode > 0
+        ui['battle_minimap_only'] = mode == 1
+        if mode >= 2:
+            ui['battle_advice_style'] = mode - 2
+        ui_modes['battle_hints_mode'] = mode
+    if 'tank_advice_mode' in ui:
+        try:
+            mode = max(0, min(2, int(ui.pop('tank_advice_mode'))))
+        except Exception:
+            mode = 2
+        ui['tank_advice'] = mode > 0
+        ui['auto_tank_advice'] = mode == 2
+        ui_modes['tank_advice_mode'] = mode
     cfg = settings._get()
     changed = []
     bool_keys = (
@@ -193,7 +218,14 @@ def apply_ui_settings(ui, notify_user=True):
         return False
     ok = save()
     if ok and notify_user:
-        _notify_key(changed[-1], cfg.get(changed[-1]))
+        hints_keys = ('battle_hints', 'battle_minimap_only', 'battle_advice_style')
+        tank_keys = ('tank_advice', 'auto_tank_advice')
+        if any(k in hints_keys for k in changed) and 'battle_hints_mode' in ui_modes:
+            notify(u'Подсказки в бою — %s' % _HINTS_LABELS[ui_modes['battle_hints_mode']].lower())
+        elif any(k in tank_keys for k in changed) and 'tank_advice_mode' in ui_modes:
+            notify(u'Совет по танку в ангаре — %s' % _TANK_LABELS[ui_modes['tank_advice_mode']].lower())
+        else:
+            _notify_key(changed[-1], cfg.get(changed[-1]))
     return ok
 
 

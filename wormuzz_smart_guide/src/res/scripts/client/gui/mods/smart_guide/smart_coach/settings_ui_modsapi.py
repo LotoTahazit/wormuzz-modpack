@@ -14,7 +14,7 @@ from gui.mods.smart_guide.smart_coach import settings_bridge
 
 _MOD_LINKAGE = 'wormuzz.smart_guide'
 _DISPLAY_NAME = u'wormuZZ · Личный тренер'
-_SETTINGS_VERSION = 13
+_SETTINGS_VERSION = 14
 _GOLD = '#FFD966'
 _STYLE_KEYS = ('quiet', 'normal', 'active')
 _MEMORY_TOOLTIP = (
@@ -44,17 +44,41 @@ def _style_index():
         return 1
 
 
+# Взаимоисключающее — одним списком (окно не умеет гасить зависимые пункты):
+# подсказки: выкл / только метки / спокойно / обычно / активно; совет по танку: выкл / по запросу / сам.
+HINTS_MODES = (u'Выключены', u'Только метки на миникарте, без текста', u'Спокойно — только важное',
+               u'Обычно', u'Активно — чаще и подробнее')
+TANK_MODES = (u'Выключен', u'Только по запросу', u'Сам при смене танка')
+
+
+def hints_mode(cfg):
+    if not bool(cfg.get('battle_hints', True)):
+        return 0
+    if bool(cfg.get('battle_minimap_only', False)):
+        return 1
+    try:
+        return 2 + _STYLE_KEYS.index(cfg.get('battle_advice_style', 'normal'))
+    except ValueError:
+        return 3
+
+
+def tank_mode(cfg):
+    if not bool(cfg.get('tank_advice', True)):
+        return 0
+    return 2 if bool(cfg.get('auto_tank_advice', True)) else 1
+
+
 def _ui_values():
     # Сырые значения JSON, не геттеры: updateModSettings вызывает onSettingsChanged —
     # любое «вычисленное» False записалось бы в файл навсегда.
     cfg = settings.load()
     vals = dict((k, bool(cfg.get(k, settings._DEFAULT[k]))) for k in (
-        'battle_hints', 'postbattle_analysis', 'tank_advice', 'auto_tank_advice',
-        'battle_minimap_only', 'learn_from_battles'))
+        'postbattle_analysis', 'learn_from_battles'))
     vals['coach_enabled'] = bool(cfg.get('enabled', True))
     # template['enabled'] есть → ModsSettingsAPI читает settings['enabled'], без ключа KeyError ломает всё окно
     vals['enabled'] = True
-    vals['battle_advice_style'] = _style_index()
+    vals['battle_hints_mode'] = hints_mode(cfg)
+    vals['tank_advice_mode'] = tank_mode(cfg)
     return vals
 
 
@@ -64,22 +88,13 @@ def _build_template(templates):
     body = [
         templates.createCheckbox(
             u'Личный тренер включён', 'coach_enabled', vals['coach_enabled']),
-        templates.createCheckbox(
-            u'Подсказки в бою', 'battle_hints', vals['battle_hints']),
-        # стиль и тихий режим — настройки самих подсказок: сразу под ними (окно не умеет их прятать)
         templates.createDropdown(
-            u'Стиль подсказок в бою', 'battle_advice_style',
-            [u'Спокойно', u'Обычно', u'Активно'], vals['battle_advice_style']),
-        templates.createCheckbox(
-            u'Тихий режим в бою: без текста, только метки «куда ехать» на миникарте',
-            'battle_minimap_only', vals['battle_minimap_only']),
+            u'Подсказки в бою', 'battle_hints_mode', list(HINTS_MODES), vals['battle_hints_mode']),
         # одна галка: разбор боя и его показ в ангаре (раньше ещё «Окно разбора после боя»)
         templates.createCheckbox(
             u'Разбор после боя', 'postbattle_analysis', vals['postbattle_analysis']),
-        templates.createCheckbox(
-            u'Совет по выбранному танку', 'tank_advice', vals['tank_advice']),
-        templates.createCheckbox(
-            u'Авто-совет при смене танка', 'auto_tank_advice', vals['auto_tank_advice']),
+        templates.createDropdown(
+            u'Совет по танку в ангаре', 'tank_advice_mode', list(TANK_MODES), vals['tank_advice_mode']),
         templates.createCheckbox(
             u'Учиться на моих боях', 'learn_from_battles', vals['learn_from_battles'],
             tooltip=_MEMORY_TOOLTIP,

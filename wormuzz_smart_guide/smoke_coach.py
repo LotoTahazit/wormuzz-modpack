@@ -649,6 +649,56 @@ def test_postbattle_one_switch():
     settings.load()
 
 
+def test_settings_window_modes():
+    """Окно: взаимоисключающее — одним списком; список раскладывается в прежние ключи файла."""
+    _LOGS[:] = []
+    from gui.mods.smart_guide.smart_coach import settings
+    from gui.mods.smart_guide.smart_coach import settings_ui_modsapi as ui
+    from gui.mods.smart_guide.smart_coach import settings_bridge as sb
+    rec = []
+
+    class _T(object):
+        def __getattr__(self, name):
+            return lambda *a, **k: rec.append((name, a[0] if a else None, a[1] if len(a) > 1 else None)) or {}
+
+    ui._build_template(_T())
+    controls = [(n, v) for n, _l, v in rec if n in ('createCheckbox', 'createDropdown')]
+    names = [v for _n, v in controls]
+    bad = [k for k in ('battle_hints', 'battle_minimap_only', 'battle_advice_style', 'tank_advice',
+                       'auto_tank_advice', 'postbattle_popup') if k in names]
+    cases = (
+        ({'battle_hints': False}, 0), ({'battle_hints': True, 'battle_minimap_only': True}, 1),
+        ({'battle_hints': True, 'battle_minimap_only': False, 'battle_advice_style': 'active'}, 4))
+    got = [ui.hints_mode(c) for c, _m in cases]
+    saved_save = sb.save
+    sb.save = lambda: True
+    flags = []
+    try:
+        for mode in range(5):
+            _write_cfg('smart_coach_settings.json', {})
+            _reset_guard_once('settings_loaded')
+            _reset_settings()
+            settings.load()
+            sb.apply_ui_settings({'battle_hints_mode': mode, 'tank_advice_mode': mode % 3}, notify_user=False)
+            c = settings._get()
+            flags.append((bool(c.get('battle_hints')), bool(c.get('battle_minimap_only')),
+                          c.get('battle_advice_style'), bool(c.get('tank_advice')), bool(c.get('auto_tank_advice'))))
+    finally:
+        sb.save = saved_save
+    want = [(False, False, 'normal', False, False), (True, True, 'normal', True, False),
+            (True, False, 'quiet', True, True), (True, False, 'normal', False, False),
+            (True, False, 'active', True, False)]
+    if bad or 'battle_hints_mode' not in names or 'tank_advice_mode' not in names or got != [0, 1, 4] \
+            or flags != want:
+        _fail('settings window: separate controls %r, modes %r, flags %r' % (bad, got, flags))
+    else:
+        _ok('settings window: hints and tank advice are one choice each')
+    _write_cfg('smart_coach_settings.json', {})
+    _reset_guard_once('settings_loaded')
+    _reset_settings()
+    settings.load()
+
+
 def main():
     global _TMP
     _TMP = tempfile.mkdtemp(prefix='smart_coach_smoke_')
@@ -677,6 +727,7 @@ def main():
         test_no_retreat_when_team_is_near()
         test_push_hint_and_damage_phrases()
         test_postbattle_one_switch()
+        test_settings_window_modes()
     finally:
         os.chdir(old_cwd)
         shutil.rmtree(_TMP, ignore_errors=True)
