@@ -6,6 +6,11 @@ Mod: korotkiy udar v STATICHESKUYU MODEL (dom/stena/kamen) s podyomom vyshe
 dula zamenyaem tochkoj vdol kursa kamery na rabochej distancii pod TEKUSHCHIM
 uglom stvola - ne zadiraetsya i ne opuskaetsya.
 
+0.1.8: arkada - vanilla. U klienta tam svoya zashchita: ArcadeCamera.__adjustMinDistForShotPointCalc
+  -> aimingSystem.setMinDistanceForShotPointCalc(kamera->tank + 50 m), blizhe - "ploskaya"
+  tochka vmesto steny. Eta tochka lezhit v ~40-50 m ot pushki, rovno na granice NEAR_M:
+  mod to derzhal stvol, to otdaval vanille - pricel prygal (v snayperskom - net, tam
+  zashchity klienta net i mod nuzhen). Ctrl mode 'arcade' -> tochku ne trogaem.
 0.1.7: ugol beryom ODIN raz v nachale epizoda u steny (zashchelka) ot OSNOVANIYA
   stvola: getCurShotPosition()[0] = bashnya * (turret.gunPosition + gun.shotOffset),
   ot naklona pushki ne zavisit - eto ne konchik dula. V 0.1.6 ugol chitali kazhdyy
@@ -39,7 +44,7 @@ import logging
 import math
 import BigWorld
 
-_VERSION = '0.1.7'
+_VERSION = '0.1.8'
 _log = logging.getLogger('wormuzz.no_elevate')
 
 # Blizhe etogo - kandidat na stenu/dom, ne cel na distancii.
@@ -198,6 +203,11 @@ def _pitch_of(ref, sp):
     return math.atan2(sp.y - ref.y, h) if h > 0.01 else None
 
 
+def _ctrl_mode(player):
+    ih = getattr(player, 'inputHandler', None)
+    return getattr(ih, 'ctrlModeName', None) if ih is not None else None
+
+
 def _enemy_target_near(player, near_m):
     t = getattr(player, 'target', None)
     if t is None:
@@ -349,6 +359,9 @@ def _fix_shot_point(ref, sp, via='spsf', pitch=None, ballistics=None):
         player = None
     if player is None:
         return _release(sp)
+    # Arkada: klient sam ne zadiraet (ploskaya tochka blizhe kamera->tank + 50 m) - ne meshaem.
+    if _ctrl_mode(player) == 'arcade':
+        return _release(sp)
     if _enemy_target_near(player, NEAR_M):
         return _release(sp)
     # Holm / dyuna / sklon - vanilla; tolko doma/steny/kamni.
@@ -473,7 +486,7 @@ def init():
     _initialized = True
     _running = True
     fn = _collide_fn()
-    _info('init v%s NEAR=%.0f ELEV_Y=%.2f hold=latch ref=gun_base spsf=1 terrain_skip=1 collide=%s' % (
+    _info('init v%s NEAR=%.0f ELEV_Y=%.2f hold=latch ref=gun_base spsf=1 terrain_skip=1 arcade=vanilla collide=%s' % (
         _VERSION, NEAR_M, ELEVATE_Y, getattr(fn, '__name__', None) if fn is not None else 'none'))
     try:
         BigWorld.callback(1.0, _tick)

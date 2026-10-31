@@ -13,6 +13,10 @@
     и поправка на падение снаряда двигали прицел вверх-вниз; на Lesta нет
     wg_collideSegment → зонд рельефа падал, мод спал. 0.1.7: угол от основания
     ствола фиксируется на эпизод, точка на траектории, Lesta collideSegment.
+  • no_elevate 0.1.7 — в аркаде прицел прыгал: у клиента там своя «плоская» точка
+    (ArcadeCamera: setMinDistanceForShotPointCalc(камера→танк + 50 м)) в ~40–50 м от
+    пушки, ровно на границе NEAR_M — мод то держал ствол, то отдавал ванилле.
+    0.1.8: в аркаде точку не трогает, снайперский — как был.
 """
 from __future__ import print_function
 
@@ -305,6 +309,31 @@ def _check_no_elevate(ne, stubs, res):
         del bw.collideSegment
         ne._terrain_api = None
         ne._fix_shot_point(ref, V(0.0, 6.0, 60.0))
+    # 0.1.8: аркада — у клиента своя «плоская» точка у близких стен; второй слой мода давал прыжки
+    ih = bw.player().inputHandler
+    try:
+        ne._terrain_api = None
+        ne._hold_pitch = None
+        ih.ctrlModeName = 'arcade'
+        sp = V(0.0, 6.0, 15.0)
+        if ne._fix_shot_point(ref, sp, pitch=0.05) is not sp:
+            res.fail('no_elevate: arcade point changed (client has its own planar point there)')
+        ih.ctrlModeName = 'sniper'
+        ne._fix_shot_point(ref, sp, pitch=0.05)
+        ih.ctrlModeName = 'arcade'
+        if ne._fix_shot_point(ref, sp, pitch=0.05) is not sp or ne._hold_pitch is not None:
+            res.fail('no_elevate: sniper wall latch must be dropped when switching to arcade')
+        ih.ctrlModeName = 'sniper'
+        out = ne._fix_shot_point(ref, sp, pitch=0.05)
+        if out is sp or not hasattr(out, 'y'):
+            res.fail('no_elevate: sniper close wall must still be held after arcade')
+    finally:
+        try:
+            del ih.ctrlModeName
+        except AttributeError:
+            pass
+        ne._terrain_api = None
+        ne._fix_shot_point(ref, V(0.0, 6.0, 103.0))
 
 
 def _check_ballistic(br, stubs, res):
