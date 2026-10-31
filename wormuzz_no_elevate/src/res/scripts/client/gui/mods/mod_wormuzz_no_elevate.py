@@ -6,6 +6,8 @@ Mod: korotkiy udar v STATICHESKUYU MODEL (dom/stena/kamen) s podyomom vyshe
 dula zamenyaem tochkoj vdol kursa kamery na rabochej distancii pod TEKUSHCHIM
 uglom stvola - ne zadiraetsya i ne opuskaetsya.
 
+0.1.9: arkada snova glushit zadiranie, no tolko < ARCADE_NEAR_M (25 m) — nizhe zony
+  ploskoy tochki klienta (~40-50 m). Spor na granice NEAR_M bolshe ne dergaet pricel.
 0.1.8: arkada - vanilla. U klienta tam svoya zashchita: ArcadeCamera.__adjustMinDistForShotPointCalc
   -> aimingSystem.setMinDistanceForShotPointCalc(kamera->tank + 50 m), blizhe - "ploskaya"
   tochka vmesto steny. Eta tochka lezhit v ~40-50 m ot pushki, rovno na granice NEAR_M:
@@ -44,11 +46,14 @@ import logging
 import math
 import BigWorld
 
-_VERSION = '0.1.8'
+_VERSION = '0.1.9'
 _log = logging.getLogger('wormuzz.no_elevate')
 
-# Blizhe etogo - kandidat na stenu/dom, ne cel na distancii.
+# Blizhe etogo - kandidat na stenu/dom, ne cel na distancii (snayper).
 NEAR_M = 40.0
+# Arkada: klient sam stavit ploskuyu tochku ~40-50 m. My lezem tol'ko blizhe,
+# inache spor s vanillyu = dergan'e pricela na kamni/steny.
+ARCADE_NEAR_M = 25.0
 # Minimalnyy podyom tochki navodki nad dulom, m (zadiranie).
 ELEVATE_Y = 0.25
 # Esli eshchyo ne bylo dalney tochki - kuda smotret po gorizontu.
@@ -208,6 +213,27 @@ def _ctrl_mode(player):
     return getattr(ih, 'ctrlModeName', None) if ih is not None else None
 
 
+def _is_arcade(player):
+    """True для аркады (строка / enum / *arcade*)."""
+    m = _ctrl_mode(player)
+    if m is None:
+        return False
+    try:
+        s = unicode(m).lower()
+    except Exception:
+        try:
+            s = str(m).lower()
+        except Exception:
+            return False
+    if s == 'arcade' or s.endswith('arcade'):
+        return True
+    try:
+        from constants import CTRL_MODE_NAMES
+        return m == getattr(CTRL_MODE_NAMES, 'ARCADE', None)
+    except Exception:
+        return False
+
+
 def _enemy_target_near(player, near_m):
     t = getattr(player, 'target', None)
     if t is None:
@@ -343,7 +369,14 @@ def _fix_shot_point(ref, sp, via='spsf', pitch=None, ballistics=None):
     if ref is None or not _is_vec3(sp):
         return _release(sp)
     d = _dist(ref, sp)
-    if d >= NEAR_M:
+    try:
+        player = BigWorld.player()
+    except Exception:
+        player = None
+    arcade = _is_arcade(player) if player is not None else False
+    # Arkada: ne lezem v zonu ploskoy tochki klienta (~40-50 m) — spor = dergan'e.
+    near_lim = ARCADE_NEAR_M if arcade else NEAR_M
+    if d >= near_lim:
         _last_far = d
         _last_far_pitch = _pitch_of(ref, sp)
         return _release(sp)
@@ -353,16 +386,9 @@ def _fix_shot_point(ref, sp, via='spsf', pitch=None, ballistics=None):
     # Ne zadiraet - zemlya / nizkaya tochka.
     if elev < ELEVATE_Y:
         return _release(sp)
-    try:
-        player = BigWorld.player()
-    except Exception:
-        player = None
     if player is None:
         return _release(sp)
-    # Arkada: klient sam ne zadiraet (ploskaya tochka blizhe kamera->tank + 50 m) - ne meshaem.
-    if _ctrl_mode(player) == 'arcade':
-        return _release(sp)
-    if _enemy_target_near(player, NEAR_M):
+    if _enemy_target_near(player, near_lim):
         return _release(sp)
     # Holm / dyuna / sklon - vanilla; tolko doma/steny/kamni.
     if not _terrain_api_ok(player):
@@ -393,7 +419,7 @@ def _fix_shot_point(ref, sp, via='spsf', pitch=None, ballistics=None):
     drop = _drop_m(aim_d, held, ballistics)
     import Math
     out = Math.Vector3(ref.x + hx * s, ref.y + math.tan(held) * aim_d - drop, ref.z + hz * s)
-    _log_suppress(d, elev, aim_d, via, held, _hold_src, drop)
+    _log_suppress(d, elev, aim_d, via + ('_arcade' if arcade else ''), held, _hold_src, drop)
     return out
 
 
@@ -486,8 +512,9 @@ def init():
     _initialized = True
     _running = True
     fn = _collide_fn()
-    _info('init v%s NEAR=%.0f ELEV_Y=%.2f hold=latch ref=gun_base spsf=1 terrain_skip=1 arcade=vanilla collide=%s' % (
-        _VERSION, NEAR_M, ELEVATE_Y, getattr(fn, '__name__', None) if fn is not None else 'none'))
+    _info('init v%s NEAR=%.0f ARCADE_NEAR=%.0f ELEV_Y=%.2f hold=latch ref=gun_base spsf=1 terrain_skip=1 arcade=close_only collide=%s' % (
+        _VERSION, NEAR_M, ARCADE_NEAR_M, ELEVATE_Y,
+        getattr(fn, '__name__', None) if fn is not None else 'none'))
     try:
         BigWorld.callback(1.0, _tick)
     except Exception:
