@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """Подсветка на миникарте прострела (wormuZZ).
 
+v1.5.2: «Великая стена» 31.10: едешь вдоль горы — враг за ней мигал (по корпусу 315 м, через секунду
+  гора в 56 м). Одна точная линия проходила в щель коллизии скалы. Теперь прострел — только если
+  линия огня есть хотя бы до _MIN_CLEAR_PARTS точек танка (корпус / центр / башня).
 v1.5.1: враг за горой мигал на 1–2 с (13 раз за вечер 31.10 в WG и «Мире танков»): линия огня
   находилась до ствола, торчащего над гребнем, или на одну проверку при качке. Ствол — не цель
   (урона по нему нет): только корпус / центр / башня; вспышка — после _CONFIRM_SCANS проверок
@@ -47,7 +50,7 @@ import logging
 import BigWorld
 import Math
 
-_VERSION = '1.5.1'
+_VERSION = '1.5.2'
 _log = logging.getLogger('wormuzz.clear_shot')
 
 PERIOD = 0.2
@@ -64,6 +67,8 @@ _MUZZLE_MAX_M = 15.0
 # Вспыхнуть, только если прострел есть столько проверок подряд (PERIOD каждая): мгновенный «просвет»
 # через гребень или дыру в коллизии горы не зажигает
 _CONFIRM_SCANS = 2
+# Сколько точек танка (корпус / центр / башня) должны быть в линии огня: одна — это щель в скале
+_MIN_CLEAR_PARTS = 2
 
 try:
     from ProjectileMover import collideDynamicAndStatic
@@ -319,6 +324,7 @@ def is_in_line_of_fire(player_vehicle, enemy_vehicle):
         exclude = (player_vehicle.id,)
         enemy_id = enemy_vehicle.id
         last_reason = 'no_points'
+        clear = []
         for part, end in _enemy_aim_points(enemy_vehicle):
             direction = end - start
             dist = float(direction.length)
@@ -359,8 +365,12 @@ def is_in_line_of_fire(player_vehicle, enemy_vehicle):
                     hit_d, dist)
                 continue
 
-            return True, 'hit_enemy@%s d=%.1f aim=%.1f' % (
-                part, hit_d if hit_d is not None else dist, dist)
+            clear.append((part, hit_d if hit_d is not None else dist, dist))
+            if len(clear) >= _MIN_CLEAR_PARTS:
+                return True, 'hit_enemy@%s d=%.1f aim=%.1f' % (
+                    '+'.join(c[0] for c in clear), clear[0][1], clear[0][2])
+        if clear:
+            return False, 'one_part@%s (gap?) %s' % (clear[0][0], last_reason)
         return False, last_reason
     except Exception as ex:
         return False, 'err:%s' % ex

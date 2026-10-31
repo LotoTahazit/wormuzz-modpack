@@ -55,7 +55,7 @@ START_MIN_NORM = 0.15  # стартовая клетка не «прямо пе�
 SUPPORT_R = {'ht': 180.0, 'mt': 220.0, 'lt': 260.0, 'td': 300.0}
 ENEMY_R = 350.0
 BUCKETS = ('alone', 'few', 'group')
-SUPPORT_CHECK_T = (25.0, 45.0)  # сек боя: союзники уже разъехались — проверить свою клетку
+SUPPORT_CHECK_T = (12.0, 25.0, 45.0)  # сек боя: союзники уже разъехались — проверить свою клетку
 _PROJECT_S = 45.0               # куда союзник доедет при той же скорости
 _PROJECT_MAX_M = 300.0
 _MOVED_M = 40.0
@@ -1229,7 +1229,8 @@ def _support_check(p, live, t, vehicles):
             bbox = tr._arena_bbox(p.arena)
             spread = team_spread(vehicles, live.get('ally_spawn') or {}, t)
             moving = sum(1 for s in spread if s[3])
-            if bbox is None or (moving < 3 and t < SUPPORT_CHECK_T[-1]):
+            # 12 с: уже видно, куда тронулась команда (нужно 4 едущих); позже хватает трёх
+            if bbox is None or (moving < (4 if t < 20.0 else 3) and t < SUPPORT_CHECK_T[-1]):
                 return
             dec = follow_team(p, live, spread, bbox, SUPPORT_R.get(live.get('cls'), 220.0))
             _log('team follow t=%d (no start square) moving=%d to=%s' % (
@@ -1238,8 +1239,8 @@ def _support_check(p, live, t, vehicles):
                 live['team_note'] = True
                 _apply_team_decision(dict(plan, phase='opening'), dec)
             return
-        if plan.get('phase') != 'opening':
-            return
+        if plan.get('phase') != 'opening' or t < 20.0:
+            return  # своя клетка из базы: сверка с разъездом — как раньше, с 25 с
         bbox = tr._arena_bbox(p.arena)
         spread = team_spread(vehicles, live.get('ally_spawn') or {}, t)
         moving = sum(1 for s in spread if s[3])

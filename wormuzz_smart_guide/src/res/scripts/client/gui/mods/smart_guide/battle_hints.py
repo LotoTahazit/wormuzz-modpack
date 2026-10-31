@@ -994,7 +994,8 @@ def _poll_situational(p, veh):
         _tac_once.add('situ_alone')
         _tactical_n += 1
         return
-    if _blind_n > 0 and not lit and spotted == 0 and allies <= 1 and 'situ_push' not in _tac_once:
+    if (_blind_n > 0 and not lit and spotted == 0 and allies <= 1 and _nearby_allies(p, veh, 300.0) < 2
+            and 'situ_push' not in _tac_once):
         pool = _situ_pool('push', role)
         txt, _ = _pick(pool, 'situ_push')
         _urgent('situ_push', txt)

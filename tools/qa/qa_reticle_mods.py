@@ -480,6 +480,34 @@ def _check_clear_shot_no_flicker(cs, res, Veh):
     parts = [p for p, _ in cs._enemy_aim_points(enemy)]
     if 'gun' in parts or 'turret' not in parts or 'hull' not in parts:
         res.fail('clear_shot: aim points must be hull/center/turret, never the gun: %r' % (parts,))
+    # 1.5.2: одна точка в линии огня (щель в скале) — не прострел; две — прострел
+    class _Hit(object):
+        def __init__(self, ent):
+            self.entity = ent
+
+    old = (cs._LOF_OK, cs.collideDynamicAndStatic, cs._static_blocks, cs._shot_start)
+    open_parts = set()
+
+    def _collide(start, far, exclude):
+        part = 'turret' if far.y > 1.5 else 'hull'
+        if part in open_parts:
+            return (_V(far.x, far.y, far.z - 1.5), _Hit(enemy))
+        return (_V(0.0, 0.0, -5.0), None)
+
+    cs._LOF_OK, cs.collideDynamicAndStatic = True, _collide
+    cs._static_blocks = lambda s, e, d: (False, 'static_clear')
+    cs._shot_start = lambda pv, ap=None: _V(0.0, 1.0, -20.0)
+    try:
+        enemy.id = 99
+        me = Veh(_V(0.0, 0.0, -20.0))
+        open_parts.update(['turret'])
+        one = cs.is_in_line_of_fire(me, enemy)
+        open_parts.update(['hull'])
+        two = cs.is_in_line_of_fire(me, enemy)
+    finally:
+        cs._LOF_OK, cs.collideDynamicAndStatic, cs._static_blocks, cs._shot_start = old
+    if one[0] or not two[0]:
+        res.fail('clear_shot: one clear part (rock gap) must not count, two must: %r %r' % (one, two))
     cs._clear_streak.clear()
     cs._lit.clear()
     first = cs._confirmed(set([11]))

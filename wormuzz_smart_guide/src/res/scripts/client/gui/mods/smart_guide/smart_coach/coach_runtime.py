@@ -518,6 +518,10 @@ def _ensure_silent_opening_marker(snap):
         _silent_opening_shown = True
         tmp._OPENING_DONE = True  # иначе планировщик выпустит свой tactical_opening вторым текстом
         txt = (plan or {}).get('text')
+        if not (plan or {}).get('target_pos') and cls != 'spg' and not (plan or {}).get('hold_base'):
+            # клетки нет — сказать сразу, что она будет (разъезд команды с 12 с), а не молчать
+            txt = (list(txt) if isinstance(txt, list) else ([txt] if txt else [])) + [
+                u'Куда едут свои — подскажу через несколько секунд.']
         if txt and not sc_cfg.battle_minimap_only():
             common.show_battle_hint(u' '.join(txt) if isinstance(txt, list) else txt,
                                     hint_id='battle_tactic_opening', force_visible=True)

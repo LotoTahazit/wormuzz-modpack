@@ -1005,6 +1005,33 @@ def _ally_rally_point(snapshot=None):
         return None, u''
 
 
+_WITH_TEAM_R = 260.0
+_BLIND_RULES = ('battle_blind_dmg', 'blind_damage', 'no_support')
+
+
+def _allies_within(radius):
+    """Живые союзники ближе radius м (по сущностям в бою)."""
+    try:
+        import BigWorld
+        p = BigWorld.player()
+        veh = p.getVehicleAttached()
+        my_id = getattr(p, 'playerVehicleID', None)
+        team = ((p.arena.vehicles or {}).get(my_id) or {}).get('team')
+        n = 0
+        for vid, info in (p.arena.vehicles or {}).iteritems():
+            if vid == my_id or info.get('team') != team or info.get('isAlive') is False:
+                continue
+            ent = BigWorld.entity(vid)
+            if ent is None:
+                continue
+            dx, dz = ent.position[0] - veh.position[0], ent.position[2] - veh.position[2]
+            if dx * dx + dz * dz <= radius * radius:
+                n += 1
+        return n
+    except Exception:
+        return 0
+
+
 def plan_for_advice(rule_id, snapshot=None):
     """План точки на миникарте под боевой совет.
 
@@ -1014,6 +1041,9 @@ def plan_for_advice(rule_id, snapshot=None):
     cls = _player_class(snapshot)
     kind = _kind_for_rule(rule_id, cls)
     active = get_active_plan() or {}
+    if rule_id in _BLIND_RULES and kind == 'retreat' and _allies_within(_WITH_TEAM_R) >= 2:
+        # урон без засвета, а своя команда рядом и давит: «смени куст», без метки назад в тыл
+        return _plan_no_marker(kind, active)
     if rule_id and rule_id.startswith('tactical_dynamic_'):
         intent = rule_id[17:]
         if active.get('dynamic_intent') == intent:

@@ -557,6 +557,75 @@ def test_alone_needs_enemies_near():
         bh._tac_once.clear()
 
 
+def test_no_retreat_when_team_is_near():
+    """Урон без засвета: метка назад в тыл — только если своих рядом нет."""
+    _LOGS[:] = []
+    from gui.mods.smart_guide import tactical_map_planner as tmp
+    saved = (tmp._allies_within, tmp._ally_rally_point, tmp._current_pos_sq, tmp.get_active_plan)
+    allies = [0]
+    try:
+        tmp._allies_within = lambda radius: allies[0]
+        tmp._ally_rally_point = lambda snapshot=None: ([0.17, 0.97], u'K2')
+        tmp._current_pos_sq = lambda: ([0.4, 0.4], u'E5')
+        tmp.get_active_plan = lambda: {}
+        snap = {'vehicle_class': 'ht', 'class': 'ht'}
+        alone = tmp.plan_for_advice('battle_blind_dmg', snap) or {}
+        allies[0] = 3
+        team = tmp.plan_for_advice('battle_blind_dmg', snap) or {}
+        if alone.get('target_square') != u'K2' or team.get('target_square') or team.get('marker'):
+            _fail('blind damage: rear marker only without allies near; got alone=%r team=%r' % (
+                alone.get('target_square'), team.get('target_square')))
+        else:
+            _ok('blind damage: no rear marker when the team is near')
+    finally:
+        tmp._allies_within, tmp._ally_rally_point, tmp._current_pos_sq, tmp.get_active_plan = saved
+
+
+def test_push_hint_and_damage_phrases():
+    """«Давят без засвета — откат» молчит, когда свои рядом; фразы урона по своему классу без отката."""
+    _LOGS[:] = []
+    from gui.mods.smart_guide import battle_hints as bh
+    from gui.mods.smart_guide.hints_phrases import POOLS
+    saved = dict((k, getattr(bh, k)) for k in (
+        '_role', '_lit', '_veh_hp', '_nearby_allies', '_team_spotted_enemies', '_phase', '_live_stats',
+        '_veh_tags', '_urgent', '_enemies_near', '_battle_start', '_tactical_n', '_blind_n'))
+    shown = []
+    wide = [3]
+    try:
+        bh._role = lambda tags: 'ht'
+        bh._lit = lambda veh: False
+        bh._veh_hp = lambda veh: (1600.0, 1600.0)
+        bh._nearby_allies = lambda p, veh, radius=120.0: 0 if radius <= 120.0 else wide[0]
+        bh._team_spotted_enemies = lambda p: 0
+        bh._phase = lambda: 'mid'
+        bh._live_stats = lambda p, veh: (500, 0)
+        bh._veh_tags = lambda veh: ()
+        bh._urgent = lambda hid, txt: shown.append(hid)
+        bh._enemies_near = lambda p, veh, radius=450.0: 0
+        bh._battle_start = 1.0
+        bh._tactical_n = 0
+        bh._blind_n = 1
+        bh._tac_once.clear()
+        del bh._dmg_times[:]
+        bh._poll_situational(object(), object())
+        with_team = 'situ_push' in shown
+        wide[0] = 0
+        bh._tac_once.clear()
+        bh._poll_situational(object(), object())
+        alone = 'situ_push' in shown
+    finally:
+        for k, v in saved.items():
+            setattr(bh, k, v)
+        bh._tac_once.clear()
+    bad = [t for key in ('dmg_ht', 'dmg_mt', 'dmg_lt') for t in POOLS[key]
+           if any(w in t for w in (u'откат', u'отойди', u'уходи', u'от тяжа', u'от СТ', u'от ЛТ'))]
+    if with_team or not alone or bad:
+        _fail('push hint with team=%r alone=%r; retreat/attacker phrases in damage pools: %r' % (
+            with_team, alone, bad[:3]))
+    else:
+        _ok('push hint only away from the team; damage phrases for own class, no retreat')
+
+
 def main():
     global _TMP
     _TMP = tempfile.mkdtemp(prefix='smart_coach_smoke_')
@@ -582,6 +651,8 @@ def main():
         test_own_battle_stats_from_efficiency()
         test_stale_advice_needs_targets()
         test_alone_needs_enemies_near()
+        test_no_retreat_when_team_is_near()
+        test_push_hint_and_damage_phrases()
     finally:
         os.chdir(old_cwd)
         shutil.rmtree(_TMP, ignore_errors=True)
