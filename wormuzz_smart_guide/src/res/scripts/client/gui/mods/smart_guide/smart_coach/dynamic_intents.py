@@ -321,10 +321,14 @@ def select_dynamic_intent(snapshot, active_plan=None):
 
     stale = int(ev_value(snap, 'stale_seconds') or snap.get('stale_seconds') or 0)
     dmg = int(ev_value(snap, 'damage_done') or ev_value(snap, 'damage_dealt') or 0)
-    if cls == 'ht' and stale >= 18 and dmg < 80 and hp > 40:
+    # «стоишь без урона»: только если урон правда известен и есть по кому стрелять (враги в засвете) —
+    # иначе стоять и ждать нормально (команда давит / враги далеко)
+    targets = int(ev_value(snap, 'team_spot') or 0) > 0
+    dmg_known = is_usable(snap, 'damage_done')
+    if cls == 'ht' and stale >= 18 and dmg < 80 and hp > 40 and dmg_known and targets:
         if ev_value(snap, 'lit') is not True:
             return 'hold_corner', 'stale_position'
-    if cls == 'mt' and stale >= 18 and dmg < 80 and hp > 35:
+    if cls == 'mt' and stale >= 18 and dmg < 80 and hp > 35 and dmg_known and targets:
         if ev_value(snap, 'lit') is not True:
             return 'rotate_flank', 'stale_no_impact'
 

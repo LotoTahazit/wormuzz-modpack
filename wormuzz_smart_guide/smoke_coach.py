@@ -446,6 +446,117 @@ def test_tick_logs_once_a_minute():
         _ok('tick logs: one line per state per minute')
 
 
+def test_own_battle_stats_from_efficiency():
+    """arena.statistics в клиентах нет — урон из personalEfficiency (как панель урона игры)."""
+    import imp
+    _LOGS[:] = []
+    common = sys.modules['gui.mods.smart_guide.common']
+    names = ('helpers', 'skeletons', 'skeletons.gui', 'skeletons.gui.battle_session',
+             'gui.battle_control', 'gui.battle_control.battle_constants')
+    saved = dict((n, sys.modules.get(n)) for n in names)
+
+    class _PET(object):
+        DAMAGE, RECEIVED_DAMAGE, ASSIST_DAMAGE, BLOCKED_DAMAGE, DETECTION, STUN = range(6)
+
+    class _Eff(object):
+        def getTotalEfficiency(self, kind):
+            return {_PET.DAMAGE: 1811, _PET.RECEIVED_DAMAGE: 300, _PET.ASSIST_DAMAGE: 420}.get(kind, 0)
+
+    class _VO(object):
+        frags = 2
+
+    class _SP(object):
+        shared = type('S', (object,), {'personalEfficiency': _Eff()})()
+
+        def getArenaDP(self):
+            return type('DP', (object,), {'getVehicleStats': lambda s, vid: _VO()})()
+
+    try:
+        hp = imp.new_module('helpers')
+        hp.dependency = type('D', (object,), {'instance': staticmethod(lambda iface: _SP())})
+        sys.modules['helpers'] = hp
+        for n in names[1:4]:
+            sys.modules[n] = imp.new_module(n)
+        sys.modules['skeletons.gui.battle_session'].IBattleSessionProvider = object
+        sys.modules['gui.battle_control'] = imp.new_module('gui.battle_control')
+        bc = imp.new_module('gui.battle_control.battle_constants')
+        bc.PERSONAL_EFFICIENCY_TYPE = _PET
+        sys.modules['gui.battle_control.battle_constants'] = bc
+        player = type('P', (object,), {'playerVehicleID': 7, 'arena': type('A', (object,), {})()})()
+        st = common.own_battle_stats(player, 7)
+        if not st or st.get('damageDealt') != 1811 or st.get('killCount') != 2 or st.get('damageReceived') != 300:
+            _fail('own_battle_stats: damage/frags from personalEfficiency, got %r' % (st,))
+        else:
+            _ok('own_battle_stats: damage from battle efficiency (arena.statistics absent)')
+    finally:
+        for n, m in saved.items():
+            if m is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = m
+
+
+def test_stale_advice_needs_targets():
+    """«Стоишь без урона — смени фланг / держи угол»: только при известном уроне и врагах в засвете."""
+    _LOGS[:] = []
+    from gui.mods.smart_guide.smart_coach import dynamic_intents as di
+
+    def snap(team_spot, dmg_known=True, cls='mediumTank'):
+        ev = {'stale_seconds': {'value': 40, 'quality': 'reliable'},
+              'team_spot': {'value': team_spot, 'quality': 'reliable'},
+              'hp_percent': {'value': 100, 'quality': 'reliable'},
+              'lit': {'value': False, 'quality': 'reliable'}}
+        ev['damage_done'] = ({'value': 0, 'quality': 'reliable'} if dmg_known
+                             else {'value': None, 'quality': 'unknown'})
+        return {'evidence': ev, 'vehicle_class': cls, 'class': cls, 'battle_phase': 'mid',
+                'battle_time': 200}
+
+    got = [di.select_dynamic_intent(snap(0))[0], di.select_dynamic_intent(snap(2, dmg_known=False))[0],
+           di.select_dynamic_intent(snap(2))[0]]
+    if got[0] == 'rotate_flank' or got[1] == 'rotate_flank' or got[2] != 'rotate_flank':
+        _fail('stale advice: no targets / unknown damage must stay silent, targets + 0 dmg -> rotate: %r' % (got,))
+    else:
+        _ok('stale advice: only with spotted enemies and known damage')
+
+
+def test_alone_needs_enemies_near():
+    """Союзников рядом нет, но и врагов рядом нет (команда давит, враги далеко) — «один, откат» не нужен."""
+    _LOGS[:] = []
+    from gui.mods.smart_guide import battle_hints as bh
+    saved = dict((k, getattr(bh, k)) for k in (
+        '_role', '_lit', '_veh_hp', '_nearby_allies', '_team_spotted_enemies', '_phase', '_live_stats',
+        '_veh_tags', '_urgent', '_enemies_near', '_battle_start', '_tactical_n'))
+    shown = []
+    enemies = [0]
+    try:
+        bh._role = lambda tags: 'mt'
+        bh._lit = lambda veh: False
+        bh._veh_hp = lambda veh: (1600.0, 1600.0)
+        bh._nearby_allies = lambda p, veh: 0
+        bh._team_spotted_enemies = lambda p: 0
+        bh._phase = lambda: 'late'
+        bh._live_stats = lambda p, veh: (1811, 2)
+        bh._veh_tags = lambda veh: ()
+        bh._urgent = lambda hid, txt: shown.append(hid)
+        bh._enemies_near = lambda p, veh, radius=450.0: enemies[0]
+        bh._battle_start = 1.0
+        bh._tactical_n = 0
+        bh._tac_once.clear()
+        del bh._dmg_times[:]
+        bh._poll_situational(object(), object())
+        quiet = list(shown)
+        enemies[0] = 2
+        bh._poll_situational(object(), object())
+        if quiet or shown != ['situ_alone']:
+            _fail('alone hint: silent without enemies near, shown with them; got quiet=%r then %r' % (quiet, shown))
+        else:
+            _ok('alone hint: only when enemies are near')
+    finally:
+        for k, v in saved.items():
+            setattr(bh, k, v)
+        bh._tac_once.clear()
+
+
 def main():
     global _TMP
     _TMP = tempfile.mkdtemp(prefix='smart_coach_smoke_')
@@ -468,6 +579,9 @@ def main():
         test_rule_engine_without_legacy()
         test_style_defaults_and_unknown_keys()
         test_tick_logs_once_a_minute()
+        test_own_battle_stats_from_efficiency()
+        test_stale_advice_needs_targets()
+        test_alone_needs_enemies_near()
     finally:
         os.chdir(old_cwd)
         shutil.rmtree(_TMP, ignore_errors=True)

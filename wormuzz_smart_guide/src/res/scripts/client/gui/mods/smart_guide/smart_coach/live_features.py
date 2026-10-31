@@ -367,16 +367,18 @@ def cap_target(p, now, capturing):
 
 def _player_battle_stats(p, veh):
     try:
+        from gui.mods.smart_guide import common
         vid = getattr(p, 'playerVehicleID', None) or veh.id
-        return p.arena.statistics.getStats(vid) or {}
+        return common.own_battle_stats(p, vid) or {}
     except Exception:
         return {}
 
 
 def _damage_dealt(p, veh):
     try:
+        from gui.mods.smart_guide import common
         vid = getattr(p, 'playerVehicleID', None) or veh.id
-        st = p.arena.statistics.getStats(vid)
+        st = common.own_battle_stats(p, vid)
         if st:
             return int(st.get('damageDealt', 0) or 0)
     except Exception:

@@ -266,6 +266,26 @@ def _nearby_allies(p, veh, radius=120.0):
         return 2
 
 
+def _enemies_near(p, veh, radius=450.0):
+    """Живые враги в засвете ближе radius: «один на фланге — откат» без них — не совет, а шум
+    (команда давит, враги далеко — менять ничего не надо)."""
+    try:
+        pos = veh.position
+        n = 0
+        for vid, info in p.arena.vehicles.iteritems():
+            if info.get('team') == p.team or not info.get('isAlive', True):
+                continue
+            ent = BigWorld.entity(vid)
+            if ent is None:
+                continue
+            ep = ent.position
+            if ((pos.x - ep.x) ** 2 + (pos.z - ep.z) ** 2) ** 0.5 <= radius:
+                n += 1
+        return n
+    except Exception:
+        return 0
+
+
 def _situ_pool(kind, role):
     key = 'situ_%s_%s' % (kind, role)
     if key in _POOLS:
@@ -528,7 +548,7 @@ def _live_stats(p, veh):
             return None, None
     arena = p.arena
     try:
-        st = arena.statistics.getStats(vid)
+        st = common.own_battle_stats(p, vid)
         if st:
             dmg = int(st.get('damageDealt', 0) or 0)
             fr = int(st.get('killCount', 0) or st.get('kills', 0) or 0)
@@ -957,6 +977,8 @@ def _poll_situational(p, veh):
     my_dmg, _ = _live_stats(p, veh) or (0, 0)
     retreat_hp = {'spg': 32, 'lt': 35, 'td': 30, 'ht': 28, 'mt': 30}.get(role, 30)
     alone_ok = role != 'lt' or lit or _blind_n > 0 or hits >= 1
+    # «один / нависаешь — откат» — только если рядом враги или по тебе стреляют
+    threat = hits >= 1 or _enemies_near(p, veh) > 0
 
     if hp_pct < retreat_hp and allies <= 1 and (lit or hits >= 1) and 'situ_retreat' not in _tac_once:
         pool = _situ_pool('retreat', role)
@@ -965,7 +987,7 @@ def _poll_situational(p, veh):
         _tac_once.add('situ_retreat')
         _tactical_n += 1
         return
-    if allies == 0 and phase != 'early' and alone_ok and 'situ_alone' not in _tac_once:
+    if allies == 0 and phase != 'early' and alone_ok and threat and 'situ_alone' not in _tac_once:
         pool = _situ_pool('alone', role)
         txt, _ = _pick(pool, 'situ_alone')
         _urgent('situ_alone', txt)
@@ -994,7 +1016,7 @@ def _poll_situational(p, veh):
         _tac_once.add('situ_focus')
         _tactical_n += 1
         return
-    if (allies == 0 and phase in ('mid', 'late') and not lit and _blind_n == 0
+    if (allies == 0 and phase in ('mid', 'late') and not lit and _blind_n == 0 and threat
             and hits == 0 and my_dmg < 250 and 'situ_overext' not in _tac_once):
         pool = _situ_pool('overext', role)
         if pool in _POOLS:
@@ -1235,7 +1257,7 @@ def _sync_live_snapshot(p, veh):
         vid = getattr(p, 'playerVehicleID', None)
         if vid is None:
             vid = veh.id
-        st = p.arena.statistics.getStats(vid)
+        st = common.own_battle_stats(p, vid)
         if st:
             common.update_live_snapshot(st, common.veh_comp_from_vehicle(veh))
     except Exception:
@@ -1393,7 +1415,7 @@ def capture_end_snapshot():
                 vid = getattr(p, 'playerVehicleID', None)
                 arena = getattr(p, 'arena', None)
                 if vid is not None and arena is not None:
-                    st = arena.statistics.getStats(vid)
+                    st = common.own_battle_stats(p, vid)
                     if st:
                         common.update_live_snapshot(st, None)
     except Exception:

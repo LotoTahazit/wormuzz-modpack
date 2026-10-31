@@ -1106,6 +1106,59 @@ def player_tank_alive():
         return False
 
 
+def own_battle_stats(p=None, vid=None):
+    """Своя статистика в бою: урон, фраги, помощь, полученный урон.
+
+    arena.statistics в клиентах WG 2.4 / Lesta 1.46 нет — тренер всегда читал урон 0 и советовал
+    «стоишь без урона — смени фланг» при 1800 урона. Берём как панель урона игры:
+    sessionProvider.shared.personalEfficiency (+ фраги из arenaDP). None — данных нет.
+    """
+    try:
+        p = p or BigWorld.player()
+        if vid is None:
+            vid = getattr(p, 'playerVehicleID', None)
+    except Exception:
+        pass
+    try:
+        st = p.arena.statistics.getStats(vid)
+        if st:
+            return st
+    except Exception:
+        pass
+    try:
+        from helpers import dependency
+        from skeletons.gui.battle_session import IBattleSessionProvider
+        from gui.battle_control.battle_constants import PERSONAL_EFFICIENCY_TYPE as _PET
+        sp = dependency.instance(IBattleSessionProvider)
+        eff = sp.shared.personalEfficiency
+        if eff is None:
+            return None
+
+        def _total(name):
+            kind = getattr(_PET, name, None)
+            if kind is None:
+                return 0
+            try:
+                return int(eff.getTotalEfficiency(kind) or 0)
+            except Exception:
+                return 0
+
+        frags = 0
+        try:
+            frags = int(getattr(sp.getArenaDP().getVehicleStats(vid), 'frags', 0) or 0)
+        except Exception:
+            pass
+        assist, spotted = _total('ASSIST_DAMAGE'), _total('DETECTION')
+        return {
+            'damageDealt': _total('DAMAGE'), 'damageReceived': _total('RECEIVED_DAMAGE'),
+            'damageAssistedRadio': assist, 'damageAssistedTrack': 0, 'damageAssistedStun': _total('STUN'),
+            'damageBlockedByArmor': _total('BLOCKED_DAMAGE'), 'spotted': spotted,
+            'spottedEnemiesCount': spotted, 'killCount': frags, 'frags': frags,
+        }
+    except Exception:
+        return None
+
+
 def hints_combat_active():
     """Истинный бой: только свой живой танк (не отсчёт, не наблюдение за союзниками)."""
     if not in_battle():
