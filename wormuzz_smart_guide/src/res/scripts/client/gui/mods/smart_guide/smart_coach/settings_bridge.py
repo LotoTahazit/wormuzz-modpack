@@ -134,7 +134,6 @@ _NOTIFY_LABELS = {
     'postbattle_analysis': (u'Разбор после боя', lambda v: u'включён' if v else u'выключен'),
     'tank_advice': (u'Совет по танку', lambda v: u'включён' if v else u'выключен'),
     'auto_tank_advice': (u'Авто-совет', lambda v: u'включён' if v else u'выключен'),
-    'postbattle_popup': (u'Окно разбора после боя', lambda v: u'включено' if v else u'выключено'),
     'battle_minimap_only': (u'Тихий режим', lambda v: u'в бою без текста, метки на миникарте' if v else u'выключен'),
     'learn_from_battles': (u'Учиться на моих боях', lambda v: u'включено' if v else u'выключено'),
     'battle_advice_style': (u'Стиль подсказок', lambda v: {
@@ -164,7 +163,7 @@ def apply_ui_settings(ui, notify_user=True):
     changed = []
     bool_keys = (
         'enabled', 'battle_hints', 'postbattle_analysis', 'tank_advice',
-        'auto_tank_advice', 'postbattle_popup', 'battle_minimap_only', 'learn_from_battles',
+        'auto_tank_advice', 'battle_minimap_only', 'learn_from_battles',
     )
     for key in bool_keys:
         if key not in ui:

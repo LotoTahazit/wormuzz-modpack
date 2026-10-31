@@ -449,7 +449,8 @@ def legacy_random_hints():
 
 
 def postbattle_popup():
-    return bool(_get().get('postbattle_popup', True))
+    # «Окно разбора после боя» слито с «Разбор после боя»: показывать — значит разбирать
+    return bool(_get().get('postbattle_analysis', True))
 
 
 def show_startup_message():

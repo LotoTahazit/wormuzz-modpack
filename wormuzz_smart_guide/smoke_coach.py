@@ -626,6 +626,29 @@ def test_push_hint_and_damage_phrases():
         _ok('push hint only away from the team; damage phrases for own class, no retreat')
 
 
+def test_postbattle_one_switch():
+    """«Разбор после боя» — одна галка: показ в ангаре идёт за ней, отдельной «Окно разбора» нет."""
+    _LOGS[:] = []
+    from gui.mods.smart_guide.smart_coach import settings
+    from gui.mods.smart_guide.smart_coach import settings_ui_modsapi as ui
+    got = []
+    for analysis, popup in ((False, True), (True, False)):
+        _write_cfg('smart_coach_settings.json', {'postbattle_analysis': analysis, 'postbattle_popup': popup})
+        _reset_guard_once('settings_loaded')
+        _reset_settings()
+        settings.load()
+        got.append(settings.postbattle_popup())
+    keys = set(ui._ui_values())
+    if got != [False, True] or 'postbattle_popup' in keys:
+        _fail('postbattle: popup must follow analysis %r, no separate UI key %r' % (got, sorted(keys)))
+    else:
+        _ok('postbattle: one switch for analysis and showing it')
+    _write_cfg('smart_coach_settings.json', {})
+    _reset_guard_once('settings_loaded')
+    _reset_settings()
+    settings.load()
+
+
 def main():
     global _TMP
     _TMP = tempfile.mkdtemp(prefix='smart_coach_smoke_')
@@ -653,6 +676,7 @@ def main():
         test_alone_needs_enemies_near()
         test_no_retreat_when_team_is_near()
         test_push_hint_and_damage_phrases()
+        test_postbattle_one_switch()
     finally:
         os.chdir(old_cwd)
         shutil.rmtree(_TMP, ignore_errors=True)

@@ -14,7 +14,7 @@ from gui.mods.smart_guide.smart_coach import settings_bridge
 
 _MOD_LINKAGE = 'wormuzz.smart_guide'
 _DISPLAY_NAME = u'wormuZZ · Личный тренер'
-_SETTINGS_VERSION = 12
+_SETTINGS_VERSION = 13
 _GOLD = '#FFD966'
 _STYLE_KEYS = ('quiet', 'normal', 'active')
 _MEMORY_TOOLTIP = (
@@ -50,7 +50,7 @@ def _ui_values():
     cfg = settings.load()
     vals = dict((k, bool(cfg.get(k, settings._DEFAULT[k]))) for k in (
         'battle_hints', 'postbattle_analysis', 'tank_advice', 'auto_tank_advice',
-        'postbattle_popup', 'battle_minimap_only', 'learn_from_battles'))
+        'battle_minimap_only', 'learn_from_battles'))
     vals['coach_enabled'] = bool(cfg.get('enabled', True))
     # template['enabled'] есть → ModsSettingsAPI читает settings['enabled'], без ключа KeyError ломает всё окно
     vals['enabled'] = True
@@ -66,20 +66,20 @@ def _build_template(templates):
             u'Личный тренер включён', 'coach_enabled', vals['coach_enabled']),
         templates.createCheckbox(
             u'Подсказки в бою', 'battle_hints', vals['battle_hints']),
+        # стиль и тихий режим — настройки самих подсказок: сразу под ними (окно не умеет их прятать)
+        templates.createDropdown(
+            u'Стиль подсказок в бою', 'battle_advice_style',
+            [u'Спокойно', u'Обычно', u'Активно'], vals['battle_advice_style']),
+        templates.createCheckbox(
+            u'Тихий режим в бою: без текста, только метки «куда ехать» на миникарте',
+            'battle_minimap_only', vals['battle_minimap_only']),
+        # одна галка: разбор боя и его показ в ангаре (раньше ещё «Окно разбора после боя»)
         templates.createCheckbox(
             u'Разбор после боя', 'postbattle_analysis', vals['postbattle_analysis']),
         templates.createCheckbox(
             u'Совет по выбранному танку', 'tank_advice', vals['tank_advice']),
         templates.createCheckbox(
             u'Авто-совет при смене танка', 'auto_tank_advice', vals['auto_tank_advice']),
-        templates.createCheckbox(
-            u'Окно разбора после боя', 'postbattle_popup', vals['postbattle_popup']),
-        templates.createCheckbox(
-            u'Тихий режим в бою: без текста, только метки «куда ехать» на миникарте',
-            'battle_minimap_only', vals['battle_minimap_only']),
-        templates.createDropdown(
-            u'Стиль подсказок', 'battle_advice_style',
-            [u'Спокойно', u'Обычно', u'Активно'], vals['battle_advice_style']),
         templates.createCheckbox(
             u'Учиться на моих боях', 'learn_from_battles', vals['learn_from_battles'],
             tooltip=_MEMORY_TOOLTIP,
