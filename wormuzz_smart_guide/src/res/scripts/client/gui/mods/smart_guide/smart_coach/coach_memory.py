@@ -1130,6 +1130,55 @@ def _team_point(p, live, spread, bbox, r):
     return pos, _square(pos), n
 
 
+def _world_target(live, bbox, w, n):
+    """Мировая точка группы → (pos, клетка, сколько) с укрытием рядом; None — запретная зона."""
+    pos = _to_norm(bbox, w)
+    try:
+        from gui.mods.smart_guide import tactical_map_planner as tmp
+        c = tmp._cover_snap(pos, live.get('cls'), {})
+        if c:
+            pos = list(c[0])
+    except Exception:
+        pass
+    if _forbidden(live.get('map'), pos):
+        return None
+    return pos, _square(pos), n
+
+
+def follow_team(p, live, spread, bbox, r):
+    """Стартовой клетки нет (карты/стороны/класса нет в базе точек): куда едут свои → решение «redirect».
+
+    ТТ — к своим тяжам, СТ/ЛТ — к своим СТ/ЛТ (не в клинч к тяжам), ПТ — второй линией за группой,
+    САУ — без метки. Нет группы (меньше двоих едут вместе) — None."""
+    cls = live.get('cls')
+    if cls in (None, '', 'spg', 'unknown'):
+        return None
+    target, label = None, u'Свои'
+    if cls == 'ht':
+        tt = team_target([s for s in spread if s[0] == 'ht'], r)
+        if tt:
+            target, label = _world_target(live, bbox, tt[0], tt[1]), u'Свои ТТ'
+    elif cls in ('mt', 'lt'):
+        tt = medium_target(spread, r)
+        if tt:
+            target, label = _world_target(live, bbox, tt[0], tt[1]), u'Свои СТ и ЛТ'
+    if target is None:
+        target, label = _team_point(p, live, spread, bbox, r), u'Свои'
+    if not target:
+        return None
+    pos, sq, n = target
+    if cls == 'td':
+        lines = [u'Своя группа едет вперёд (%d).' % n, u'Встань второй линией: %s.' % sq,
+                 u'Держи прострел за своими.']
+    elif cls == 'ht':
+        lines = [u'%s едут на %s (%d).' % (label, sq, n), u'Держись с ними — броня работает вместе.',
+                 u'Не уезжай на фланг один.']
+    else:
+        lines = [u'%s едут на %s (%d).' % (label, sq, n), u'Держись с ними, играй от их засвета.',
+                 u'Не лезь первым под фокус.']
+    return {'action': 'redirect', 'square': sq, 'pos': list(pos), 'lines': lines}
+
+
 def _apply_team_decision(plan, dec):
     """Сменить стартовую метку/текст по разъезду команды (один раз за бой)."""
     from gui.mods.smart_guide import tactical_map_planner as tmp
@@ -1170,7 +1219,26 @@ def _support_check(p, live, t, vehicles):
         if live.get('team_note') or not sc_cfg.battle_hints():
             return
         plan = tmp.get_active_plan() or {}
-        if plan.get('dynamic_intent') or plan.get('phase') != 'opening' or not plan.get('target_square'):
+        if plan.get('dynamic_intent') or plan.get('hold_base'):
+            return
+        if not plan.get('target_square'):
+            # в базе точек нет этой карты / стороны / класса: на старте была только общая фраза —
+            # подсказать, куда едут свои (раньше молчали весь старт)
+            if plan.get('phase') not in (None, '', 'opening'):
+                return
+            bbox = tr._arena_bbox(p.arena)
+            spread = team_spread(vehicles, live.get('ally_spawn') or {}, t)
+            moving = sum(1 for s in spread if s[3])
+            if bbox is None or (moving < 3 and t < SUPPORT_CHECK_T[-1]):
+                return
+            dec = follow_team(p, live, spread, bbox, SUPPORT_R.get(live.get('cls'), 220.0))
+            _log('team follow t=%d (no start square) moving=%d to=%s' % (
+                int(t), moving, (dec or {}).get('square') or '-'))
+            if dec:
+                live['team_note'] = True
+                _apply_team_decision(dict(plan, phase='opening'), dec)
+            return
+        if plan.get('phase') != 'opening':
             return
         bbox = tr._arena_bbox(p.arena)
         spread = team_spread(vehicles, live.get('ally_spawn') or {}, t)
@@ -1853,6 +1921,19 @@ def sanity_run_memory_tests():
                       or support_at(spr, (-300.0, -300.0), 100.0) != 0, 'team_spread_support_at'))
         tt = team_target(spr, 150.0)
         tests.append((not tt or tt[1] != 2 or tt[0][0] < 200.0, 'team_target_cluster'))
+        # карты нет в базе точек: метка туда, куда едут свои своего класса
+        fbox = (0.0, 0.0, 1000.0, 1000.0)
+        fsp = [('ht', (800.0, 200.0), (850.0, 300.0), True)] * 2 + \
+            [('mt', (200.0, 200.0), (150.0, 300.0), True), ('lt', (210.0, 210.0), (160.0, 310.0), True)]
+        f_ht = follow_team(None, {'cls': 'ht'}, fsp, fbox, 180.0)
+        f_mt = follow_team(None, {'cls': 'mt'}, fsp, fbox, 220.0)
+        f_td = follow_team(None, {'cls': 'td', 'spawn_pos': [0.5, 1.0]}, fsp, fbox, 300.0)
+        tests.append((not f_ht or f_ht['pos'][0] < 0.7 or u'ТТ' not in f_ht['lines'][0], 'follow_team_heavies'))
+        tests.append((not f_mt or f_mt['pos'][0] > 0.3 or u'СТ' not in f_mt['lines'][0], 'follow_team_mediums'))
+        tests.append((not f_td or u'второй линией' not in f_td['lines'][1], 'follow_team_td_second_line'))
+        tests.append((follow_team(None, {'cls': 'spg'}, fsp, fbox, 300.0) is not None
+                      or follow_team(None, {'cls': 'mt'}, fsp[:1], fbox, 220.0) is not None,
+                      'follow_team_spg_or_no_group_silent'))
         # стартовая клетка не «прямо перед танком»
         tests.append((not _near_spawn([0.52, 0.86], [0.5, 0.9]) or not _near_spawn([0.62, 0.9], [0.5, 0.9])
                       or _near_spawn([0.45, 0.65], [0.5, 0.9]), 'near_spawn_rule'))
