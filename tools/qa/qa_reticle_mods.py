@@ -16,7 +16,8 @@
   • no_elevate 0.1.7 — в аркаде прицел прыгал: у клиента там своя «плоская» точка
     (ArcadeCamera: setMinDistanceForShotPointCalc(камера→танк + 50 м)) в ~40–50 м от
     пушки, ровно на границе NEAR_M — мод то держал ствол, то отдавал ванилле.
-    0.1.8: в аркаде точку не трогает, снайперский — как был.
+    0.1.8: в аркаде точку не трогает. 0.1.9: в аркаде глушит только < ARCADE_NEAR_M
+    (~25 м), зону ~40–50 м не трогает — без дёрганья и без задирания в упор.
 """
 from __future__ import print_function
 
@@ -309,23 +310,31 @@ def _check_no_elevate(ne, stubs, res):
         del bw.collideSegment
         ne._terrain_api = None
         ne._fix_shot_point(ref, V(0.0, 6.0, 60.0))
-    # 0.1.8: аркада — у клиента своя «плоская» точка у близких стен; второй слой мода давал прыжки
+    # 0.1.9: аркада глушит только < ARCADE_NEAR_M; зона плоской точки клиента (~40–50 м) — vanilla
     ih = bw.player().inputHandler
     try:
         ne._terrain_api = None
         ne._hold_pitch = None
+        if not hasattr(ne, 'ARCADE_NEAR_M') or ne.ARCADE_NEAR_M > 30.0:
+            res.fail('no_elevate: ARCADE_NEAR_M must be <= 30 (got %r)' % (
+                getattr(ne, 'ARCADE_NEAR_M', None),))
         ih.ctrlModeName = 'arcade'
-        sp = V(0.0, 6.0, 15.0)
-        if ne._fix_shot_point(ref, sp, pitch=0.05) is not sp:
-            res.fail('no_elevate: arcade point changed (client has its own planar point there)')
+        sp_close = V(0.0, 6.0, 15.0)
+        out_a = ne._fix_shot_point(ref, sp_close, pitch=0.05)
+        if out_a is sp_close or not hasattr(out_a, 'y'):
+            res.fail('no_elevate: arcade close wall (<25 m) must still be suppressed')
+        ne._hold_pitch = None
+        sp_mid = V(0.0, 6.0, 42.0)
+        if ne._fix_shot_point(ref, sp_mid, pitch=0.05) is not sp_mid:
+            res.fail('no_elevate: arcade mid (~40 m) must stay vanilla (client planar zone)')
         ih.ctrlModeName = 'sniper'
-        ne._fix_shot_point(ref, sp, pitch=0.05)
+        ne._fix_shot_point(ref, sp_close, pitch=0.05)
         ih.ctrlModeName = 'arcade'
-        if ne._fix_shot_point(ref, sp, pitch=0.05) is not sp or ne._hold_pitch is not None:
-            res.fail('no_elevate: sniper wall latch must be dropped when switching to arcade')
+        if ne._fix_shot_point(ref, sp_mid, pitch=0.05) is not sp_mid or ne._hold_pitch is not None:
+            res.fail('no_elevate: sniper latch must drop in arcade mid (client planar zone)')
         ih.ctrlModeName = 'sniper'
-        out = ne._fix_shot_point(ref, sp, pitch=0.05)
-        if out is sp or not hasattr(out, 'y'):
+        out = ne._fix_shot_point(ref, sp_close, pitch=0.05)
+        if out is sp_close or not hasattr(out, 'y'):
             res.fail('no_elevate: sniper close wall must still be held after arcade')
     finally:
         try:
