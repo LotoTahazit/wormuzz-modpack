@@ -35,6 +35,21 @@ _LABEL_W = 200
 _LABEL_H = 32
 _LABEL_GAP = 6
 
+_core = None
+
+
+def _core_present():
+    """Кнопка — часть компонента F10: без wormuzz.random_vehicle её нет (галку F10 сняли — кнопки тоже нет)."""
+    global _core
+    if _core is None:
+        try:
+            import gui.mods.mod_wormuzz_random_vehicle
+            _core = True
+        except Exception:
+            _core = False
+        _LOG.info('F10 core present=%s', _core)
+    return _core
+
 
 def _refresh():
     global _spin_cur, _spin_prev
@@ -119,6 +134,8 @@ def _save_prefs():
 
 @xvm.export('wormuzz_random.btn_x', deterministic=False)
 def btn_x():
+    if not _core_present():
+        return -10000
     return _pos_x() + _press_dx()
 
 
@@ -139,6 +156,8 @@ def label_w():
 
 @xvm.export('wormuzz_random.label_x', deterministic=False)
 def label_x():
+    if not _core_present():
+        return -10000
     return _pos_x() + (_BTN_W // 2) - (_LABEL_W // 2) + _press_dx()
 
 
@@ -149,6 +168,8 @@ def label_y():
 
 @xvm.export('wormuzz_random.btn_alpha', deterministic=False)
 def btn_alpha():
+    if not _core_present():
+        return 0
     if _drag is not None:
         return 70
     if _pressed:
@@ -174,7 +195,7 @@ def f10_color():
 
 @xvm.export('wormuzz_random.roulette_label', deterministic=False)
 def roulette_label():
-    if not _spinning and not _spin_final:
+    if not _core_present() or (not _spinning and not _spin_final):
         return u''
     t = _spin_cur or _spin_prev or u'\u2026'
     w = unicode(_LABEL_W)
@@ -238,6 +259,8 @@ def _on_done(name):
 
 def _start_roulette(*args):
     global _spinning, _spin_cur, _spin_prev, _spin_final, _dragged
+    if not _core_present():
+        return
     if _dragged:
         _dragged = False
         return
@@ -361,4 +384,4 @@ as_callback('wormuzz_random_up', _btn_up)
 as_callback('wormuzz_random_move', _btn_move)
 as_callback('wormuzz_random_click', _start_roulette)
 
-_LOG.info('py_macro v2.1.35 drag lesta x=%s off=%s,%s', _pos_x(), _off_x, _off_y)
+_LOG.info('py_macro v2.1.36 drag lesta x=%s off=%s,%s', _pos_x(), _off_x, _off_y)

@@ -121,8 +121,66 @@ def _on_button_clicked(linkage, var_name, value=None):
     settings_bridge.reset_memory()
 
 
+def _template_components(tpl):
+    comps = []
+    for col in ('column1', 'column2'):
+        for comp in (tpl or {}).get(col) or []:
+            if isinstance(comp, dict) and 'varName' in comp:
+                comps.append(comp)
+    return comps
+
+
+def _fill_missing_values(state):
+    """Нет значения под varName шаблона → generateSettingsData() падает KeyError, и пустым
+    становится всё окно «Настройка модификаций», у всех модов. Недостающее — значением из шаблона."""
+    templates = state.get('templates')
+    bag = state.get('settings')
+    if not isinstance(templates, dict) or not isinstance(bag, dict):
+        return []
+    fixed = []
+    for link, tpl in templates.items():
+        if not isinstance(tpl, dict):
+            continue
+        vals = bag.get(link)
+        if not isinstance(vals, dict):
+            vals = bag[link] = {}
+        added = []
+        if 'enabled' in tpl and 'enabled' not in vals:
+            vals['enabled'] = tpl['enabled']
+            added.append('enabled')
+        for comp in _template_components(tpl):
+            if comp['varName'] not in vals:
+                vals[comp['varName']] = comp.get('value')
+                added.append(comp['varName'])
+        if added:
+            fixed.append('%s: %s' % (link, ', '.join(str(n) for n in added)))
+    return fixed
+
+
+def _sync_own_state(api, tpl):
+    """Своё место в окне — всегда по своему шаблону и своему JSON. ModsSettingsAPI оставляет
+    сохранённые шаблон и значения, если наш шаблон не новее (поверх поставили старую сборку,
+    а потом новую): шаблон от одной версии, значения от другой — и окно падает целиком."""
+    state = getattr(api, 'state', None)
+    if not isinstance(state, dict):
+        return False
+    templates = state.get('templates')
+    bag = state.get('settings')
+    if not isinstance(templates, dict) or not isinstance(bag, dict):
+        return False
+    vals = _ui_values()
+    if templates.get(_MOD_LINKAGE) == tpl and bag.get(_MOD_LINKAGE) == vals:
+        return False
+    templates[_MOD_LINKAGE] = tpl
+    bag[_MOD_LINKAGE] = vals
+    if hasattr(api, 'saveState'):
+        api.saveState()
+    _log('state synced with own template v%d' % _SETTINGS_VERSION)
+    return True
+
+
 def _repair_settings_state(api):
-    """Удалить битые linkage-ключи tuple — ломают generateSettingsData()."""
+    """Битые linkage-ключи tuple и недостающие значения ломают generateSettingsData()."""
     try:
         state = getattr(api, 'state', None)
         if not isinstance(state, dict):
@@ -140,9 +198,13 @@ def _repair_settings_state(api):
                     removed.append(repr(key))
                 except Exception:
                     pass
-        if removed and hasattr(api, 'saveState'):
+        fixed = _fill_missing_values(state)
+        if (removed or fixed) and hasattr(api, 'saveState'):
             api.saveState()
+        if removed:
             _log('repaired state, removed keys: %s' % ', '.join(removed))
+        if fixed:
+            _log('repaired state, added missing values: %s' % '; '.join(fixed))
     except Exception as ex:
         _log('state repair failed: %s' % ex)
 
@@ -177,6 +239,7 @@ def _try_register():
         else:
             g_modsSettingsApi.setModTemplate(
                 _MOD_LINKAGE, tpl, _on_settings_changed, _on_button_clicked)
+        _sync_own_state(g_modsSettingsApi, tpl)
         _registered = True
         _log('registered in ModsSettingsAPI')
         return True

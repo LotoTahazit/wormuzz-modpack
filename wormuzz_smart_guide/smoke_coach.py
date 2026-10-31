@@ -699,6 +699,179 @@ def test_settings_window_modes():
     settings.load()
 
 
+class _FakeEvent(object):
+    def __init__(self):
+        self._h = []
+
+    def __iadd__(self, fn):
+        self._h.append(fn)
+        return self
+
+    def __call__(self, *a):
+        for fn in self._h:
+            fn(*a)
+
+
+class _FakeModsSettingsApi(object):
+    """Логика izeberg ModsSettingsAPI 1.7.1 (api.py): шаблон/значения, сравнение версий, сборка окна."""
+
+    def __init__(self, state):
+        self.state = state
+        self.saves = 0
+        self.onSettingsChanged = _FakeEvent()
+        self.onButtonClicked = _FakeEvent()
+
+    def saveState(self):
+        self.saves += 1
+
+    def compareTemplates(self, new, old):
+        if 'settingsVersion' in new and 'settingsVersion' in old:
+            return new['settingsVersion'] > old['settingsVersion']
+        return json.dumps(new, sort_keys=True) != json.dumps(old, sort_keys=True)
+
+    def getSettingsFromTemplate(self, tpl):
+        res = {}
+        if 'enabled' in tpl:
+            res['enabled'] = tpl['enabled']
+        for col in ('column1', 'column2'):
+            for comp in tpl.get(col, []):
+                if 'varName' in comp and 'value' in comp:
+                    res[comp['varName']] = comp['value']
+        return res
+
+    def setModTemplate(self, link, tpl, cb, btn=None):
+        cur = self.state['templates'].get(link)
+        if not cur or self.compareTemplates(tpl, cur):
+            self.state['templates'][link] = tpl
+            self.state['settings'][link] = self.getSettingsFromTemplate(tpl)
+            self.saveState()
+        self.onSettingsChanged += cb
+        if btn is not None:
+            self.onButtonClicked += btn
+        return self.getModSettings(link, self.state['templates'][link])
+
+    def getModSettings(self, link, tpl):
+        cur = self.state['templates'].get(link)
+        if tpl and cur and not self.compareTemplates(tpl, cur):
+            return self.state['settings'].get(link)
+        return None
+
+    def registerCallback(self, link, cb, btn=None):
+        self.onSettingsChanged += cb
+        if btn is not None:
+            self.onButtonClicked += btn
+
+    def updateModSettings(self, link, vals):
+        self.state['settings'][link] = vals
+        self.onSettingsChanged(link, vals)
+
+    def generateSettingsData(self):
+        import copy
+        out = []
+        for link in sorted(self.state['templates']):
+            tpl = copy.deepcopy(self.state['templates'][link])
+            vals = self.getModSettings(link, tpl)
+            if 'enabled' in tpl:
+                tpl['enabled'] = vals['enabled']
+            for col in ('column1', 'column2'):
+                for comp in tpl.get(col, []):
+                    if 'varName' in comp:
+                        comp['value'] = vals[comp['varName']]
+            out.append(tpl)
+        return out
+
+
+class _FakeTemplates(object):
+    @staticmethod
+    def createLabel(text, tooltip=''):
+        return {'type': 'Label', 'text': text}
+
+    @staticmethod
+    def createEmpty(height=0):
+        return {'type': 'Empty', 'height': height}
+
+    @staticmethod
+    def createButton(width=0, height=0, text=''):
+        return {'width': width, 'height': height, 'text': text}
+
+    @staticmethod
+    def createCheckbox(text, varName, value, tooltip='', button=None):
+        return {'type': 'CheckBox', 'text': text, 'varName': varName, 'value': value}
+
+    @staticmethod
+    def createDropdown(text, varName, options, value, tooltip='', button=None):
+        return {'type': 'Dropdown', 'text': text, 'varName': varName, 'value': value,
+                'options': [{'label': o} for o in options]}
+
+
+def test_settings_window_never_breaks():
+    """Пустое окно «Настройка модификаций» (KeyError в generateSettingsData): поверх 2.2.2 поставили
+    старую сборку — шаблон в памяти окна новый, значения старые. Тренер чинит своё и чужое."""
+    import copy
+    import imp
+    _LOGS[:] = []
+    from gui.mods.smart_guide.smart_coach import settings
+    from gui.mods.smart_guide.smart_coach import settings_ui_modsapi as ui
+    _write_cfg('smart_coach_settings.json', {})
+    _reset_guard_once('settings_loaded')
+    _reset_settings()
+    settings.load()
+    own = ui._build_template(_FakeTemplates())
+    old_vals = {'enabled': True, 'coach_enabled': True, 'battle_hints': True, 'battle_minimap_only': False,
+                'battle_advice_style': 0, 'postbattle_analysis': True, 'tank_advice': False,
+                'auto_tank_advice': False, 'learn_from_battles': True}
+    future = copy.deepcopy(own)
+    future['settingsVersion'] = ui._SETTINGS_VERSION + 1
+    future['column1'].append(_FakeTemplates.createCheckbox(u'Новое', 'future_key', True))
+    other = {'modDisplayName': u'Другой мод', 'settingsVersion': 3, 'enabled': True,
+             'column1': [_FakeTemplates.createCheckbox(u'Галка', 'x', True)], 'column2': []}
+    cases = (
+        ('fresh', {}, {}),
+        ('upgrade', {ui._MOD_LINKAGE: dict(own, settingsVersion=ui._SETTINGS_VERSION - 1)}, {ui._MOD_LINKAGE: old_vals}),
+        ('old build over new', {ui._MOD_LINKAGE: copy.deepcopy(own)}, {ui._MOD_LINKAGE: old_vals}),
+        ('newer template stored', {ui._MOD_LINKAGE: future}, {ui._MOD_LINKAGE: dict(old_vals, future_key=True)}),
+        ('other mod missing value', {'other.mod': other}, {'other.mod': {'enabled': True}}),
+    )
+    mod = imp.new_module('gui.modsSettingsApi')
+    mod.templates = _FakeTemplates
+    saved_mod = sys.modules.get('gui.modsSettingsApi')
+    sys.modules['gui.modsSettingsApi'] = mod
+    bad = []
+    try:
+        for name, tpls, vals in cases:
+            api = _FakeModsSettingsApi({'templates': copy.deepcopy(tpls), 'settings': copy.deepcopy(vals),
+                                        'storage': {}})
+            mod.g_modsSettingsApi = api
+            ui._registered = False
+            ui._attempts = 0
+            if not ui._try_register():
+                bad.append('%s: not registered' % name)
+                continue
+            try:
+                data = api.generateSettingsData()
+            except Exception as ex:
+                bad.append('%s: window %s %s' % (name, type(ex).__name__, ex))
+                continue
+            mine = [t for t in data if t.get('modDisplayName') == ui._DISPLAY_NAME]
+            if not mine or mine[0].get('settingsVersion') != ui._SETTINGS_VERSION:
+                bad.append('%s: own template %r' % (name, mine and mine[0].get('settingsVersion')))
+    finally:
+        ui._registered = False
+        ui._attempts = 0
+        if saved_mod is None:
+            sys.modules.pop('gui.modsSettingsApi', None)
+        else:
+            sys.modules['gui.modsSettingsApi'] = saved_mod
+    if bad:
+        _fail('settings window must never break: %s' % '; '.join(bad))
+    else:
+        _ok('settings window: own template and values always match, missing values filled')
+    _write_cfg('smart_coach_settings.json', {})
+    _reset_guard_once('settings_loaded')
+    _reset_settings()
+    settings.load()
+
+
 def main():
     global _TMP
     _TMP = tempfile.mkdtemp(prefix='smart_coach_smoke_')
@@ -728,6 +901,7 @@ def main():
         test_push_hint_and_damage_phrases()
         test_postbattle_one_switch()
         test_settings_window_modes()
+        test_settings_window_never_breaks()
     finally:
         os.chdir(old_cwd)
         shutil.rmtree(_TMP, ignore_errors=True)

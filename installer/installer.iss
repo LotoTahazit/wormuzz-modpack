@@ -144,11 +144,16 @@ Source: "boot_xvm.xc"; DestDir: "{app}\res_mods\configs\xvm"; DestName: "xvm.xc"
 ; Винтик WG 2.4.0: smartequipment 8.1.00 + API + smartRepair.json (канон wormuZZ, пробел); OpenWG/Gameface НЕ ставим — только из XVM
 Source: "Винтик\WG\mods\configs\protanki\smartRepair.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\wintik"; Flags: onlyifdoesntexist
 Source: "Винтик\WG\mods\2.4.0.1\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.enemyannouncer_*,tv.protanki.gunmarkscalc_*,tv.protanki.damagestickers*,svetofor.wotmod"
-; ModsListAPI 1.8.0 (WG) без openwg_gameface делает SystemExit → клиент падает. Ровно одна копия Gameface.
+; ModsListAPI 1.8.0 (WG) без openwg_gameface делает SystemExit → клиент падает. Ровно одна копия Gameface —
+;   со всеми, кто ставит ModsListAPI (Винтик, Отметки, окно настроек ниже).
 ; WG 2.4.1.0: gameface 1.1.6 не поднимается → нужен 1.2.2.
-Source: "Светофор\WG\mods\2.4.0.1\net.openwg\net.openwg.gameface_1.2.2.wotmod"; DestDir: "{code:GetModsDir}\net.openwg"; Components: "rvf\wintik or rvf\gunmarks or rvf\dispersion"; Flags: ignoreversion
+Source: "Светофор\WG\mods\2.4.0.1\net.openwg\net.openwg.gameface_1.2.2.wotmod"; DestDir: "{code:GetModsDir}\net.openwg"; Components: "rvf\wintik or rvf\gunmarks or rvf\dispersion or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
 ; Карта Gameface 1.1.x (seed без перезапуска). Gameface 1.2.x ведёт res_map нативно — файла под 2.4.1.0 нет, строка пропускается.
-Source: "Gameface\res_map_{#WotClientVersion}.json"; DestDir: "{app}\res_mods\{#WotClientVersion}\gui\unbound"; DestName: "res_map.json"; Components: "rvf\wintik or rvf\gunmarks or rvf\dispersion"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsResMapClient
+Source: "Gameface\res_map_{#WotClientVersion}.json"; DestDir: "{app}\res_mods\{#WotClientVersion}\gui\unbound"; DestName: "res_map.json"; Components: "rvf\wintik or rvf\gunmarks or rvf\dispersion or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsResMapClient
+; Окно «Настройка модификаций» (ModsSettingsAPI 1.7.1 + ModsListAPI 1.8.0) — со всеми компонентами, у которых
+;   там настройки: раньше приезжало только внутри Винтика/Отметок — сняли обе галки, и окна настроек нет вовсе.
+Source: "Винтик\WG\mods\2.4.0.1\izeberg.modssettingsapi_1.7.1.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
+Source: "Винтик\WG\mods\2.4.0.1\me.poliroid.modslistapi_1.8.0.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
 ; Отметки WG 2.4.0 (ProTanki): gunmarkscalc 8.1.00 + gundecals; OpenWG только из XVM
 Source: "Отметки на ствол\WG\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\WG\mods\2.4.0.1\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.smartequipment_*,tv.protanki.enemyannouncer_*,tv.protanki.damagestickers*"
@@ -255,7 +260,7 @@ begin
   Txt := '';
   case Idx of
     0: Txt := 'Игровые моды — ставятся в mods\<версия клиента>\ и работают без XVM. Можно включать по одному. Вместе с любыми компонентами всегда ставится wormuzz.voice_retry: если голосовая связь при входе не подключилась с первого раза (сбой сервера голоса), игра тихо пробует ещё раз вместо окна «сервис временно недоступен».';
-    1: Txt := 'Нажми F10 в ангаре, чтобы выбрать случайный доступный танк. Работает без XVM и Gameface. Экранная кнопка появится в отдельном обновлении.';
+    1: Txt := 'Нажми F10 в ангаре, чтобы выбрать случайный доступный танк. С XVM над каруселью есть ещё кнопка «Случайный танк» — её можно перетащить мышью. Без этой галки нет ни F10, ни кнопки.';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.02 (WG 2.4.1.0) + smartRepair.json — пробел (57), приоритет как в пресете модпака, «экономить на ремонте» включено. OpenWG не дублируется.';
     3: Txt := 'Прострел на миникарте (wormuZZ): враг, до которого из ствола твоего танка прямо сейчас есть линия огня (не через рельеф, дома и камни), подсвечивается на миникарте и мигает голубым. Не путается с «Внимание» и «Поддержите огнём» от союзников. Видно только тебе; после гибели танка не рисуется. Прицел не трогает.';
     4: Txt := 'Отметки на ствол (ProTanki / Yusha): gunmarkscalc 8.1.02 для WG 2.4.1.0 — прогресс к 1/2/3 отметкам; плюс gundecals. OpenWG не дублируется.';
@@ -287,12 +292,12 @@ begin
     13: Txt := 'Позиция на старте боя / Smart Coach (wormuZZ). По умолчанию выключен.' + #13#10 + #13#10
       + 'В начале боя ставит метку на миникарте (видна только тебе) и даёт 3 строки: куда ехать, какой прострел держать, куда откатиться. Учитывает карту, респаун и роль танка.' + #13#10 + #13#10
       + 'Дальше — короткие советы по ситуации и разбор после боя. Где готовой точки на карте нет — на 25–45-й секунде метка туда, куда едут свои твоего класса.';
-    14: Txt := 'XVM + EXPROMT_MAX: уши со статистикой, точка засвета у врагов, миникарта, лог урона; сюда же входит кнопка «F10 / Случайный танк» над каруселью. Тащометр — подпункт ниже.';
+    14: Txt := 'XVM + EXPROMT_MAX: уши со статистикой, точка засвета у врагов, миникарта, лог урона. Кнопка «Случайный танк» над каруселью появляется, только если стоит F10. Тащометр — подпункт ниже.';
     15: Txt := 'Тащометр: шкала «насколько ты тащишь» в бою (урон, фраги, захват, ассисты, танкование). Перетаскивается мышью.';
     16: Txt := 'Звуки боя (wormuZZ).' + #13#10 + #13#10
       + 'Захват базы: вместо сирены (похожа на воздушную тревогу) — негромкий «таймер»: «тук» раз в секунду, пока захватывают нашу базу, а последние 10 секунд — вдвое чаще. Базу всё-таки взяли — звук «банкрот». Когда базу захватываем мы — без звука.' + #13#10 + #13#10
       + 'Выстрел арты: курица или детское «пиу» — каждый раз другой звук. Чем ближе к тебе летит снаряд, тем громче: издалека тихо, в тебя — во весь голос. Своя арта молчит.' + #13#10 + #13#10
-      + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — звук для нашей базы и базы врага (таймер, сердцебиение, сирена или без звука), «банкрот» и выстрел арты (курица, «пиу», вперемешку или выключено). Окно настроек ставится вместе с Винтиком или Отметками.' + #13#10 + #13#10
+      + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — звук для нашей базы и базы врага (таймер, сердцебиение, сирена или без звука), «банкрот» и выстрел арты (курица, «пиу», вперемешку или выключено). Окно настроек ставится вместе со звуками.' + #13#10 + #13#10
       + 'Звуки лежат в банке XVM, поэтому нужен XVM с EXPROMT_MAX.';
   end;
   CompDescLabel.Text := Txt;

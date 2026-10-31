@@ -95,6 +95,10 @@ Source: "xvm\lesta\res_mods\configs\xvm\xvm.xc.sample"; DestDir: "{app}\res_mods
 ; ── Винтик Lesta 1.45: smartequipment 8.1.01; OpenWG только из XVM ──
 Source: "Винтик\Lesta\mods\configs\protanki\smartRepair.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\wintik"; Flags: onlyifdoesntexist
 Source: "Винтик\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.enemyannouncer_*,tv.protanki.gunmarkscalc_*,tv.protanki.damagestickers*"
+; Окно «Настройка модификаций» (ModsSettingsAPI 1.7.0 + ModsListAPI 1.6.01) — со всеми компонентами, у которых
+;   там настройки: раньше приезжало только внутри Винтика/Отметок — сняли обе галки, и окна настроек нет вовсе.
+Source: "Винтик\Lesta\mods\1.45.0.0\izeberg.modssettingsapi_1.7.0.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
+Source: "Винтик\Lesta\mods\1.45.0.0\me.poliroid.modslistapi_1.6.01.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
 ; ── Фильтр «Курс обмена» (wormuZZ) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\xp_convert_filter\mods\payload\wormuzz.xp_convert_filter.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "mir_tanki_mods\ballistic_reticle\mods\payload\wormuzz.ballistic_reticle.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion skipifsourcedoesntexist
@@ -109,7 +113,7 @@ Source: "mir_tanki_mods\capture_sound\mods\payload\wormuzz.capture_sound.mtmod";
 Source: "mir_tanki_mods\voice_retry\mods\payload\wormuzz.voice_retry.mtmod"; DestDir: "{code:GetModsDir}"; Flags: ignoreversion
 Source: "mir_tanki_mods\nidin_setup\mods\payload\wormuzz.nidin_setup.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
-; Smart Coach: по умолчанию выключен; API (ModsSettings/ModsList) не дублируем — без них работает на JSON
+; Smart Coach: по умолчанию выключен; окно настроек (ModsSettings/ModsList) — строки выше, без него тренер работает на JSON
 Source: "mir_tanki_mods\smart_guide\mods\payload\wormuzz.smart_guide.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartcoach"; Flags: ignoreversion
 ; Голубые метки: флаг Smart Coach + вспышка прострела (clear_shot) — SWF сняты с клиента {#LestaClientVersion} (_build_coach_marker.py) → только на эту версию.
 Source: "mir_tanki_mods\smart_guide\mods\payload\wormuzz.coach_marker.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartcoach or rvf\clearshot"; Flags: ignoreversion; Check: IsBuiltClient
@@ -241,12 +245,12 @@ begin
       + 'Дальше — короткие советы по ситуации и разбор после боя. Где готовой точки на карте нет — на 25–45-й секунде метка туда, куда едут свои твоего класса.';
     13: Txt := 'XVM 14 (Lesta): движок интерфейса — статистика в ушах, маркеры, миникарта. Настройки интерфейса — в EXPROMT_MAX ниже.' + #13#10 + #13#10
       + 'Прицел модпака: при первом входе в ангар один раз выставляет чистый прицел (без сетки, с таймером перезарядки), в снайперском режиме — горизонтальную стабилизацию, без затемнения оптики, дополнительные приближения и вход с x2. Потом прицел можно настроить как угодно — модпак его больше не трогает.';
-    14: Txt := 'EXPROMT_MAX: уши со статистикой, точка засвета у врагов, миникарта, лог урона, кнопка «F10 / Случайный танк» и остальной конфиг wormuZZ.';
+    14: Txt := 'EXPROMT_MAX: уши со статистикой, точка засвета у врагов, миникарта, лог урона и остальной конфиг wormuZZ. Кнопка «Случайный танк» над каруселью появляется, только если стоит F10.';
     15: Txt := 'Тащометр: шкала «насколько ты тащишь» в бою (урон, фраги, захват, ассисты, танкование). Перетаскивается мышью.';
     16: Txt := 'Звуки боя (wormuZZ).' + #13#10 + #13#10
       + 'Захват базы: вместо сирены (похожа на воздушную тревогу) — негромкий «таймер»: «тук» раз в секунду, пока захватывают нашу базу, а последние 10 секунд — вдвое чаще. Базу всё-таки взяли — звук «банкрот». Когда базу захватываем мы — без звука.' + #13#10 + #13#10
       + 'Выстрел арты: курица или детское «пиу» — каждый раз другой звук. Чем ближе к тебе летит снаряд, тем громче: издалека тихо, в тебя — во весь голос. Своя арта молчит.' + #13#10 + #13#10
-      + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — звук для нашей базы и базы врага (таймер, сердцебиение, сирена или без звука), «банкрот» и выстрел арты (курица, «пиу», вперемешку или выключено). Окно настроек ставится вместе с Винтиком или Отметками.' + #13#10 + #13#10
+      + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — звук для нашей базы и базы врага (таймер, сердцебиение, сирена или без звука), «банкрот» и выстрел арты (курица, «пиу», вперемешку или выключено). Окно настроек ставится вместе со звуками.' + #13#10 + #13#10
       + 'Звуки лежат в банке XVM, поэтому нужен XVM с EXPROMT_MAX.';
   end;
   CompDescLabel.Text := Txt;

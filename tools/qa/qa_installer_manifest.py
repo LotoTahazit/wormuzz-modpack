@@ -480,6 +480,28 @@ def _check_reticle_preset_lesta(res):
                 sys.modules[n] = m
 
 
+def _check_settings_window_and_f10(res):
+    """Окно «Настройка модификаций» — со всеми компонентами с настройками; кнопка «Случайный танк» — только с F10."""
+    need = ('rvf\\smartcoach', 'xvm\\capturesound', 'rvf\\wintik', 'rvf\\gunmarks')
+    for iss, ext in (('installer.iss', 'wotmod'), ('installer_mirtanks.iss', 'mtmod')):
+        lines = _iss_active_source(read_text(os.path.join(INSTALLER_DIR, iss)))
+        for api in ('izeberg.modssettingsapi_', 'me.poliroid.modslistapi_'):
+            own = [l for l in lines if api in l and ('\\%s' % api) in l and l.split('"')[1].endswith('.' + ext)]
+            if not own or not all(c in own[0] for c in need):
+                res.fail('%s: %s must install with every component that has settings %r' % (iss, api, need))
+            elif not os.path.isfile(os.path.join(INSTALLER_DIR, own[0].split('"')[1])):
+                res.fail('%s: %s source missing: %s' % (iss, api, own[0].split('"')[1]))
+        if iss == 'installer.iss':
+            gf = [l for l in lines if 'net.openwg.gameface_' in l]
+            if gf and not all(c in gf[0] for c in need):
+                res.fail('installer.iss: gameface must come with ModsListAPI (else SystemExit): %r' % need)
+    for rel in ('xvm/wg/res_mods/configs/xvm/py_macro/wormuzz_random_hangar.py',
+                'mir_tanki_mods/xvm/lesta/res_mods/configs/xvm/py_macro/wormuzz_random_hangar.py'):
+        src = read_text(os.path.join(INSTALLER_DIR, *rel.split('/')))
+        if 'def _core_present' not in src or src.count('if not _core_present()') < 4:
+            res.fail('%s: F10 button must hide without wormuzz.random_vehicle (F10 unchecked)' % rel)
+
+
 def _check_capture_sound_mod(res):
     """wormuzz.capture_sound: пакеты в обоих установщиках; выбор из окна настроек меняет имя звука захвата."""
     import imp
@@ -924,6 +946,7 @@ def run_installer_qa(platform, dry_run, release_mode):
     _check_traffic_removed_and_responsive(res)
     _check_capture_chime(res)
     _check_capture_sound_mod(res)
+    _check_settings_window_and_f10(res)
     _check_voice_retry_mod(res)
     _check_lesta_reticle(res)
     _check_reticle_preset_lesta(res)
