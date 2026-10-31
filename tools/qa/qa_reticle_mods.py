@@ -461,6 +461,34 @@ def _check_clear_shot(cs, stubs, res):
         res.fail('clear_shot: Vehicle.isAlive() is a method — dead/alive check broken')
     _check_clear_shot_lesta(cs, stubs, res)
     _check_clear_shot_light(cs, stubs, res, _Veh)
+    _check_clear_shot_no_flicker(cs, res, _Veh)
+
+
+def _check_clear_shot_no_flicker(cs, res, Veh):
+    """1.5.1: ствол над гребнем — не прострел; вспышка только после двух проверок подряд."""
+    class _Node(object):
+        def __init__(self, p):
+            self.translation = p
+
+    class _Model(object):
+        def node(self, name):
+            return {'hull': _Node(_V(0.0, 1.0, 0.0)), 'turret': _Node(_V(0.0, 2.0, 0.0)),
+                    'gun': _Node(_V(0.0, 2.3, 2.5))}.get(name)
+
+    enemy = Veh(_V(0.0, 0.0, 0.0))
+    enemy.model = _Model()
+    parts = [p for p, _ in cs._enemy_aim_points(enemy)]
+    if 'gun' in parts or 'turret' not in parts or 'hull' not in parts:
+        res.fail('clear_shot: aim points must be hull/center/turret, never the gun: %r' % (parts,))
+    cs._clear_streak.clear()
+    cs._lit.clear()
+    first = cs._confirmed(set([11]))
+    second = cs._confirmed(set([11]))
+    gone = cs._confirmed(set())
+    again = cs._confirmed(set([11]))
+    if first or second != set([11]) or gone or again:
+        res.fail('clear_shot: light only after 2 clear scans in a row: %r %r %r %r' % (first, second, gone, again))
+    cs._clear_streak.clear()
 
 
 def _check_clear_shot_lesta(cs, stubs, res):

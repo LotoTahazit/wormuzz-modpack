@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """Подсветка на миникарте прострела (wormuZZ).
 
+v1.5.1: враг за горой мигал на 1–2 с (13 раз за вечер 31.10 в WG и «Мире танков»): линия огня
+  находилась до ствола, торчащего над гребнем, или на одну проверку при качке. Ствол — не цель
+  (урона по нему нет): только корпус / центр / башня; вспышка — после _CONFIRM_SCANS проверок
+  подряд (гаснет сразу); в логе why=hit_enemy@<часть>.
 v1.5.0: и «Мир танков» (Lesta 1.46): там рельеф — BigWorld.collideSegment (без wg_, те же
   аргументы); миникарта, gunRotator и collideDynamicAndStatic те же, что в WG. Голубая вспышка —
   wormuzz.coach_marker.mtmod (теперь красит FirstTarget* и для Lesta).
@@ -43,7 +47,7 @@ import logging
 import BigWorld
 import Math
 
-_VERSION = '1.5.0'
+_VERSION = '1.5.1'
 _log = logging.getLogger('wormuzz.clear_shot')
 
 PERIOD = 0.2
@@ -57,6 +61,9 @@ _ANIM_DEFAULT = 'firstEnemy'
 _ANIM_SPG = 'enemySPG'
 # Muzzle farther than this from own tank = bogus origin (local offset etc.)
 _MUZZLE_MAX_M = 15.0
+# Вспыхнуть, только если прострел есть столько проверок подряд (PERIOD каждая): мгновенный «просвет»
+# через гребень или дыру в коллизии горы не зажигает
+_CONFIRM_SCANS = 2
 
 try:
     from ProjectileMover import collideDynamicAndStatic
@@ -70,6 +77,8 @@ _running = False
 _lit = {}
 # vid -> последний залогированный статус прострела (лог только при смене)
 _los_state = {}
+# vid -> сколько проверок подряд прострел есть (для _CONFIRM_SCANS)
+_clear_streak = {}
 _plugin = None
 _orig_start = None
 _orig_stop = None
@@ -207,44 +216,41 @@ def _shot_start(player_vehicle, aim_point=None):
 
 
 def _enemy_aim_points(enemy_vehicle):
-    """Shootable mass: hull, ~1.0 m center, turret, gun.
+    """Shootable mass: [(part, point)] — hull, ~1.0 m center, turret.
 
-    Turret/gun nodes cover peeks where only the upper silhouette is visible.
-    Rock false-positives are handled in is_in_line_of_fire (static segment
-    block + first dynamic hit must be the enemy + no air miss), not by
-    stripping these points. Avoid blind high dy=1.7 tip offsets from 1.3.3.
+    Turret node covers peeks where only the upper silhouette is visible. The gun is NOT a target
+    since 1.5.1: a barrel sticking over a ridge flashed «прострел» for an enemy behind the hill,
+    and hits on the barrel do no damage. Rock false-positives: static segment block + first
+    dynamic hit must be the enemy + no air miss. Avoid blind high dy=1.7 tip points from 1.3.3.
     """
     points = []
     seen = set()
 
-    def _add(v):
+    def _add(part, v):
         if v is None:
             return
         key = (round(v.x, 2), round(v.y, 2), round(v.z, 2))
         if key in seen:
             return
         seen.add(key)
-        points.append(v)
+        points.append((part, v))
 
     hull = _node_world(enemy_vehicle, ('hull',))
-    _add(hull)
+    _add('hull', hull)
     try:
         base = _vec3(Math.Matrix(enemy_vehicle.matrix).translation)
     except Exception:
         base = _vec3(enemy_vehicle.position)
     # Geometric center of a typical hull
-    _add(Math.Vector3(base.x, base.y + 1.0, base.z))
+    _add('center', Math.Vector3(base.x, base.y + 1.0, base.z))
     if hull is None:
-        _add(Math.Vector3(base.x, base.y + 0.6, base.z))
+        _add('hull_low', Math.Vector3(base.x, base.y + 0.6, base.z))
 
     # Real turret node (preferred); modest cupola fallback if missing
     turret = _node_world(enemy_vehicle, ('turret', 'HP_turretJoint'))
-    _add(turret)
+    _add('turret', turret)
     if turret is None:
-        _add(Math.Vector3(base.x, base.y + 1.35, base.z))
-
-    # Gun / mantlet (gun-only peeks)
-    _add(_node_world(enemy_vehicle, ('gun', 'HP_gunJoint', 'HP_gun_fire')))
+        _add('turret_est', Math.Vector3(base.x, base.y + 1.35, base.z))
     return points
 
 
@@ -313,7 +319,7 @@ def is_in_line_of_fire(player_vehicle, enemy_vehicle):
         exclude = (player_vehicle.id,)
         enemy_id = enemy_vehicle.id
         last_reason = 'no_points'
-        for end in _enemy_aim_points(enemy_vehicle):
+        for part, end in _enemy_aim_points(enemy_vehicle):
             direction = end - start
             dist = float(direction.length)
             if dist < 0.5:
@@ -353,8 +359,8 @@ def is_in_line_of_fire(player_vehicle, enemy_vehicle):
                     hit_d, dist)
                 continue
 
-            return True, 'hit_enemy d=%.1f aim=%.1f' % (
-                hit_d if hit_d is not None else dist, dist)
+            return True, 'hit_enemy@%s d=%.1f aim=%.1f' % (
+                part, hit_d if hit_d is not None else dist, dist)
         return False, last_reason
     except Exception as ex:
         return False, 'err:%s' % ex
@@ -595,6 +601,16 @@ def _light(plugin, vid, entry, now):
     return True
 
 
+def _confirmed(found):
+    """Кого подсвечивать: уже горящих — пока прострел есть; новых — после _CONFIRM_SCANS проверок подряд."""
+    for vid in list(_clear_streak.keys()):
+        if vid not in found:
+            del _clear_streak[vid]
+    for vid in found:
+        _clear_streak[vid] = _clear_streak.get(vid, 0) + 1
+    return set(v for v in found if v in _lit or _clear_streak[v] >= _CONFIRM_SCANS)
+
+
 def _clear_marks():
     plugin = _plugin
     for vid in list(_lit.keys()):
@@ -693,7 +709,7 @@ def _tick():
         return
     try:
         found = _scan()
-        painted = _sync_marks(found)
+        painted = _sync_marks(_confirmed(found))
         now = BigWorld.time()
         if now - _last_log >= _LOG_EVERY:
             _last_log = now
@@ -710,6 +726,7 @@ def _on_battle(*_a, **_k):
     global _running, _last_log, _last_debug
     _clear_marks()
     _los_state.clear()
+    _clear_streak.clear()
     _patch()
     _running = True
     _last_log = 0.0
@@ -723,6 +740,7 @@ def _on_leave(*_a, **_k):
     global _running
     _running = False
     _clear_marks()
+    _clear_streak.clear()
 
 
 def _subscribe():
