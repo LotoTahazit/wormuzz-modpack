@@ -129,17 +129,20 @@ def vehicle_info_from_type(vt):
         tags = set(getattr(vt, 'tags', ()) or ())
     except Exception:
         tags = set()
+    # Class tags beat wheeledVehicle (Saladin = mediumTank, not wheeled LT).
     tag = 'mediumTank'
     if 'SPG' in tags:
         tag = 'SPG'
-    elif 'lightTank' in tags or 'wheeledVehicle' in tags:
-        tag = 'lightTank' if 'lightTank' in tags else 'wheeledVehicle'
     elif 'AT-SPG' in tags:
         tag = 'AT-SPG'
     elif 'heavyTank' in tags:
         tag = 'heavyTank'
     elif 'mediumTank' in tags:
         tag = 'mediumTank'
+    elif 'lightTank' in tags:
+        tag = 'lightTank'
+    elif 'wheeledVehicle' in tags:
+        tag = 'wheeledVehicle'
     level = 8
     try:
         level = int(getattr(vt, 'level', 8) or 8)
@@ -162,12 +165,18 @@ def vehicle_info_from_type(vt):
         has_turret = getattr(vt, 'turret', None) is not None
     except Exception:
         pass
+    name = ''
+    try:
+        name = getattr(vt, 'name', '') or ''
+    except Exception:
+        pass
     return {
         'classTag': tag,
         'level': level,
         'maxHealth': hp,
         'speed': speed,
         'hasTurret': has_turret,
+        'name': name,
     }
 
 

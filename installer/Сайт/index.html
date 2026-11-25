@@ -67,9 +67,9 @@
         "name": "wormuZZ ModPack",
         "applicationCategory": "GameApplication",
         "operatingSystem": "Windows",
-        "softwareVersion": "2.2.4",
+        "softwareVersion": "2.2.5",
         "url": "https://wormuzz-modpack.org/",
-        "downloadUrl": "https://github.com/LotoTahazit/wormuzz-modpack/releases/tag/v2.2.4",
+        "downloadUrl": "https://github.com/LotoTahazit/wormuzz-modpack/releases/tag/v2.2.5",
         "author": { "@type": "Person", "name": "wormuZZ" },
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
         "description": "Бесплатный модпак для World of Tanks и Мир танков: XVM, EXPROMT_MAX, F10, лог урона, уши игроков."
@@ -1278,7 +1278,7 @@
     <div class="bg-photo" aria-hidden="true"></div>
   </div>
 
-  <!-- Releases v2.2.4; рядом с index.html положены banner.png и favicon.ico -->
+  <!-- Releases v2.2.5; рядом с index.html положены banner.png и favicon.ico -->
 
   <main>
 
@@ -1312,7 +1312,7 @@
 
         <h1>wormuZZ ModPack</h1>
 
-        <span class="ver">v2.2.4</span>
+        <span class="ver">v2.2.5</span>
 
       </div>
 
@@ -1334,47 +1334,34 @@
 
     </section>
 
-    <section class="release panel-block" aria-labelledby="rel-224">
+    <section class="release panel-block" aria-labelledby="rel-225">
 
-      <h2 id="rel-224">Что нового в v2.2.4</h2>
+      <h2 id="rel-225">Что нового в v2.2.5</h2>
 
-      <p>WG <strong>2.4.1.1</strong> + Lesta <strong>1.46</strong> · окно настроек модов всегда на месте, в аркаде пушка не задирается в близкие камни; ниже — всё из прошлых обновлений.</p>
+      <p>WG <strong>2.4.2.0</strong> + Lesta <strong>1.46</strong> · свежий XVM/OpenWG под новый клиент; ниже — правки прицела/прострела и всё из 2.2.4.</p>
 
       <ul>
 
-        <li><strong>«Настройка модификаций» больше не пустеет</strong>: если поверх новой версии модпака ставили старую, окно настроек могло открыться без единого мода. Теперь всё на месте.</li>
+        <li><strong>Под World of Tanks 2.4.2.0</strong>: после патча клиента моды нужны в <code>mods\2.4.2.0</code>. Поставьте установщик 2.2.5 поверх — XVM <strong>14.0.0.0009</strong>, OpenWG <strong>2.9.0</strong>, голубые метки тренера/прострела пересобраны под этот клиент.</li>
 
-        <li><strong>Окно настроек — со всеми модами, у которых есть настройки</strong>: личный тренер и звуки боя теперь сами ставят «Настройка модификаций». Раньше оно приезжало только вместе с «Винтиком» или «Отметками на ствол».</li>
+        <li><strong>Отметки на ствол</strong>: WG gunmarkscalc <strong>8.1.26</strong>, Мир танков — <strong>8.1.28</strong> (в 2.2.4 были более старые сборки ProTanki).</li>
 
-        <li><strong>«Случайный танк» — только если вы его выбрали</strong>: сняли галку F10 при установке — нет ни F10, ни кнопки над каруселью.</li>
+        <li><strong>Звуки захвата и арты не пропали</strong>: оставлен пропатченный банк XVM — у нового ванильного банка нет шаблонов battleEnd.</li>
 
-        <li><strong>Прицел в аркаде без задирания в камни</strong>: «Без задирания пушки» в аркаде глушит только очень близкие стены/камни (до ~25&nbsp;м), не споря с защитой клиента на 40–50&nbsp;м; в снайпере — как раньше до ~40&nbsp;м.</li>
+        <li><strong>«Без задирания» 0.1.13</strong>: как в 2.2.4 в аркаде только ближе ~25&nbsp;м; САУ не трогает; в аркаде вмешивается только при явном подъёме ствола — меньше ложных срабатываний.</li>
 
-        <li><strong>Настройки тренера без противоречий</strong>: «Подсказки в бою» — один список (выключены, только метки на миникарте, спокойно, обычно, активно), «Совет по танку в ангаре» — тоже (выключен, по запросу, сам при смене танка), «Разбор после боя» — одна галка. Ваш выбор переносится сам.</li>
+        <li><strong>Прострел 1.5.5</strong>: меньше ложных вспышек через гребень холма.</li>
 
-        <li><strong>Тренер не зовёт назад, когда команда давит</strong>: если рядом свои, при уроне без засвета он советует сменить позицию, а не отходить в тыл. Подсказки при получении урона — по вашему классу и без «откатись».</li>
+        <li><strong>Мир танков</strong>: клиент 1.46 без смены; номер сборки 2.2.5, отметки 8.1.28.</li>
 
-        <li><strong>Куда ехать — уже с 12-й секунды</strong>: если готовой точки нет, тренер сразу пишет, что подскажет, и ставит метку туда, куда едут свои.</li>
-
-        <li><strong>Прострел без вспышек сквозь горы</strong>: враг подсвечивается, только когда линия огня есть хотя бы до двух частей танка — щели в скалах больше не считаются.</li>
-
-        <li><strong>Куда ехать в начале боя — на любой карте</strong>: если готовой точки для вашей карты, стороны или класса нет, на 25–45-й секунде тренер ставит метку туда, куда едут свои — ТТ к тяжам, СТ и ЛТ к своим СТ и ЛТ, ПТ второй линией за группой.</li>
-
-        <li><strong>Прострел на миникарте в «Мире танков»</strong>: враг, до которого из вашего ствола есть линия огня, подсвечивается и мигает голубым — как в WG.</li>
-
-        <li><strong>Меньше ложных вспышек прострела</strong>: враг за горой больше не мигает из-за торчащего ствола или мгновенного «просвета» через гребень.</li>
-
-        <li><strong>Прицел в «Мире танков»</strong>: при первом входе в ангар модпак один раз выставляет прицел как в WG — без сетки, с таймером перезарядки, в снайперском режиме стабилизация, без затемнения оптики, дополнительные приближения и вход с x2. Дальше настраивайте как хотите — модпак его не тронет.</li>
-
-        <li><strong>Личный тренер</strong>: видит ваш урон, а «один на фланге — откатывайся» и «смени фланг» говорит, только когда рядом враги.</li>
-
-        <li><strong>Выстрел арты</strong>: курица или «пиу» для любой арты, кроме вашей собственной.</li>
+        <li><strong>Из 2.2.4 на месте</strong>: окно «Настройка модификаций» не пустеет; F10 только с галкой; аркада без дёрганья на границе 40–50&nbsp;м; настройки тренера без противоречий; прострел и тренер как в 2.2.4.</li>
 
       </ul>
 
-      <p>Модпак уже стоит? Проверка обновлений в ангаре сама предложит v2.2.4 — скачайте установщик и поставьте поверх.</p>
+      <p>Модпак уже стоит? Проверка обновлений в ангаре сама предложит v2.2.5 — скачайте установщик и поставьте поверх.</p>
 
-      <p><a rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/tag/v2.2.4">Changelog v2.2.4 на GitHub</a></p>
+      <p><a rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/tag/v2.2.5">Changelog v2.2.5 на GitHub</a></p>
+
 
     </section>
 
@@ -1392,11 +1379,11 @@
 
       <h2 id="dl-wg">World of Tanks</h2>
 
-      <p>Сервер WG или Steam-клиент. Сборка v2.2.4 · клиент 2.4.1.1.</p>
+      <p>Сервер WG или Steam-клиент. Сборка v2.2.5 · клиент 2.4.2.0.</p>
 
-      <a class="btn btn-wg" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/download/v2.2.4/wormuZZ_ModPack_v2.2.4_Installer.exe"><span>Скачать</span><small>WoT</small></a>
+      <a class="btn btn-wg" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/download/v2.2.5/wormuZZ_ModPack_v2.2.5_Installer.exe"><span>Скачать</span><small>WoT</small></a>
 
-      <div class="fname">wormuZZ_ModPack_v2.2.4_Installer.exe</div>
+      <div class="fname">wormuZZ_ModPack_v2.2.5_Installer.exe</div>
 
     </section>
 
@@ -1404,11 +1391,11 @@
 
       <h2 id="dl-mt">Мир танков</h2>
 
-      <p>Клиент Lesta. Сборка v2.2.4 · клиент 1.46.0.0.</p>
+      <p>Клиент Lesta. Сборка v2.2.5 · клиент 1.46.0.0.</p>
 
-      <a class="btn btn-mt" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/download/v2.2.4/wormuZZ_ModPack_MirTanks_v2.2.4_Installer.exe"><span>Скачать</span><small>MT</small></a>
+      <a class="btn btn-mt" rel="noopener noreferrer" href="https://github.com/LotoTahazit/wormuzz-modpack/releases/download/v2.2.5/wormuZZ_ModPack_MirTanks_v2.2.5_Installer.exe"><span>Скачать</span><small>MT</small></a>
 
-      <div class="fname">wormuZZ_ModPack_MirTanks_v2.2.4_Installer.exe</div>
+      <div class="fname">wormuZZ_ModPack_MirTanks_v2.2.5_Installer.exe</div>
 
     </section>
 

@@ -1268,6 +1268,21 @@ def _support_check(p, live, t, vehicles):
             _log('lane check t=%d sq=%s heavies=%d mediums=%d action=%s to=%s' % (
                 int(t), plan['target_square'], mix[0], mix[1], dec['action'],
                 dec.get('square') or '-'))
+        if (dec['action'] == 'keep' and live.get('cls') == 'lt' and moving >= 3
+                and plan.get('target_square')):
+            team = _team_point(p, live, spread, bbox, r)
+            if (team and team[1] and team[1] != plan.get('target_square') and team[2] >= 3
+                    and not _near_spawn(team[0], live.get('spawn_pos'), min_norm)):
+                dec = {
+                    'action': 'redirect',
+                    'square': team[1],
+                    'pos': list(team[0]),
+                    'lines': [
+                        u'Свои едут на %s.' % team[1],
+                        u'Светляк едет туда — куст на %s.' % team[1],
+                        u'Пустой центр не держи.',
+                    ],
+                }
         _log('team check t=%d sq=%s allies_moving=%d action=%s to=%s' % (
             int(t), plan['target_square'], moving, dec['action'], dec.get('square') or '-'))
         if dec['action'] != 'keep':

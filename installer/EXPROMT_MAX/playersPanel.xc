@@ -10,13 +10,10 @@
     "earsClassTint": {
       "bindToIcon": true,
       "layer": "normal",
-      "hotKeyCode": 56,
-      "onHold": true,
-      "visibleOnHotKey": true,
       "x": 88,
       "y": 12,
-      // medium (Alt): узкая плашка — рядом длинная строка танк+WN8, иначе наезжает на текст.
-      "width": "{{pp.mode=2?72|76}}",
+      // Рядом колонка WN8 — плашка чуть уже, иначе наезжает на текст.
+      "width": 72,
       "height": 32,
       "align": "center",
       "valign": "center",
@@ -27,12 +24,9 @@
     "earsClassLabel": {
       "bindToIcon": true,
       "layer": "top",
-      "hotKeyCode": 56,
-      "onHold": true,
-      "visibleOnHotKey": true,
       "x": 88,
       "y": 12,
-      "width": "{{pp.mode=2?72|76}}",
+      "width": 72,
       "height": 32,
       "align": "center",
       "valign": "center",
@@ -58,20 +52,21 @@
     "alpha": 88,
     "iconAlpha": 100,
     "startMode": "large",
-    // ALT — переключение на medium с WN8 (XVM не поддерживает динамический {{alt}}-макрос в ушах, только swap режимов)
+    // ALT по-прежнему переключает large/medium; WN8 и класс видны уже в large.
     "altMode": "medium",
     "removePanelsModeSwitcher": true,
     "removeHealthPoints": true,
     "none": { "enabled": false },
     "short": { "enabled": false },
     "medium2": { "enabled": false },
-    // Режим по умолчанию: ТОЛЬКО название танка цветом по WN8. Без ника, без HP%, без числа WN8.
+    // По умолчанию: название танка цветом по WN8 и само число WN8. Без ника, без HP%.
     "large": {
       "enabled": true,
       "width": 302,
       "height": 46,
       "gap": 2,
-      "standardFields": [ "frags", "nick" ],
+      "expandAreaWidth": 302,
+      "standardFields": [ "frags", "nick", "vehicle" ],
       "fragsWidth": 22,
       "fragsOffsetXLeft": 0,
       "fragsOffsetXRight": 0,
@@ -80,8 +75,15 @@
       "removeSquadIcon": false,
       "removeSpottedIndicator": true,
       "font": { "name": "Tahoma", "size": 14 },
-      "nickFormatLeft": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font size='13' color='{{c:wn8|#C8C4BC}}'>{{vehicle%.18s~..}}</font></font>",
-      "nickFormatRight": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font size='13' color='{{c:wn8|#C8C4BC}}'>{{vehicle%.18s~..}}</font></font>",
+      "nickMinWidth": 112,
+      "nickMaxWidth": 124,
+      "nickFormatLeft": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font size='13' color='{{c:wn8|#C8C4BC}}'>{{vehicle%.15s~..}}</font></font>",
+      "nickFormatRight": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font size='13' color='{{c:wn8|#C8C4BC}}'>{{vehicle%.15s~..}}</font></font>",
+      "vehicleWidth": 40,
+      "vehicleOffsetXLeft": 0,
+      "vehicleOffsetXRight": 0,
+      "vehicleFormatLeft": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font face='mono' size='13' color='{{c:wn8}}'>{{wn8%4d|----}}</font></font>",
+      "vehicleFormatRight": "<font alpha='{{alive?{{ready?#FF|#78}}|#38}}'><font face='mono' size='13' color='{{c:wn8}}'>{{wn8%4d|----}}</font></font>",
       "extraFieldsLeft": [ ${"def.earsClassTint"}, ${"def.earsClassLabel"} ],
       "extraFieldsRight": [ ${"def.earsClassTint"}, ${"def.earsClassLabel"}, ${"def.earsEnemySpotDot"} ]
     },

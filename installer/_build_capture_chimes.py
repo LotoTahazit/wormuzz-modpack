@@ -7,7 +7,7 @@ wormuzz_capture_timer / _heartbeat / _off, EXPROMT sounds.xc (XVM soundMapping) 
 xvm_battleEnd_5_sec / xvm_battleEnd_30_sec / тишину. Эти события XVM в EXPROMT выключены; скрипт кладёт
 в банк XVM на их место дорожки по 2 минуты. Последние 10 секунд захвата мод переключает на ту же дорожку
 вдвое чаще (wormuzz_capture_*_fast -> xvm_battleEnd_1_min / _2_min), а захват нашей базы — «банкрот»
-(wormuzz_capture_bankrupt -> xvm_battleEnd_3_min, свой синтез: нисходящие «духовые», не запись из передачи).
+(wormuzz_capture_bankrupt -> xvm_battleEnd_3_min: 7.5 с Weide-темы с начала музыки, sounds/bankrupt_weide.wav).
 Выстрел САУ (тот же мод, «Выстрел арты»): клипы installer/sounds/arty_*.wav (≤1 с, источники — README.txt)
 кладутся в банк XVM как НОВЫЕ события wormuzz_arty_<клип>_v0..v3 (4 уровня громкости; Sound + Play + Event по
 образцу xvm_battleEnd_5_sec, ребёнок того же actor-mixer -> Master Audio Bus). Свои события XVM не трогаем.
@@ -39,27 +39,46 @@ MONO_CFG = 0x4101  # AkChannelConfig: 1 канал, standard, FRONT_CENTER
 LENGTH = 120.0  # захват одним танком ~100 с; дальше тишина
 # обертона: (кратность, громкость, затухание с)
 WOOD = ((1.0, 1.0, 0.035), (2.6, 0.45, 0.02), (4.3, 0.2, 0.012))  # деревянный брусок
-DRUM = ((1.0, 1.0, 0.20), (1.5, 0.25, 0.10), (2.4, 0.08, 0.05))  # глухой том
 
 # Sound-объекты XVM: событие xvm_battleEnd_5_sec -> 196659818, xvm_battleEnd_30_sec -> 514927868
 SOUND_TIMER = 196659818  # «тук» раз в секунду
-SOUND_HEARTBEAT = 514927868  # «тум-тум» каждые 1,6 с
+SOUND_HEARTBEAT = 514927868  # реальное сердцебиение (installer/sounds/heartbeat.wav)
 # xvm_battleEnd_1_min / _2_min / _3_min (тоже выключены в EXPROMT)
 SOUND_TIMER_FAST = 719097728  # последние 10 с: «тук» раз в полсекунды, на тон выше
-SOUND_HEARTBEAT_FAST = 599082073  # последние 10 с: «тум-тум» вдвое чаще
-SOUND_BANKRUPT = 156386534  # нашу базу захватили: «банкрот»
+SOUND_HEARTBEAT_FAST = 599082073  # последние 10 с: то же сердце ×2 по темпу
+SOUND_BANKRUPT = 156386534  # нашу базу захватили: Weide-тема (7.5 с)
 FAST_LENGTH = 20.0  # хватает с запасом: игра глушит звук, когда захват кончился или сбит
-PEAK = 0.9  # громкость дорожек (доля полной шкалы); было 0.6 / 0.7 — тонуло в бою
-PEAK_FAST = 0.95
-BRASS = ((1, 1.0), (2, 0.62), (3, 0.45), (4, 0.3), (5, 0.2), (6, 0.12), (7, 0.07))
+PEAK = 1.0  # полная шкала после soft-punch (раньше 0.9 — в бою тонуло)
+PEAK_FAST = 1.0
+# ~2× ощущаемой громкости: drive + tanh, без жёсткого клипа на Master Bus.
+LOUD_DRIVE = 2.2
+# Реальная запись тише «томов» — сильнее punch, иначе тонет в бою.
+HEART_DRIVE = 3.2
+HEART_WAV = 'heartbeat.wav'
+BANKRUPT_WAV = 'bankrupt_weide.wav'
+BANKRUPT_DRIVE = 2.8
 # Выстрел арты: новые события банка XVM wormuzz_arty_<клип>_v<уровень>; клип — installer/sounds/arty_<клип>.wav.
 # Громкость звука XVM на лету не меняется, поэтому 4 уровня — отдельные события (v0 тихо ... v3 «в тебя»).
 SOUNDS_DIR = os.path.join(HERE, 'sounds')
 ARTY_CLIPS = ['chicken_%d' % i for i in range(1, 8)] + ['piu_%d' % i for i in range(1, 4)]
-ARTY_GAINS_DB = (-18.0, -11.0, -5.0, 0.0)
+# +6 дБ ≈ 2× ко всем уровням (было -18/-11/-5/0); выше 0 дБ — soft-clip.
+ARTY_GAINS_DB = (-12.0, -5.0, 1.0, 6.0)
 ARTY_EVENTS = ['wormuzz_arty_%s_v%d' % (c, lvl) for c in ARTY_CLIPS for lvl in range(len(ARTY_GAINS_DB))]
 TEMPLATE_EVENT = 'xvm_battleEnd_5_sec'  # Play -> Sound (in-memory) в actor-mixer XVM: образец новых
 MIXER = 609692383  # actor-mixer XVM -> Master Audio Bus
+
+
+def _punch(cycle, drive=LOUD_DRIVE):
+    """Поднимает «тело» удара (~2×), пик потом нормируется отдельно."""
+    if drive <= 1.0:
+        return cycle
+    return [math.tanh(v * drive) for v in cycle]
+
+
+def _to_pcm16(vals, peak=PEAK):
+    m = max(abs(v) for v in vals) or 1.0
+    g = peak / m
+    return [max(-32767, min(32767, int(round(v * g * 32767)))) for v in vals]
 
 
 def _hit(freq, partials, seconds, attack, sweep=None):
@@ -78,9 +97,8 @@ def _hit(freq, partials, seconds, attack, sweep=None):
 def _loop(cycle, period, peak, length=LENGTH):
     """Один такт, повторённый до length; все такты одинаковые."""
     step = int(period * SR)
-    cycle = (cycle + [0.0] * step)[:step]
-    g = peak / max(abs(v) for v in cycle)
-    one = [int(round(v * g * 32767)) for v in cycle]
+    cycle = _punch((cycle + [0.0] * step)[:step])
+    one = _to_pcm16(cycle, peak)
     count = int(length / period)
     return struct.pack('<%dh' % (step * count), *(one * count))
 
@@ -93,53 +111,59 @@ def _timer_fast():
     return _loop(_hit(620.0, WOOD, 0.3, 0.002), 0.5, PEAK_FAST, FAST_LENGTH)
 
 
-def _beat(gap_s):
-    beat = _hit(90.0, DRUM, 1.2, 0.003, lambda t: 1.0 + 0.45 * math.exp(-t / 0.035))
-    gap = int(gap_s * SR)
-    cycle = [0.0] * (gap + len(beat))
-    for k, v in enumerate(beat):
-        cycle[k] += v
-        cycle[gap + k] += v
-    return cycle
+def _loop_pcm(pcm, length, peak=PEAK, drive=LOUD_DRIVE):
+    """Повтор PCM-клипа до length с punch/нормировкой."""
+    n = len(pcm) // 2
+    vals = struct.unpack('<%dh' % n, pcm)
+    one = _to_pcm16(_punch([v / 32767.0 for v in vals], drive), peak)
+    blob = struct.pack('<%dh' % n, *one)
+    need = int(length * SR) * 2
+    out = (blob * ((need // len(blob)) + 1))[:need]
+    return out
+
+
+def _speedup_pcm(pcm, factor):
+    """Ускорение без смены SR (для urgent): factor=2 → вдвое быстрее, выше тон."""
+    n = len(pcm) // 2
+    vals = struct.unpack('<%dh' % n, pcm)
+    out_n = max(1, int(n / float(factor)))
+    out = []
+    for i in range(out_n):
+        src = i * factor
+        j = int(src)
+        t = src - j
+        a = vals[j]
+        b = vals[j + 1] if j + 1 < n else a
+        out.append(int(round(a + (b - a) * t)))
+    return struct.pack('<%dh' % out_n, *out)
 
 
 def _heartbeat():
-    return _loop(_beat(0.22), 1.6, PEAK)
+    """Реальная запись сердцебиения (PD), зацикленная на LENGTH."""
+    return _loop_pcm(_clip(HEART_WAV, max_s=12.0), LENGTH, PEAK, HEART_DRIVE)
 
 
 def _heartbeat_fast():
-    return _loop(_beat(0.18), 0.8, PEAK_FAST, FAST_LENGTH)
+    """То же сердце, ×2 по темпу — последние секунды захвата."""
+    return _loop_pcm(_speedup_pcm(_clip(HEART_WAV, max_s=12.0), 2.0), FAST_LENGTH, PEAK_FAST, HEART_DRIVE)
 
 
 def _bankrupt():
-    """«Банкрот»: четыре нисходящие ноты «духовых», последняя тянется с вибрато и гаснет (~3,6 с)."""
-    notes = ((392.0, 0.0, 0.40), (370.0, 0.48, 0.40), (349.2, 0.96, 0.40), (329.6, 1.44, 2.1))
-    total = int(3.7 * SR)
-    out = [0.0] * total
-    for i, (freq, start, dur) in enumerate(notes):
-        last = i == len(notes) - 1
-        n0, n = int(start * SR), int(dur * SR)
-        ph = 0.0
-        for k in range(n):
-            t = k / float(SR)
-            vib = 1.0 + (0.018 * math.sin(2 * math.pi * 5.5 * t) * min(1.0, t / 0.4) if last else 0.0)
-            ph += 2 * math.pi * freq * vib / SR
-            env = min(1.0, t / 0.03)  # атака
-            env *= math.exp(-t / 1.4) if last else (1.0 if t < dur - 0.06 else max(0.0, (dur - t) / 0.06))
-            wah = 0.55 + 0.45 * min(1.0, t / 0.12)  # «уа» в начале ноты
-            v = sum(a * math.sin(h * ph) for h, a in BRASS)
-            if n0 + k < total:
-                out[n0 + k] += v * env * wah
-    g = PEAK / max(abs(v) for v in out)
-    return struct.pack('<%dh' % total, *[int(round(v * g * 32767)) for v in out])
+    """«Банкрот» (нашу базу захватили): 7.5 с Weide-темы с начала музыки (bankrupt_weide.wav)."""
+    pcm = _clip(BANKRUPT_WAV, max_s=8.0)
+    n = len(pcm) // 2
+    vals = struct.unpack('<%dh' % n, pcm)
+    one = _to_pcm16(_punch([v / 32767.0 for v in vals], BANKRUPT_DRIVE), PEAK)
+    return struct.pack('<%dh' % n, *one)
 
 
-def _clip(name):
-    """PCM-клип из installer/sounds (16 кГц моно 16 бит, ≤1 с)."""
+def _clip(name, max_s=1.0):
+    """PCM-клип из installer/sounds (16 кГц моно 16 бит)."""
     w = wave.open(os.path.join(SOUNDS_DIR, name), 'rb')
     assert (w.getframerate(), w.getnchannels(), w.getsampwidth()) == (SR, 1, 2), name
     pcm = w.readframes(w.getnframes())
-    assert len(pcm) <= SR * 2, '%s longer than 1 s' % name
+    w.close()
+    assert len(pcm) <= int(max_s * SR) * 2 + 4, '%s longer than %.1f s' % (name, max_s)
     return pcm
 
 
@@ -166,8 +190,11 @@ def sounds():
         vals = struct.unpack('<%dh' % n, pcm)
         for lvl, db in enumerate(ARTY_GAINS_DB):
             g = 10 ** (db / 20.0)
+            # gain×drive + soft-clip: ≥2× к старым уровням, без жёсткого пика
+            samples = [max(-32767, min(32767, int(round(
+                32767.0 * math.tanh((v / 32767.0) * g * LOUD_DRIVE))))) for v in vals]
             out[arty_ids('wormuzz_arty_%s_v%d' % (clip, lvl))[2]] = struct.pack(
-                '<%dh' % n, *[int(round(v * g)) for v in vals])
+                '<%dh' % n, *samples)
     return out
 
 
@@ -180,8 +207,10 @@ def wem_pcm(pcm):
     return b'RIFF' + struct.pack('<I', len(body)) + body
 
 
-def wav_preview(pcm, seconds=6):
-    pcm = pcm[:int(seconds * SR) * 2]
+def wav_preview(pcm, seconds=None):
+    # None = весь клип (банкрот 7 с не резать до 6)
+    if seconds is not None:
+        pcm = pcm[:int(seconds * SR) * 2]
     fmt = struct.pack('<HHIIHH', 1, 1, SR, SR * 2, 2, 16)
     body = b'WAVE' + b'fmt ' + struct.pack('<I', len(fmt)) + fmt + b'data' + struct.pack('<I', len(pcm)) + pcm
     return b'RIFF' + struct.pack('<I', len(body)) + body
@@ -374,8 +403,13 @@ def main():
                  SOUND_BANKRUPT: 'capture_bankrupt.wav'}
         names.update((arty_ids(n)[2], n[len('wormuzz_'):] + '.wav') for n in ARTY_EVENTS if n.endswith('_v3'))
         for sid, data in pcm.items():
+            if sid not in names:
+                continue
             with open(os.path.join(preview_dir, names[sid]), 'wb') as f:
-                f.write(wav_preview(data))
+                # таймер длинный — первые 8 с; короткие клипы (банкрот 7 с) целиком
+                sec = 8 if sid in (SOUND_TIMER, SOUND_HEARTBEAT, SOUND_TIMER_FAST,
+                                   SOUND_HEARTBEAT_FAST) else None
+                f.write(wav_preview(data, seconds=sec))
     for path in BANKS:
         if not os.path.isfile(path):
             print('skip (нет файла):', path)
@@ -385,8 +419,10 @@ def main():
         out = patch_bank(add_events(raw, ARTY_EVENTS), pcm)
         check_bank(out)
         if out != raw:
-            with open(path, 'wb') as f:
+            tmp = path + '.tmp'
+            with open(tmp, 'wb') as f:
                 f.write(out)
+            os.replace(tmp, path)
         print('OK:', os.path.relpath(path, HERE), len(raw), '->', len(out))
 
 

@@ -6,6 +6,13 @@ Mod: korotkiy udar v STATICHESKUYU MODEL (dom/stena/kamen) s podyomom vyshe
 dula zamenyaem tochkoj vdol kursa kamery na rabochej distancii pod TEKUSHCHIM
 uglom stvola - ne zadiraetsya i ne opuskaetsya.
 
+0.1.12: SAU/SPG — vanilla vsegda. V arkade arty no_elevate glushil tochku (aim_d=50,
+  pitch latch) i lomал pricel — v game.log spsf_arcade na SPG.
+0.1.11: komfort arkady — suppress tol'ko pri yavnom podyome (ARCADE_ELEVATE_Y≈1 m)
+  i ne pri sil'nom naklone stvola vniz; mikro-elev 0.25–0.6 m bol'she ne uvozit tochku
+  na 50 m (po logu ~polovina spsf_arcade byla «lozhnaya»).
+0.1.10: arkada + suppress — tochka ne na last_far/180–400 m (stvol zadiralsya, snaryad
+  uletal vyshe/nizhe pricela), a na ARCADE_AIM_M (~50 m), kak ploskaya zona klienta.
 0.1.9: arkada snova glushit zadiranie, no tolko < ARCADE_NEAR_M (25 m) — nizhe zony
   ploskoy tochki klienta (~40-50 m). Spor na granice NEAR_M bolshe ne dergaet pricel.
 0.1.8: arkada - vanilla. U klienta tam svoya zashchita: ArcadeCamera.__adjustMinDistForShotPointCalc
@@ -46,7 +53,7 @@ import logging
 import math
 import BigWorld
 
-_VERSION = '0.1.9'
+_VERSION = '0.1.13'
 _log = logging.getLogger('wormuzz.no_elevate')
 
 # Blizhe etogo - kandidat na stenu/dom, ne cel na distancii (snayper).
@@ -54,8 +61,14 @@ NEAR_M = 40.0
 # Arkada: klient sam stavit ploskuyu tochku ~40-50 m. My lezem tol'ko blizhe,
 # inache spor s vanillyu = dergan'e pricela na kamni/steny.
 ARCADE_NEAR_M = 25.0
-# Minimalnyy podyom tochki navodki nad dulom, m (zadiranie).
+# Arkada: kuda stavit' tochku vmesto steny (ne last_far — inache ugol na 300–400 m).
+ARCADE_AIM_M = 50.0
+# Minimalnyy podyom tochki navodki nad dulom, m (zadiranie) — snayper.
 ELEVATE_Y = 0.25
+# Arkada: vyshe — inache mikro-kasanie steny (0.3 m) ryvkom uvodit tochku na 50 m.
+ARCADE_ELEVATE_Y = 1.0
+# Arkada: sil'nee naklon vniz — vanilla (tochka na 50 m «pod zemlyu» lomaet oshchushchenie).
+ARCADE_PITCH_MIN = -0.08
 # Esli eshchyo ne bylo dalney tochki - kuda smotret po gorizontu.
 DEFAULT_AIM_M = 180.0
 # Vertikalnyy zond rel'efa vokrug tochki pricela, m.
@@ -234,6 +247,52 @@ def _is_arcade(player):
         return False
 
 
+def _vehicle_tags(player):
+    if player is None:
+        return ()
+    descrs = []
+    try:
+        fn = getattr(player, 'getVehicleDescriptor', None)
+        if callable(fn):
+            descrs.append(fn())
+    except Exception:
+        pass
+    try:
+        descrs.append(getattr(player, 'vehicleTypeDescriptor', None))
+    except Exception:
+        pass
+    try:
+        vid = getattr(player, 'playerVehicleID', None)
+        if vid:
+            ent = BigWorld.entity(vid)
+            descrs.append(getattr(ent, 'typeDescriptor', None))
+    except Exception:
+        pass
+    for descr in descrs:
+        tags = getattr(getattr(descr, 'type', None), 'tags', None) or ()
+        if tags:
+            return tags
+    return ()
+
+
+def _is_spg(player):
+    """САУ: тег SPG или strategic — прицел арты не трогаем вообще."""
+    tags = _vehicle_tags(player)
+    if 'SPG' in tags or 'spg' in tags:
+        return True
+    m = _ctrl_mode(player)
+    if m is None:
+        return False
+    try:
+        s = unicode(m).lower()
+    except Exception:
+        try:
+            s = str(m).lower()
+        except Exception:
+            return False
+    return 'strategic' in s or s.endswith('spg') or s == 'spg'
+
+
 def _enemy_target_near(player, near_m):
     t = getattr(player, 'target', None)
     if t is None:
@@ -373,6 +432,9 @@ def _fix_shot_point(ref, sp, via='spsf', pitch=None, ballistics=None):
         player = BigWorld.player()
     except Exception:
         player = None
+    # САУ — только ваниль (иначе aim_d=50 в аркаде ломает навесной прицел).
+    if _is_spg(player):
+        return _release(sp)
     arcade = _is_arcade(player) if player is not None else False
     # Arkada: ne lezem v zonu ploskoy tochki klienta (~40-50 m) — spor = dergan'e.
     near_lim = ARCADE_NEAR_M if arcade else NEAR_M
@@ -383,8 +445,9 @@ def _fix_shot_point(ref, sp, via='spsf', pitch=None, ballistics=None):
     if d < 0.5:
         return _release(sp)
     elev = sp.y - ref.y
-    # Ne zadiraet - zemlya / nizkaya tochka.
-    if elev < ELEVATE_Y:
+    elev_need = ARCADE_ELEVATE_Y if arcade else ELEVATE_Y
+    # Ne zadiraet - zemlya / nizkaya tochka / mikro-kasanie v arkade.
+    if elev < elev_need:
         return _release(sp)
     if player is None:
         return _release(sp)
@@ -405,7 +468,16 @@ def _fix_shot_point(ref, sp, via='spsf', pitch=None, ballistics=None):
     hn = (hx * hx + hz * hz) ** 0.5
     if hn < 0.01:
         return _release(sp)
-    aim_d = _last_far if _last_far >= NEAR_M else DEFAULT_AIM_M
+    if arcade:
+        # Kak ploskaya zona klienta: ne tyanut' na last_far (snaryad «ne tuda»).
+        aim_d = ARCADE_AIM_M
+        # Sil'nyy naklon vniz: 50 m vpered «v zemlyu» huzhe, chem vanilla.
+        if pitch is not None and pitch < ARCADE_PITCH_MIN:
+            return _release(sp)
+        if pitch is None and _hold_pitch is not None and _hold_pitch < ARCADE_PITCH_MIN:
+            return _release(sp)
+    else:
+        aim_d = _last_far if _last_far >= NEAR_M else DEFAULT_AIM_M
     s = aim_d / hn
     if _hold_pitch is None:
         if pitch is not None:
@@ -488,6 +560,10 @@ def _try_patch():
     rot = getattr(player, 'gunRotator', None) if player is not None else None
     if rot is None:
         return False
+    # САУ — вообще без обёртки (ванильный прицел).
+    if _is_spg(player):
+        _uninstall(rot)
+        return True
     return _install(rot)
 
 
@@ -512,8 +588,8 @@ def init():
     _initialized = True
     _running = True
     fn = _collide_fn()
-    _info('init v%s NEAR=%.0f ARCADE_NEAR=%.0f ELEV_Y=%.2f hold=latch ref=gun_base spsf=1 terrain_skip=1 arcade=close_only collide=%s' % (
-        _VERSION, NEAR_M, ARCADE_NEAR_M, ELEVATE_Y,
+    _info('init v%s NEAR=%.0f ARCADE_NEAR=%.0f ARCADE_AIM=%.0f ELEV_Y=%.2f ARCADE_ELEV=%.1f hold=latch ref=gun_base spsf=1 terrain_skip=1 arcade=close_only collide=%s' % (
+        _VERSION, NEAR_M, ARCADE_NEAR_M, ARCADE_AIM_M, ELEVATE_Y, ARCADE_ELEVATE_Y,
         getattr(fn, '__name__', None) if fn is not None else 'none'))
     try:
         BigWorld.callback(1.0, _tick)

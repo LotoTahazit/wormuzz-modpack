@@ -10,15 +10,17 @@
 пушка держит нужный угол, снаряд ложится на дистанцию цели, а не за ней.
 
 Как:
-  • держишь клавишу фиксации (по умолч. E) — дистанция замораживается;
-  • авто-фиксация (снайпер): враг был под прицелом и пропал — ещё AUTO_TIMEOUT_S с
-    держим его дистанцию, пока прицел смотрит туда же (увёл > AUTO_CANCEL_DEG — сразу
-    отпускаем, иначе прицел «лип» бы к старой дистанции);
+  • держишь E — дистанция замораживается. Отпустил — сразу ваниль;
+  • без зажатой E точка выстрела не меняется (в том числе авто после потери цели);
   • обёртка gunRotator.shotPointSourceFunctor (источник точки наводки, каждый бой):
     дальнюю точку на том же луче дуло→прицел укорачиваем до зафиксированной
     дистанции; ближнюю не трогаем. Эту точку получают и сервер (снаряд), и прицел;
   • индикатор: число метров зафиксированной дистанции у прицела.
 
+0.14.3: точка меняется только пока E физически зажата. Флаг лока с тика (0.05 с)
+  и авто после потери цели точку не держат.
+0.14.1: авто-фиксация ВЫКЛ (AUTO_TIMEOUT_S=0). player.target мигал → сотни lock
+  ON/OFF за бой без нажатия E → угол ствола скакал, снаряд «не туда». E вручную — как было.
 0.14.0: VehicleGunRotator.__onTick отправляет точку на сервер ДО
 updateRotationAndGunMarker — хук 0.13.0 менял только клиентский прицел, снаряд
 летел в старую точку. Теперь — functor (его зовёт только VehicleGunRotator).
@@ -38,14 +40,14 @@ import os
 
 import BigWorld
 
-_VERSION = '0.14.0'
+_VERSION = '0.14.3'
 _log = logging.getLogger('wormuzz.ballistic_reticle')
 _LOGFILE = os.path.join(os.path.expanduser('~'), 'wormuzz_ballistic_reticle.log')
 
 # Период опроса, c.
 PERIOD = 0.05
-# Авто-фиксация: держать дистанцию N c после потери цели (0 — авто выключено).
-AUTO_TIMEOUT_S = 3.0
+# Авто-фиксация после потери цели (0 — выкл). Вкл давала мигание lock без E.
+AUTO_TIMEOUT_S = 0.0
 # Увёл прицел дальше этого угла от места, где пропала цель, — авто-фиксацию снимаем.
 AUTO_CANCEL_DEG = 3.0
 # Не фиксировать ближе этого — у домов/стен short aim + старый lock задирает пушку.
@@ -188,6 +190,36 @@ def _apply_lock(rotator, shot_point):
     return _clamp_point(ref, shot_point, _LOCK['dist'])
 
 
+def _is_spg(player=None):
+    """САУ — ваниль, фиксацию дистанции не ставим."""
+    try:
+        if player is None:
+            player = BigWorld.player()
+        descrs = []
+        fn = getattr(player, 'getVehicleDescriptor', None)
+        if callable(fn):
+            try:
+                descrs.append(fn())
+            except Exception:
+                pass
+        descrs.append(getattr(player, 'vehicleTypeDescriptor', None))
+        try:
+            vid = getattr(player, 'playerVehicleID', None)
+            if vid:
+                descrs.append(getattr(BigWorld.entity(vid), 'typeDescriptor', None))
+        except Exception:
+            pass
+        for descr in descrs:
+            tags = getattr(getattr(descr, 'type', None), 'tags', None) or ()
+            if 'SPG' in tags or 'spg' in tags:
+                return True
+        ih = getattr(player, 'inputHandler', None)
+        mode = unicode(getattr(ih, 'ctrlModeName', '') or '').lower()
+        return 'strategic' in mode or mode.endswith('spg')
+    except Exception:
+        return False
+
+
 def _chain_has(fn, mark):
     n = 0
     while fn is not None and n < _CHAIN_MAX:
@@ -202,7 +234,14 @@ def _shot_point_hook(p):
     if not _is_vec3(p):
         return p
     try:
-        return _apply_lock(getattr(BigWorld.player(), 'gunRotator', None), p)
+        # Тик ставит _LOCK раз в 0.05 с. Без проверки кнопки здесь отпускание E
+        # ещё тик держало бы старую дистанцию, а залипший флаг — и без кнопки.
+        if not _key_down():
+            return p
+        player = BigWorld.player()
+        if _is_spg(player):
+            return p
+        return _apply_lock(getattr(player, 'gunRotator', None), p)
     except Exception:
         return p
 
@@ -220,6 +259,12 @@ def _install(rotator):
     """Обёртка источника точки прицела (instance-свойство, новое каждый бой).
     VehicleGunRotator.__onTick: shotPoint = functor() → сервер → клиентский прицел:
     менять точку можно только здесь, иначе сервер (и снаряд) её не видит."""
+    try:
+        if _is_spg():
+            _unpatch()
+            return False
+    except Exception:
+        pass
     try:
         cur = rotator.shotPointSourceFunctor
     except Exception:
@@ -501,20 +546,16 @@ def _update_lock():
     _key_was = key_down
     _key_lock_active = key_lock
 
-    auto_lock = _auto_lock_step(player, now, tdist)
-
-    if key_lock:
-        _LOCK['on'] = True
-    elif auto_lock:
-        _LOCK['on'] = True
-        _LOCK['dist'] = _auto_dist
-    else:
-        _LOCK['on'] = False
+    # Авто после потери цели не включает замок. Дистанцию держит только E.
+    _auto_lock_step(player, now, tdist)
+    _LOCK['on'] = key_lock
 
     if _LOCK['on'] != _last_lock_on:
         _last_lock_on = _LOCK['on']
         _last_shown = None
-        _info('lock %s dist=%.0f' % ('ON' if _LOCK['on'] else 'OFF', _LOCK['dist']))
+        why = 'key' if key_lock else 'off'
+        _info('lock %s dist=%.0f via=%s' % (
+            'ON' if _LOCK['on'] else 'OFF', _LOCK['dist'], why))
 
 
 # --- индикатор --------------------------------------------------------------
@@ -853,6 +894,12 @@ def _on_battle_loaded(*_a, **_k):
     _LOCK['dist'] = 0.0
     _LOCK['last'] = 0.0
     _resolve_keys()
+    # САУ — оригинальный прицел, без HUD/фиксов.
+    if _is_spg(BigWorld.player()):
+        _unpatch()
+        _running = False
+        _info('v%s SPG — vanilla reticle (skip)' % _VERSION)
+        return
     _bind_ih()
     _ensure_patch(BigWorld.player())
     _hud_create()

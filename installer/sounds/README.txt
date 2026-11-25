@@ -8,4 +8,15 @@
     «chicken screams during a fight»
   arty_piu_1-3 — «пиу» автора модпака; 2 и 3 — тот же звук выше (+4 полутона) и ниже (−3 полутона).
 
-Остальные звуки (таймер, сердцебиение, «банкрот») синтезирует скрипт сборки.
+Сердцебиение (захват базы, опция «Сердцебиение»):
+  heartbeat.wav — реальная запись покоящегося сердцебиения (Public domain).
+    Источник: Freesound «Heartbeat» by JonasTisell (запись Andy Jack),
+    https://freesound.org/people/JonasTisell/sounds/670465/
+    Обработка: 16 кГц моно, soft-punch, цикл в банке XVM; *_fast — ×2 по темпу.
+
+«Банкрот» (нашу базу захватили):
+  bankrupt_weide.wav — 7.5 с с начала музыки (тишина в начале исходника срезана)
+    из titry-directed-by-robert-b-weide-theme-meme.mp3 («Directed by Robert B. Weide»),
+    16 кГц моно, soft-punch.
+
+Таймер синтезирует скрипт сборки.

@@ -1,0 +1,19 @@
+{
+    "accountMark": true,
+    "adaptiveTarget": true,
+    "alwaysAlternate": false,
+    "anchorPoint": "center",
+    "backgroundOpacity": 0.44999999999999996,
+    "battleMinimized": false,
+    "battleScale": 1.0,
+    "enabled": true,
+    "offsetBattle": [
+        0,
+        0
+    ],
+    "progressLogic": "damage",
+    "showBreakdown": true,
+    "showGoal": true,
+    "skinVariant": "line",
+    "version": 1
+}

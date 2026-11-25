@@ -803,10 +803,15 @@ def check_ballistic_hint():
         return
     with open(br_path, 'rb') as f:
         txt = f.read()
-    if b"_VERSION = '0.14.0'" not in txt:
-        fail('ballistic reticle version is not 0.14.0')
+    if (b"_VERSION = '0.14.3'" not in txt and b"_VERSION = '0.14.2'" not in txt
+            and b"_VERSION = '0.14.1'" not in txt):
+        fail('ballistic reticle version is not >=0.14.1')
     else:
-        ok('ballistic reticle v0.14.0')
+        ok('ballistic reticle v0.14.x')
+    if b'AUTO_TIMEOUT_S = 0' not in txt and b'AUTO_TIMEOUT_S = 0.0' not in txt:
+        fail('ballistic reticle AUTO_TIMEOUT_S must be 0 (auto-lock off)')
+    else:
+        ok('ballistic reticle auto-lock off')
     # Точку должен видеть сервер: только shotPointSourceFunctor (setShotPosition в clientMode —
     # no-op; updateRotationAndGunMarker идёт после отправки на сервер — менял только прицел).
     if (b"rotator.shotPointSourceFunctor = functor" not in txt
@@ -1106,6 +1111,21 @@ def check_damage_record():
             fail('damage_record %s: got=%s expect=%s' % (label, got, expect))
         else:
             ok('damage_record %s' % label)
+    # Wheeled MT (Saladin) must not become LT for postbattle tips.
+    ct = getattr(pb, '_class_tags', None)
+    if ct is None:
+        fail('personal_build _class_tags missing')
+    else:
+        saladin = ct(set(('mediumTank', 'wheeledVehicle')))
+        ebr = ct(set(('lightTank', 'wheeledVehicle')))
+        if saladin != 'mt':
+            fail('personal_build saladin_wheeled_mt: got=%s' % saladin)
+        else:
+            ok('personal_build saladin_wheeled_mt')
+        if ebr != 'lt':
+            fail('personal_build ebr_wheeled_lt: got=%s' % ebr)
+        else:
+            ok('personal_build ebr_wheeled_lt')
 
 
 def check_qa_department():

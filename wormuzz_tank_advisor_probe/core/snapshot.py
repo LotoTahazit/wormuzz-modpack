@@ -11,12 +11,13 @@ OK = u'ok'
 UNKNOWN = u'unknown'
 NOT_AVAILABLE = u'not_available'
 
+# Class tags before wheeledVehicle (Saladin = MT+wheeled → MT, not LT).
 CLASS_TAGS = (
-    (u'lightTank', u'LT'),
-    (u'mediumTank', u'MT'),
-    (u'heavyTank', u'HT'),
-    (u'AT-SPG', u'TD'),
     (u'SPG', u'SPG'),
+    (u'AT-SPG', u'TD'),
+    (u'heavyTank', u'HT'),
+    (u'mediumTank', u'MT'),
+    (u'lightTank', u'LT'),
     (u'wheeledVehicle', u'LT'),
 )
 

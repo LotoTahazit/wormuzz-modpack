@@ -2,7 +2,7 @@
   "name": "td_no_map_slot_no_center_marker",
   "vehicle_class": "td",
   "subrole": "td_support",
-  "map": "czech",
+  "map": "qa_nomap",
   "spawn": "south",
   "battle_elapsed": 5,
   "expected": {

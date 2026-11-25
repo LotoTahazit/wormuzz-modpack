@@ -115,14 +115,23 @@ def _run_tactic_prebattle():
             return
         player_role = get_vehicle_role(vi)
         lineup = analyze_lineups(our, enemy)
-        _tactic_ctx = {'player_role': player_role, 'lineup': lineup}
+        from gui.mods.smart_guide import tank_traits as tt
+        enemy_rows = [tt.row_for((e or {}).get('name')) for e in enemy]
+        _tactic_ctx = {
+            'player_role': player_role,
+            'lineup': lineup,
+            'own_name': (vi or {}).get('name') or '',
+            'enemy_traits': tt.enemy_picture(enemy_rows),
+            'base_reload': tt.base_reload(veh),
+        }
+        _tactic_pre_done[0] = True
+        tt.clear_enemy()
         log_player_role(player_role)
         log_lineup(lineup)
         advice = build_prebattle_advice(player_role, lineup)
         if not advice:
             return
         common.log_info('[SmartCoach][tactics] prebattle advice queued id=battle_tactic_start')
-        _tactic_pre_done[0] = True
         if common.hints_combat_active():
             _show_tactic_hint(advice, 'battle_tactic_start')
     except Exception as ex:
@@ -312,6 +321,28 @@ def _fire_clutch(snap):
         pass
 
 
+def _greet_cls():
+    """Класс своего танка для приветствия. Без клиента — пусто, фраза без «дай свет»."""
+    try:
+        import BigWorld
+        p = BigWorld.player()
+        veh = getattr(p, 'vehicle', None) if p is not None else None
+        tags = veh.typeDescriptor.type.tags if veh is not None else ()
+        if 'SPG' in tags:
+            return 'spg'
+        if 'AT-SPG' in tags:
+            return 'td'
+        if 'lightTank' in tags or 'wheeledVehicle' in tags:
+            return 'lt'
+        if 'mediumTank' in tags:
+            return 'mt'
+        if 'heavyTank' in tags:
+            return 'ht'
+    except Exception:
+        pass
+    return ''
+
+
 def _maybe_greet(tries=5):
     """Приветствие напарника (один раз, адаптивно к истории).
 
@@ -333,7 +364,7 @@ def _maybe_greet(tries=5):
         return
     try:
         from gui.mods.smart_guide.smart_coach import voice
-        line = voice.battle_greeting(voice.read_memory())
+        line = voice.battle_greeting(voice.read_memory(), _greet_cls())
         if line:
             ok, _err = common.show_battle_hint(
                 line, hint_id='coach_greeting', allow_prebattle=True)
@@ -395,6 +426,11 @@ def on_battle_start():
     _clutch_fired[0] = False
     global _tactic_ctx, _tactic_pre_done, _tactic_early_done
     _tactic_ctx = {}
+    try:
+        from gui.mods.smart_guide import tank_traits as tt
+        tt.clear_enemy()
+    except Exception:
+        pass
     _tactic_pre_done[0] = False
     _tactic_early_done[0] = False
     _ever_lit[0] = False
@@ -479,6 +515,7 @@ def _ensure_silent_opening_marker(snap):
                 snap['vehicle_class'] = vcls
         except Exception:
             veh = None
+        _run_tactic_prebattle()
         _apply_tactic_role(snap)
         cls, sub, blocked = tmp.log_vehicle_class(snap, veh)
         if (blocked or cls == 'unknown') and snap.get('class') not in (
@@ -495,7 +532,11 @@ def _ensure_silent_opening_marker(snap):
             sub = tmp._default_subrole(cls)
         snap['vehicle_subrole'] = sub
         snap['spawn_side'] = snap.get('spawn_side') or tmp.get_spawn_side(snap)
+        if cls == 'lt' and not (_tactic_ctx or {}).get('own_name') and not _tactic_pre_done[0]:
+            return False
         plan = tmp.choose_opening_position(snap)
+        if cls == 'lt' and plan:
+            plan = tmp.commit_light_direction(plan, snap)
         if not plan or not (plan.get('target_pos') or []):
             if cls == 'td' and not tmp._spawn_pos():
                 return False  # ПТ: точка у респа появится, когда станет известна позиция

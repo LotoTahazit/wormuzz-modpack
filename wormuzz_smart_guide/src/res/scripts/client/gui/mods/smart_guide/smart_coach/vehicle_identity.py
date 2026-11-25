@@ -84,18 +84,22 @@ def subrole_matches_class(subrole, cls):
 
 
 def _class_from_tags(tags):
+    """WG tags → class. Class tags beat wheeledVehicle (Saladin = MT, not LT)."""
     if not tags:
         return None
     if 'SPG' in tags:
         return 'spg'
-    if 'lightTank' in tags or 'wheeledVehicle' in tags:
-        return 'lt'
     if 'AT-SPG' in tags:
         return 'td'
     if 'heavyTank' in tags:
         return 'ht'
     if 'mediumTank' in tags:
         return 'mt'
+    if 'lightTank' in tags:
+        return 'lt'
+    # Pure wheeled LT (EBR…): wheeled without medium/heavy/AT/SPG.
+    if 'wheeledVehicle' in tags:
+        return 'lt'
     return None
 
 
@@ -362,4 +366,12 @@ def sanity_run_identity_tests():
     tests.append((cls_from_tank_key(u'ussr:R53_Object_704') != 'td', 'tank_key_704'))
     tests.append((detect_conflict('mt', 'td_assault', 'td_assault')[0] is not True,
                   'detect_mt_td_conflict'))
+
+    # Wheeled MT (Saladin) must stay mt — wheeledVehicle must not override mediumTank.
+    saladin_tags = set(('mediumTank', 'wheeledVehicle'))
+    tests.append((_class_from_tags(saladin_tags) != 'mt', 'saladin_wheeled_mt'))
+    ebr_tags = set(('lightTank', 'wheeledVehicle'))
+    tests.append((_class_from_tags(ebr_tags) != 'lt', 'ebr_wheeled_lt'))
+    wheeled_only = set(('wheeledVehicle',))
+    tests.append((_class_from_tags(wheeled_only) != 'lt', 'wheeled_only_lt'))
     return tests

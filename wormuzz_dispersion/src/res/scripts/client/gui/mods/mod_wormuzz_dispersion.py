@@ -23,13 +23,18 @@
 _DefaultGunMarkerController.update(..., sizeVector=(size, idealSize), ...) и идёт через свой
 фильтр. Оборачиваем только базовый update (DualAcc наследует его, SPG — свой).
 
+0.1.4: САУ на WG 2.4.x часто сидит на _DefaultGunMarkerController (не отдельном SPG) —
+круг ×0.5814 ломал ванильный артовый прицел. На SPG / strategic — без масштаба.
+
+0.1.5: детект САУ через entity.typeDescriptor; прицел арты не масштабируем.
+
 Совместим с wormuzz.no_elevate и wormuzz.ballistic_reticle.
 """
 from __future__ import print_function
 
 import logging
 
-_VERSION = '0.1.3'
+_VERSION = '0.1.5'
 _log = logging.getLogger('wormuzz.dispersion')
 
 # Реальный визуальный разброс WG (см. Pruszko config comments)
@@ -48,6 +53,49 @@ _patched = False
 def _info(msg):
     try:
         _log.info('[dispersion] ' + msg)
+    except Exception:
+        pass
+
+
+def _is_spg():
+    """САУ — ванильный круг (на WG 2.4 DefaultGunMarkerController, не отдельный SPG)."""
+    try:
+        import BigWorld
+        player = BigWorld.player()
+        descrs = []
+        fn = getattr(player, 'getVehicleDescriptor', None)
+        if callable(fn):
+            try:
+                descrs.append(fn())
+            except Exception:
+                pass
+        descrs.append(getattr(player, 'vehicleTypeDescriptor', None))
+        try:
+            vid = getattr(player, 'playerVehicleID', None)
+            if vid:
+                descrs.append(getattr(BigWorld.entity(vid), 'typeDescriptor', None))
+        except Exception:
+            pass
+        for descr in descrs:
+            tags = getattr(getattr(descr, 'type', None), 'tags', None) or ()
+            if 'SPG' in tags or 'spg' in tags:
+                return True
+        ih = getattr(player, 'inputHandler', None)
+        mode = unicode(getattr(ih, 'ctrlModeName', '') or '').lower()
+        return 'strategic' in mode or mode.endswith('spg')
+    except Exception:
+        return False
+
+
+def _sync_min_for_vehicle():
+    """На САУ вернуть ванильный GUN_MARKER_MIN_SIZE, иначе снова ×mult."""
+    if 'orig' not in _min_size:
+        return
+    try:
+        import aih_constants
+        want = _min_size['orig'] if _is_spg() else _min_size['orig'] * _SIZE_MULT
+        if aih_constants.GUN_MARKER_MIN_SIZE != want:
+            aih_constants.GUN_MARKER_MIN_SIZE = want
     except Exception:
         pass
 
@@ -72,17 +120,24 @@ def _report(self, name):
     if px is None:
         px = getattr(self, '_DefaultGunMarkerController__curSize', None)  # Lesta (после фильтра)
     if px:
-        _info('battle: %s circle %.0f px (vanilla %.0f px), min %.1f px' % (
-            name, px, px / _SIZE_MULT, _current_min()))
+        if _is_spg():
+            _info('battle: %s circle %.0f px (SPG vanilla), min %.1f px' % (
+                name, px, _current_min()))
+        else:
+            _info('battle: %s circle %.0f px (vanilla %.0f px), min %.1f px' % (
+                name, px, px / _SIZE_MULT, _current_min()))
 
 
 def _make_wrapper(orig, name):
     def _wrapped_get_marker_size(self, gunMarkerInfo):
         size = orig(self, gunMarkerInfo)
         try:
+            _sync_min_for_vehicle()
             _report(self, name)
         except Exception:
             pass
+        if _is_spg():
+            return size
         try:
             return size * _SIZE_MULT
         except Exception:
@@ -95,10 +150,12 @@ def _make_update_wrapper(orig):
     """Lesta 1.46: размер приходит в update(markerType, pos, direction, sizeVector=(size, idealSize), ...)."""
     def _wrapped_update(self, *args, **kw):
         try:
-            if len(args) > 3:
-                args = args[:3] + (_scaled(args[3]),) + args[4:]
-            elif 'sizeVector' in kw:
-                kw['sizeVector'] = _scaled(kw['sizeVector'])
+            _sync_min_for_vehicle()
+            if not _is_spg():
+                if len(args) > 3:
+                    args = args[:3] + (_scaled(args[3]),) + args[4:]
+                elif 'sizeVector' in kw:
+                    kw['sizeVector'] = _scaled(kw['sizeVector'])
         except Exception:
             pass
         try:

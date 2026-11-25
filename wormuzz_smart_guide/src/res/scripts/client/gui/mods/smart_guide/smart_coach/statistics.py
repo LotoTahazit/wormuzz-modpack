@@ -19,17 +19,20 @@ def _veh_name(veh):
 
 
 def _class_from_tags(tags):
+    """Class tags beat wheeledVehicle (Saladin = mt, not lt)."""
     t = tags or ()
     if 'SPG' in t:
         return 'spg'
-    if 'lightTank' in t or 'wheeledVehicle' in t:
-        return 'lt'
     if 'AT-SPG' in t:
         return 'td'
     if 'heavyTank' in t:
         return 'ht'
     if 'mediumTank' in t:
         return 'mt'
+    if 'lightTank' in t:
+        return 'lt'
+    if 'wheeledVehicle' in t:
+        return 'lt'
     return 'mt'
 
 

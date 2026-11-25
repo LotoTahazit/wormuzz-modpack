@@ -103,6 +103,8 @@ def _scan_battle_proximity(p, veh):
         enemy_alive_total = 0
         nearest_ally = 99999.0
         enemies_flank = 0
+        nearest_vis = None
+        nearest_vis_d = 1e9
         base = _own_base_xz(p)
         enemies_base = allies_base = 0
         for vid, info in p.arena.vehicles.iteritems():
@@ -143,16 +145,25 @@ def _scan_battle_proximity(p, veh):
             else:
                 if dist <= _FLANK_RADIUS:
                     enemies_flank += 1
+                vis = False
+                for key in ('isVisible', 'isTeamVision', 'isDirectVision',
+                            'isObservedByTeam'):
+                    if info.get(key):
+                        vis = True
+                        break
+                if vis and dist < nearest_vis_d:
+                    nearest_vis_d = dist
+                    nearest_vis = (ex, ez)
                 if dist <= _ENEMY_NEAR_RADIUS:
                     enemies_near += 1
-                    vis = False
-                    for key in ('isVisible', 'isTeamVision', 'isDirectVision',
-                                'isObservedByTeam'):
-                        if info.get(key):
-                            vis = True
-                            break
                     if vis:
                         enemies_visible_near += 1
+        if nearest_vis:
+            try:
+                from gui.mods.smart_guide import tank_traits as tt
+                tt.note_enemy(nearest_vis)
+            except Exception:
+                pass
         return {
             'allies_near_radius': allies_radius,
             'allies_same_sector': allies_sector,

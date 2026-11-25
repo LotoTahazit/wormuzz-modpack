@@ -310,7 +310,8 @@ def _check_no_elevate(ne, stubs, res):
         del bw.collideSegment
         ne._terrain_api = None
         ne._fix_shot_point(ref, V(0.0, 6.0, 60.0))
-    # 0.1.9: аркада глушит только < ARCADE_NEAR_M; зона плоской точки клиента (~40–50 м) — vanilla
+    # 0.1.9–0.1.11: аркада < ARCADE_NEAR_M; mid vanilla; явная стена → ARCADE_AIM_M;
+    # микро-elev и сильный pitch вниз — vanilla (комфорт).
     ih = bw.player().inputHandler
     try:
         ne._terrain_api = None
@@ -318,11 +319,29 @@ def _check_no_elevate(ne, stubs, res):
         if not hasattr(ne, 'ARCADE_NEAR_M') or ne.ARCADE_NEAR_M > 30.0:
             res.fail('no_elevate: ARCADE_NEAR_M must be <= 30 (got %r)' % (
                 getattr(ne, 'ARCADE_NEAR_M', None),))
+        aim_cap = getattr(ne, 'ARCADE_AIM_M', None)
+        if aim_cap is None or aim_cap < 40.0 or aim_cap > 70.0:
+            res.fail('no_elevate: ARCADE_AIM_M must be ~50 m (got %r)' % (aim_cap,))
+        ae = getattr(ne, 'ARCADE_ELEVATE_Y', None)
+        if ae is None or ae < 0.6 or ae > 2.0:
+            res.fail('no_elevate: ARCADE_ELEVATE_Y must be ~1 m (got %r)' % (ae,))
         ih.ctrlModeName = 'arcade'
+        ne._last_far = 400.0  # как после взгляда на холм — раньше уезжало на 400 м
+        # Микро-подъём как в live-логе (elev≈0.4) — не трогать
+        sp_micro = V(0.0, ref.y + 0.4, 15.0)
+        if ne._fix_shot_point(ref, sp_micro, pitch=0.05) is not sp_micro:
+            res.fail('no_elevate: arcade micro-elev must stay vanilla (comfort)')
+        # Сильный наклон вниз у стены — vanilla
         sp_close = V(0.0, 6.0, 15.0)
+        if ne._fix_shot_point(ref, sp_close, pitch=-0.20) is not sp_close:
+            res.fail('no_elevate: arcade steep down pitch must stay vanilla')
+        ne._hold_pitch = None
         out_a = ne._fix_shot_point(ref, sp_close, pitch=0.05)
         if out_a is sp_close or not hasattr(out_a, 'y'):
             res.fail('no_elevate: arcade close wall (<25 m) must still be suppressed')
+        ad = _dist(ref, out_a)
+        if ad < aim_cap - 15.0 or ad > aim_cap + 15.0:
+            res.fail('no_elevate: arcade suppress must aim ~ARCADE_AIM_M not last_far (got %.1f)' % ad)
         ne._hold_pitch = None
         sp_mid = V(0.0, 6.0, 42.0)
         if ne._fix_shot_point(ref, sp_mid, pitch=0.05) is not sp_mid:
@@ -336,6 +355,26 @@ def _check_no_elevate(ne, stubs, res):
         out = ne._fix_shot_point(ref, sp_close, pitch=0.05)
         if out is sp_close or not hasattr(out, 'y'):
             res.fail('no_elevate: sniper close wall must still be held after arcade')
+        # САУ — всегда vanilla (0.1.12)
+        if not hasattr(ne, '_is_spg'):
+            res.fail('no_elevate: _is_spg missing')
+        else:
+            class _SpgType(object):
+                tags = ('SPG',)
+
+            class _SpgDescr(object):
+                type = _SpgType()
+
+            pl = bw.player()
+            pl.getVehicleDescriptor = lambda: _SpgDescr()
+            ne._hold_pitch = None
+            ih.ctrlModeName = 'arcade'
+            if ne._fix_shot_point(ref, sp_close, pitch=0.4) is not sp_close:
+                res.fail('no_elevate: SPG must stay vanilla (arty reticle)')
+            try:
+                del pl.getVehicleDescriptor
+            except Exception:
+                pass
     finally:
         try:
             del ih.ctrlModeName
@@ -367,26 +406,14 @@ def _check_ballistic(br, stubs, res):
     p = bw.player()
     bw._IH.ctrlModeName = 'sniper'
     bw._Cam.direction = V(0.0, 0.0, 1.0)
+    # 0.14.1: авто выкл — мигание player.target давало сотни lock без E
+    if getattr(br, 'AUTO_TIMEOUT_S', 1.0) > 0:
+        res.fail('ballistic: AUTO_TIMEOUT_S must be 0 (auto-lock off), got %r' % (
+            br.AUTO_TIMEOUT_S,))
     t = 1000.0
-    steps = [
-        (t, 300.0, False, 'enemy under crosshair must not lock'),
-        (t + 0.1, 0.0, True, 'lost enemy must hold distance'),
-        (t + 3.2, 0.0, False, 'auto-lock must expire after AUTO_TIMEOUT_S'),
-    ]
-    for now, tdist, want, why in steps:
-        if br._auto_lock_step(p, now, tdist) is not want:
-            res.fail('ballistic auto: %s' % why)
-    br._auto_lock_step(p, t + 4.0, 300.0)
-    a = math.radians(10.0)
-    bw._Cam.direction = V(math.sin(a), 0.0, math.cos(a))
-    if br._auto_lock_step(p, t + 4.1, 0.0):
-        res.fail('ballistic auto: moving aim 10 deg must release lock')
-    bw._Cam.direction = V(0.0, 0.0, 1.0)
-    br._auto_dir, br._auto_armed, br._auto_until = None, False, 0.0
-    for k in range(5):
-        if br._auto_lock_step(p, t + 10 + k, 0.0):
-            res.fail('ballistic auto: locked without an enemy target (sticky)')
-            break
+    br._auto_lock_step(p, t, 300.0)
+    if br._auto_lock_step(p, t + 0.1, 0.0):
+        res.fail('ballistic auto: must stay off after losing enemy (AUTO_TIMEOUT_S=0)')
     bw._IH.ctrlModeName = 'arcade'
     br._auto_lock_step(p, t + 20, 300.0)
     if br._auto_lock_step(p, t + 20.1, 0.0):
@@ -435,11 +462,18 @@ def _check_stack(ne, br, stubs, res):
             if C.__dict__[k] is not fn:
                 res.fail('stack %s: %s must stay vanilla (aim lives in functor)' % (order, k))
         mz = r.getCurShotPosition()[0]
+        far = V(0.0, 30.0, 603.0)
         br._LOCK.update(on=True, dist=200.0)
-        r.desired = V(0.0, 30.0, 603.0)
+        br._key_hold = False
+        r.desired = far
+        r.tick()
+        if r.server[-1] is not far:
+            res.fail('stack %s: lock flag without E changed the shot point' % order)
+        br._key_hold = True
         r.tick()
         if abs(_dist(mz, r.server[-1]) - 200.0) > 1e-6:
             res.fail('stack %s: server did not get E-locked point' % order)
+        br._key_hold = False
         if r.received[-1] is not r.server[-1]:
             res.fail('stack %s: client reticle and server got different points' % order)
         br._LOCK.update(on=False, dist=0.0)
@@ -499,11 +533,86 @@ def _check_clear_shot(cs, stubs, res):
         res.fail('clear_shot: Vehicle.isAlive() is a method — dead/alive check broken')
     _check_clear_shot_lesta(cs, stubs, res)
     _check_clear_shot_light(cs, stubs, res, _Veh)
+    _check_clear_shot_relief_geometry(cs, stubs, res)
     _check_clear_shot_no_flicker(cs, res, _Veh)
 
 
+def _check_clear_shot_relief_geometry(cs, stubs, res):
+    """1.5.5: реальный _ray_clips_relief + шаг по метрам, хвост луча, fail-closed."""
+    bw, V = stubs['BigWorld'], _V
+    clear_m = float(getattr(cs, '_CREST_CLEAR_M', 1.0))
+    step_m = float(getattr(cs, '_RELIEF_STEP_M', 4.0))
+
+    class _Hit(object):
+        def __init__(self, y):
+            self.closestPoint = V(0.0, y, 0.0)
+
+    def _install_ground(fn_ground):
+        def _seg(space, a, b, *flags):
+            if abs(a.x - b.x) < 1e-3 and abs(a.z - b.z) < 1e-3 and a.y > b.y:
+                return _Hit(fn_ground(a.x, a.z))
+            return None
+        bw.wg_collideSegment = _seg
+
+    start = V(0.0, 2.0, 0.0)
+    end = V(0.0, 2.0, 100.0)
+    _install_ground(lambda x, z: 0.0)
+    clipped, why = cs._ray_clips_relief(start, end)
+    if clipped:
+        res.fail('clear_shot relief: flat ground must be clear, got %r' % ((clipped, why),))
+    # Узкий гребень 4 м между старыми пробами 0.05 (z=32/42) — шаг ≤4 м обязан поймать
+    _install_ground(lambda x, z: 1.5 if 34.0 <= z <= 38.0 else 0.0)
+    clipped, why = cs._ray_clips_relief(start, end)
+    if not clipped or 'crest_clip' not in str(why):
+        res.fail('clear_shot relief: narrow mid ridge must crest_clip, got %r' % ((clipped, why),))
+    _install_ground(lambda x, z: 5.0 if 40.0 <= z <= 60.0 else 0.0)
+    clipped, why = cs._ray_clips_relief(start, end)
+    if not clipped or 'hill_bury' not in str(why):
+        res.fail('clear_shot relief: hill above ray must hill_bury, got %r' % ((clipped, why),))
+    # Гребень в хвосте (z≈92 из 100) — раньше t>0.90 не пробовали
+    _install_ground(lambda x, z: 1.6 if 90.0 <= z <= 95.0 else 0.0)
+    clipped, why = cs._ray_clips_relief(start, end)
+    if not clipped:
+        res.fail('clear_shot relief: tail ridge must clip, got %r' % ((clipped, why),))
+    # Неровность 0.2 м у цели при луче y=2 → зазор 1.8, мягкий need у t≈0.97 → clear
+    _install_ground(lambda x, z: 0.2 if z >= 95.0 else 0.0)
+    clipped, why = cs._ray_clips_relief(start, end)
+    if clipped:
+        res.fail('clear_shot relief: 0.2 m bump at target must stay clear, got %r' % (
+            (clipped, why),))
+    start_s = V(0.0, 10.0, 0.0)
+    end_s = V(0.0, 2.0, 100.0)
+
+    def _slope_g(x, z):
+        t = z / 100.0
+        ray_y = 10.0 + (2.0 - 10.0) * t
+        return ray_y - 2.0
+
+    _install_ground(_slope_g)
+    clipped, why = cs._ray_clips_relief(start_s, end_s)
+    if clipped:
+        res.fail('clear_shot relief: matching downhill slope must stay clear, got %r' % (
+            (clipped, why),))
+    # fail-closed: нет API сегмента
+    saved_seg = getattr(bw, 'wg_collideSegment', None)
+    bw.wg_collideSegment = None
+    if hasattr(bw, 'collideSegment'):
+        try:
+            del bw.collideSegment
+        except Exception:
+            pass
+    clipped, why = cs._ray_clips_relief(start, end)
+    if not clipped or why not in ('no_seg', 'bury_fail'):
+        res.fail('clear_shot relief: missing API must block (fail-closed), got %r' % (
+            (clipped, why),))
+    if saved_seg is not None:
+        bw.wg_collideSegment = saved_seg
+    if clear_m < 0.5 or clear_m > 2.5 or step_m > 6.0:
+        res.fail('clear_shot relief: CLEAR/STEP out of sane range: %r %r' % (clear_m, step_m))
+
+
 def _check_clear_shot_no_flicker(cs, res, Veh):
-    """1.5.1: ствол над гребнем — не прострел; вспышка только после двух проверок подряд."""
+    """1.5.3/1.5.4: ствол/щель/гора — не прострел; вспышка только после двух проверок подряд."""
     class _Node(object):
         def __init__(self, p):
             self.translation = p
@@ -518,23 +627,29 @@ def _check_clear_shot_no_flicker(cs, res, Veh):
     parts = [p for p, _ in cs._enemy_aim_points(enemy)]
     if 'gun' in parts or 'turret' not in parts or 'hull' not in parts:
         res.fail('clear_shot: aim points must be hull/center/turret, never the gun: %r' % (parts,))
-    # 1.5.2: одна точка в линии огня (щель в скале) — не прострел; две — прострел
+    # 1.5.2/1.5.3: одна точка или корпус+центр (плоский разнос) — не прострел; корпус+башня — да
     class _Hit(object):
         def __init__(self, ent):
             self.entity = ent
 
-    old = (cs._LOF_OK, cs.collideDynamicAndStatic, cs._static_blocks, cs._shot_start)
+    old = (cs._LOF_OK, cs.collideDynamicAndStatic, cs._static_blocks, cs._shot_start,
+           getattr(cs, '_ray_clips_relief', None))
     open_parts = set()
 
     def _collide(start, far, exclude):
-        part = 'turret' if far.y > 1.5 else 'hull'
-        if part in open_parts:
+        # center/hull ~y<=1.5; turret higher
+        if far.y > 1.5:
+            part = 'turret'
+        else:
+            part = 'hull'
+        if part in open_parts or ('center' in open_parts and part == 'hull'):
             return (_V(far.x, far.y, far.z - 1.5), _Hit(enemy))
         return (_V(0.0, 0.0, -5.0), None)
 
     cs._LOF_OK, cs.collideDynamicAndStatic = True, _collide
     cs._static_blocks = lambda s, e, d: (False, 'static_clear')
     cs._shot_start = lambda pv, ap=None: _V(0.0, 1.0, -20.0)
+    cs._ray_clips_relief = lambda s, e: (False, 'relief_clear')
     try:
         enemy.id = 99
         me = Veh(_V(0.0, 0.0, -20.0))
@@ -542,10 +657,30 @@ def _check_clear_shot_no_flicker(cs, res, Veh):
         one = cs.is_in_line_of_fire(me, enemy)
         open_parts.update(['hull'])
         two = cs.is_in_line_of_fire(me, enemy)
+        # корпус+центр без башни: обе точки с близким Y — щель в скале, не прострел
+        open_parts.clear()
+        open_parts.update(['hull', 'center'])
+        flat = cs.is_in_line_of_fire(me, enemy)
+        # гора / гребень: рельеф режет луч
+        open_parts.update(['hull', 'turret'])
+        cs._ray_clips_relief = lambda s, e: (True, 'crest_clip t=0.50 g=1.2 ray=1.5')
+        crest = cs.is_in_line_of_fire(me, enemy)
+        cs._ray_clips_relief = lambda s, e: (True, 'hill_bury t=0.50 g=12.0 ray=1.0')
+        buried = cs.is_in_line_of_fire(me, enemy)
     finally:
-        cs._LOF_OK, cs.collideDynamicAndStatic, cs._static_blocks, cs._shot_start = old
+        cs._LOF_OK, cs.collideDynamicAndStatic, cs._static_blocks, cs._shot_start = old[:4]
+        if old[4] is not None:
+            cs._ray_clips_relief = old[4]
     if one[0] or not two[0]:
         res.fail('clear_shot: one clear part (rock gap) must not count, two must: %r %r' % (one, two))
+    if flat[0]:
+        res.fail('clear_shot: hull+center (flat Y, rock gap) must not count: %r' % (flat,))
+    if crest[0] or 'crest_clip' not in str(crest[1]):
+        res.fail('clear_shot: ray skim over ridge must be crest_clip: %r' % (crest,))
+    if buried[0] or 'hill_bury' not in str(buried[1]):
+        res.fail('clear_shot: ray through hill must be hill_bury, not clear: %r' % (buried,))
+    if not hasattr(cs, '_CREST_CLEAR_M') or cs._CREST_CLEAR_M < 0.5:
+        res.fail('clear_shot: _CREST_CLEAR_M must be >= 0.5 m')
     cs._clear_streak.clear()
     cs._lit.clear()
     first = cs._confirmed(set([11]))
@@ -558,17 +693,26 @@ def _check_clear_shot_no_flicker(cs, res, Veh):
 
 
 def _check_clear_shot_lesta(cs, stubs, res):
-    """1.5.0: «Мир танков» — рельеф BigWorld.collideSegment (без wg_): камень перед врагом режет прострел."""
+    """1.5.0: «Мир танков» — рельеф BigWorld.collideSegment (без wg_): камень перед врагом режет прострел.
+    1.5.6: сетка Lesta выше heightmap — 0.5 м воздуха не crest_clip; гора в 2 м над лучом всё ещё hill_bury."""
     bw = stubs['BigWorld']
     orig = bw.wg_collideSegment
     calls = []
+    ground = [0.0]
 
     class _Hit(object):
-        closestPoint = _V(4.0, 0.0, 0.0)
+        def __init__(self):
+            self.closestPoint = _V(4.0, 0.0, 0.0)
 
     def _lesta(space, a, b, *flags):
         calls.append(flags)
         return _Hit()
+
+    def _ground(space, a, b, *flags):
+        calls.append(flags)
+        hit = _Hit()
+        hit.closestPoint = _V(a.x, ground[0], a.z)
+        return hit
 
     del bw.wg_collideSegment
     bw.collideSegment = _lesta
@@ -576,6 +720,15 @@ def _check_clear_shot_lesta(cs, stubs, res):
         blocked, why = cs._static_blocks(_V(0.0, 0.0, 0.0), _V(10.0, 0.0, 0.0), 10.0)
         if not calls or not blocked:
             res.fail('clear_shot: Lesta collideSegment not used -> rock before enemy counts as clear: %r' % (why,))
+        bw.collideSegment = _ground
+        ground[0] = 0.0
+        clipped, why = cs._ray_clips_relief(_V(0.0, 0.5, 0.0), _V(0.0, 0.5, 200.0))
+        if clipped:
+            res.fail('clear_shot: Lesta 0.5 m air must stay clear (mesh skin), got %r' % ((clipped, why),))
+        ground[0] = 2.5
+        clipped, why = cs._ray_clips_relief(_V(0.0, 0.5, 0.0), _V(0.0, 0.5, 200.0))
+        if not clipped or 'hill_bury' not in str(why):
+            res.fail('clear_shot: Lesta hill 2 m above the ray must hill_bury, got %r' % ((clipped, why),))
     finally:
         bw.wg_collideSegment = orig
         del bw.collideSegment
@@ -667,7 +820,7 @@ def _check_dispersion(disp, stubs, res):
     saved_aih = sys.modules.get('aih_constants')
     sys.modules['aih_constants'] = aih
     try:
-        _check_dispersion_body(disp, gmc, info, aih, res)
+        _check_dispersion_body(disp, gmc, info, aih, stubs, res)
     finally:
         if saved_aih is None:
             sys.modules.pop('aih_constants', None)
@@ -675,7 +828,7 @@ def _check_dispersion(disp, stubs, res):
             sys.modules['aih_constants'] = saved_aih
 
 
-def _check_dispersion_body(disp, gmc, info, aih, res):
+def _check_dispersion_body(disp, gmc, info, aih, stubs, res):
     if not disp._patch():
         res.fail('dispersion: patch failed')
         return
@@ -694,6 +847,26 @@ def _check_dispersion_body(disp, gmc, info, aih, res):
                  % (got, 20.0 * k))
     if gmc._SPGGunMarkerController()._getMarkerSize(info) != 10.0:
         res.fail('dispersion: SPG reticle must stay vanilla')
+    # WG 2.4: САУ часто на DefaultGunMarkerController — тоже ваниль по тегу SPG
+    if hasattr(disp, '_is_spg'):
+        pl = stubs['BigWorld'].player()
+
+        class _SpgType(object):
+            tags = ('SPG',)
+
+        class _SpgDescr(object):
+            type = _SpgType()
+
+        pl.getVehicleDescriptor = lambda: _SpgDescr()
+        got = gmc._DefaultGunMarkerController()._getMarkerSize(info)
+        if abs(got - 10.0) > 1e-6:
+            res.fail('dispersion: SPG on DefaultGunMarker must stay vanilla, got %.3f' % got)
+        try:
+            del pl.getVehicleDescriptor
+        except Exception:
+            pass
+    else:
+        res.fail('dispersion: _is_spg missing (0.1.4+)')
     disp._unpatch()
     if gmc._DefaultGunMarkerController()._getMarkerSize(info) != 10.0:
         res.fail('dispersion: unpatch did not restore')

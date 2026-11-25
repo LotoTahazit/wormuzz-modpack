@@ -178,6 +178,8 @@ def _is_spg(veh):
 
 def _is_lt(veh):
     t = _veh_tags(veh)
+    if 'mediumTank' in t or 'heavyTank' in t or 'AT-SPG' in t or 'SPG' in t:
+        return False
     return 'lightTank' in t or 'wheeledVehicle' in t
 
 
@@ -208,16 +210,19 @@ def _ht_hint_id(hint_id):
 
 
 def _role(tags):
+    """Class tags beat wheeledVehicle (Saladin = mt, not lt)."""
     if 'SPG' in tags:
         return 'spg'
-    if 'lightTank' in tags or 'wheeledVehicle' in tags:
-        return 'lt'
     if 'AT-SPG' in tags:
         return 'td'
     if 'heavyTank' in tags:
         return 'ht'
     if 'mediumTank' in tags:
         return 'mt'
+    if 'lightTank' in tags:
+        return 'lt'
+    if 'wheeledVehicle' in tags:
+        return 'lt'
     return 'mt'
 
 

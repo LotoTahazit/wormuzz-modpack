@@ -1,14 +1,7 @@
 <root>
-
 	<id>wormuzz.ballistic_reticle</id>
-
-	<version>0.14.0</version>
-
+	<version>0.14.2</version>
 	<name>Фиксация дистанции (wormuZZ)</name>
-
 	<author>wormuZZ</author>
-
-	<description>Самостоятельная реализация для модпака wormuZZ по мотивам BalCalcMod (оригинал — Evgeni Kiselev / ktod; далее Ktulho; GUI-сборка Aslain). Исходный код BalCalcMod не копировался. Навёл на цель → удерживай E → стреляй, пока E зажата. Индикатор дистанции; авто-фиксация в снайпере (3 с после потери цели, пока прицел там же). WG 2.4.1: источник точки наводки (shotPointSourceFunctor) — точку видят и сервер, и прицел; дистанция от дула.</description>
-
+	<description>Навёл на цель → удерживай E → стреляй, пока E зажата. САУ — ваниль (не трогаем). Авто-фиксация выкл. WG/Lesta: shotPointSourceFunctor.</description>
 </root>
-

@@ -3787,7 +3787,7 @@ def _ensure_built_sliced(cache, s0h):
         ok = out.get(u'ok', False) and len(cache.entries) > 0
         cache.state = s0h.CACHE_READY if ok else s0h.CACHE_FAILED
         cache.phase = u'initial_scan' if ok else u'failed'
-        if ok:
+        if ok and _dialog_open:
             _schedule_emit()
 
     BigWorld.callback(0.0, _step)
@@ -5266,6 +5266,14 @@ def _schedule_emit():
 
 
 def _on_vehicle_changed(*_a, **_k):
+    global _last_report, _last_cd, _emitted_once
+    # Полный разбор оборудования вешается на кадр ангара на 2–4 с и клик «В бой» пропадает.
+    # Считаем только пока открыт диалог; иначе сбрасываем кэш, разбор будет при открытии.
+    if not _dialog_open:
+        _last_report = None
+        _last_cd = None
+        _emitted_once = False
+        return
     _schedule_emit()
 
 
@@ -5358,7 +5366,6 @@ def init():
     _hook_context_menu()
     _bind_keys()
     _start_hotkey_poll()
-    _schedule_emit()
     try:
         import BigWorld
         BigWorld.callback(2.5, _maybe_session_hint)

@@ -9,6 +9,7 @@ from gui.mods.smart_guide.smart_coach.situation_snapshot import (
 # intent → (priority, cooldown_sec, min_phase, requires_square)
 _INTENT_META = {
     'break_away': (0, 40, 'mid', False),
+    'hold_cap': (0, 25, 'mid', False),  # свой захват их базы — не срывай с круга
     'survival_low_hp': (1, 45, 'opening', False),
     'reset_cap': (2, 50, 'mid', True),
     'defend_base': (2, 50, 'mid', True),
@@ -41,7 +42,7 @@ _CLASS_ALLOWED = {
         'no_shot_reposition', 'fallback_now', 'support_push',
         'survival_low_hp', 'endgame_survive', 'reset_cap', 'defend_base')),
 }
-_CLASS_ALLOWED = dict((k, v | frozenset(('break_away',))) for k, v in _CLASS_ALLOWED.items())
+_CLASS_ALLOWED = dict((k, v | frozenset(('break_away', 'hold_cap'))) for k, v in _CLASS_ALLOWED.items())
 for _c in ('td', 'ht', 'mt', 'lt'):  # САУ — свой «смени позицию после залпа»
     _CLASS_ALLOWED[_c] = _CLASS_ALLOWED[_c] | frozenset(('unseen_reposition',))
 
@@ -135,6 +136,19 @@ def _base_threat(snap):
     if snap.get('base_threat'):
         return True
     return ev_value(snap, 'enemy_base_capturing') is True
+
+
+def _ally_capturing(snap):
+    """Мы крутим их базу (не нашу под угрозой)."""
+    if snap.get('ally_base_capturing') or ev_value(snap, 'ally_base_capturing') is True:
+        return True
+    pts = ev_value(snap, 'ally_capture_points')
+    if pts is None:
+        pts = snap.get('ally_capture_points')
+    try:
+        return int(pts or 0) > 0
+    except (TypeError, ValueError):
+        return False
 
 
 def _no_useful_shot(snap):
@@ -298,6 +312,13 @@ def select_dynamic_intent(snapshot, active_plan=None):
     if _isolation_unknown(snap):
         pass  # never emit alone/isolation from unknown allies
 
+    # Свой захват их базы: не «уходи» / ротация / середина карты — стой в круге.
+    # Защита своей базы (враг крутит нас) важнее — ниже.
+    if _ally_capturing(snap) and not _base_threat(snap):
+        if hp <= 25 or (hp <= 38 and ev_value(snap, 'lit') is True):
+            return 'survival_low_hp', 'low_hp'
+        return 'hold_cap', 'ally_capturing'
+
     br = _break_away_reason(snap, phase)
     if br:
         return 'break_away', br
@@ -438,6 +459,15 @@ def build_dynamic_text(intent, snap, entry=None, generic=False):
         else:
             lines.append(u'Подстройся под миникарту.')
         return lines[:3]
+    if intent == 'hold_cap':
+        pts = int(ev_value(snap, 'ally_capture_points') or snap.get('ally_capture_points') or 0)
+        mid = (u'Уже %d — не бросай круг ради середины карты.' % pts) if pts > 0 \
+            else u'Не бросай круг ради середины карты.'
+        return [
+            u'Идёт захват их базы — оставайся в круге.',
+            mid,
+            u'Размен и отъезд с круга сейчас вредят таймеру.',
+        ]
     tgt = snap.get('cap_target')
     knock = (u'Сбивай с %s \u2014 он на базе дольше всех.' % tgt) if tgt else u'Сбрось захват.'
     if intent == 'reset_cap':

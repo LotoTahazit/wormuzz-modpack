@@ -590,7 +590,8 @@ def _check_capture_sound_mod(res):
                 pass
         avmod = types.ModuleType('Avatar')
         avmod.PlayerAvatar = _Av
-        bw.time = lambda: 100.0
+        _clock = [100.0]
+        bw.time = lambda: _clock[0]
         bw.player = lambda: type('Pl', (object,), {'playerVehicleID': 7, 'team': 1})()
         for n in names[:5]:
             sys.modules[n] = types.ModuleType(n)
@@ -655,6 +656,7 @@ def _check_capture_sound_mod(res):
 
         def shot(shooter, shot_id, off, ricochet=False):
             # снаряд падает через 6 с в точку (0, 0, off) — в off метрах сбоку от игрока
+            _clock[0] += 1.0
             t = 6.0
             start = _P(-300.0, 0.0, off)
             vel = _P(300.0 / t, 0.5 * g * t, 0.0)
@@ -687,6 +689,19 @@ def _check_capture_sound_mod(res):
         shot(23, 303, 0.0)  # союзная арта кудахчет тоже (молчит только своя) — решение автора
         if len(played) != 1:
             res.fail('capture_sound: allied SPG must cluck too, only own SPG is silent: %s' % played)
+        # 1.3.1: Lesta шлёт на один выстрел САУ несколько showTracer с разными shotID — один звук
+        del played[:]
+        burst = _clock[0] + 5.0
+        start = _P(-300.0, 0.0, 0.0)
+        vel = _P(50.0, 0.5 * g * 6.0, 0.0)
+        for i in range(3):
+            _clock[0] = burst
+            av.showTracer(21, 910 + i, False, 0, 0, 0, 155, start, vel, g, 2000.0, 0, 0)
+        _clock[0] = burst
+        av.showTracer(23, 920, False, 0, 0, 0, 155, start, vel, g, 2000.0, 0, 0)
+        _clock[0] = burst + 1.0
+        if len(played) != 2:
+            res.fail('capture_sound: one SPG salvo is one cluck, another SPG still clucks: %s' % played)
         if abs(mod.closest_approach(_P(0, 0, 0), _P(100.0, 0.0, 0.0), _P(0.0, 0.0, 0.0), _P(50.0, 30.0, 0.0), 1000.0) - 30.0) > 0.5:
             res.fail('capture_sound: closest approach must accept an acceleration vector (Lesta)')
         mod._on_changed(mod.LINKAGE, {'arty': 1})

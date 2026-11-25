@@ -158,7 +158,10 @@ def _is_spg_tags(tags):
 
 
 def _is_lt_tags(tags):
+    """ЛТ: lightTank, или wheeled без medium/heavy (не Саладин/колёсный СТ)."""
     t = tags or ()
+    if 'mediumTank' in t or 'heavyTank' in t or 'AT-SPG' in t or 'SPG' in t:
+        return False
     return 'lightTank' in t or 'wheeledVehicle' in t
 
 
@@ -175,17 +178,20 @@ def _is_ht_tags(tags):
 
 
 def _class_tags(tags):
+    """Class tags beat wheeledVehicle (Saladin = mt, not lt)."""
     t = tags or ()
     if 'SPG' in t:
         return 'spg'
-    if 'lightTank' in t or 'wheeledVehicle' in t:
-        return 'lt'
     if 'AT-SPG' in t:
         return 'td'
     if 'heavyTank' in t:
         return 'ht'
     if 'mediumTank' in t:
         return 'mt'
+    if 'lightTank' in t:
+        return 'lt'
+    if 'wheeledVehicle' in t:
+        return 'lt'
     return 'mt'
 
 

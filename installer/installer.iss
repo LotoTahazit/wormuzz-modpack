@@ -11,23 +11,24 @@
 #define WotModFile "wormuzz.random_vehicle.wotmod"
 #define RandomUiMod "wormuzz.random_vehicle.ui.wotmod"
 #define XpConvertFilterMod "wormuzz.xp_convert_filter.wotmod"
-#define BalDistMod "wormuzz.ballistic_reticle.wotmod"
-#define NoElevateMod "wormuzz.no_elevate.wotmod"
 #define ClearShotMod "wormuzz.clear_shot.wotmod"
 #define DispersionMod "wormuzz.dispersion.wotmod"
 #define ResponsiveMod "wormuzz.responsive_reticle.wotmod"
+#define BallisticMod "wormuzz.ballistic_reticle.wotmod"
 #define CaptureSoundMod "wormuzz.capture_sound.wotmod"
 #define VoiceRetryMod "wormuzz.voice_retry.wotmod"
 #define NidinMod "wormuzz.nidin_setup.wotmod"
-#define TankAdvisorMod "wormuzz.tank_advisor.wotmod"
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.2.4"
+#define ModPackVersion "2.2.5"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве.
-#define WotClientVersion "2.4.1.1"
-; Клиент WG 2.4.1.1 (staging-папки 2.4.0.1 — пакеты без привязки к версии): XVM 14.0.0.0004, OpenWG 2.8.5, Винтик 8.1, Отметки 8.1, no_elevate.
+#define WotClientVersion "2.4.2.0"
+; Клиент WG 2.4.2.0 (staging-папки 2.4.0.1 — пакеты без привязки к версии): XVM 14.0.0.0009, OpenWG 2.9.0, Винтик 8.1.02, Отметки 8.1.26.
 ; clear_shot в составе (rvf\clearshot). Светофор (ProTanki enemyannouncer) снят из модпака — при установке удаляется.
+; Фиксация дистанции (wormuzz.ballistic_reticle): точка меняется только пока зажата E. Без E — ваниль.
+; Советник по танку (wormuzz.tank_advisor) снят: разбор в ангаре вешал кадр на несколько секунд. При установке файл удаляется.
+; Без задирания (wormuzz.no_elevate) снято: подмена точки у стены уводила снаряд на 50–720 м от прицела. При установке файл удаляется.
 ; В игру — mods\<version.xml>.
 
 ; ── Автопроверка сборки модпака (утилита modpack_tools\update_check\) ──
@@ -94,11 +95,9 @@ Name: "rvf\gunmarks"; Description: "  • Отметки на ствол (ProTan
 Name: "rvf\hits"; Description: "  • Цветные отметки попадания (wormuZZ)"; Types: custom
 Name: "rvf\dispersion"; Description: "  • Уменьшение размера прицела (wormuZZ)"; Types: custom
 Name: "rvf\responsive"; Description: "  • Быстрый отклик прицела (wormuZZ)"; Types: custom
+Name: "rvf\baldist"; Description: "  • Фиксация дистанции по E (wormuZZ)"; Types: custom
 Name: "rvf\xpfilter"; Description: "  • Фильтр «Курс обмена» (wormuZZ)"; Types: custom
-Name: "rvf\baldist"; Description: "  • Фиксация дистанции на E (wormuZZ)"; Types: custom
-Name: "rvf\noelevate"; Description: "  • Без задирания пушки у домов/стен (wormuZZ)"; Types: custom
 Name: "rvf\nidin"; Description: "  • NIDIN: подсказка ПМ (wormuZZ, WG)"; Types: custom
-Name: "rvf\advisor"; Description: "  • Советник по танку в ангаре (wormuZZ, WG)"; Types: custom
 Name: "rvf\smartcoach"; Description: "  • Позиция на старте боя / Smart Coach (wormuZZ, опционально)"; Flags: dontinheritcheck
 Name: "xvm"; Description: "▶ Интерфейс: XVM + EXPROMT_MAX"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (wormuZZ)"; Types: custom
@@ -110,22 +109,21 @@ Name: "xvm\capturesound"; Description: "  • Звуки: захват базы 
 ; которого нет в стеке XVM 0033. В сборку не входит: экранная кнопка — отдельная задача адаптации под 0033.
 Source: "{#WotModFile}"; DestDir: "{code:GetModsDir}"; Components: "rvf\core"; Flags: ignoreversion
 Source: "{#XpConvertFilterMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion
-Source: "{#BalDistMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion
-Source: "{#NoElevateMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\noelevate"; Flags: ignoreversion
 Source: "{#ClearShotMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\clearshot"; Flags: ignoreversion
 Source: "{#NidinMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "{#TankAdvisorMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\advisor"; Flags: ignoreversion
-Source: "configs_wormuzz_tank_advisor\tank_advisor.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\advisor"; Flags: onlyifdoesntexist
 ; Smart Coach: по умолчанию выключен (нет в WizardSelectComponents); конфиги внутри .wotmod
 Source: "wormuzz.smart_guide.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartcoach"; Flags: ignoreversion
 ; Голубые метки: флаг Smart Coach + вспышка прострела (clear_shot) — SWF сняты с клиента {#WotClientVersion} (_build_coach_marker.py) → только на эту версию.
 Source: "wormuzz.coach_marker.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartcoach or rvf\clearshot"; Flags: ignoreversion; Check: IsResMapClient
 Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\tactical_maps.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
+Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\tactical_maps_user.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: onlyifdoesntexist
+Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\hawg_positions.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
 Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\cover_map.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
+Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\tank_traits.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
 ; EXPROMT_MAX целиком (вкл. hitLog/damageLog) — иначе @xvm.xc не собирается и XVM падает в default
 Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: recursesubdirs ignoreversion
-; Конфиг XVM 14.0.0.0004 (WG 2.4.1.1; res_mods как у 0097): xvm\wg\res_mods\ → default, py_macro, shared_resources; boot_xvm.xc → EXPROMT_MAX
+; Конфиг XVM 14.0.0.0009 (WG 2.4.2.0): xvm\wg\res_mods\ → default, py_macro, shared_resources; boot_xvm.xc → EXPROMT_MAX
 Source: "xvm\wg\res_mods\*"; DestDir: "{app}\res_mods"; Components: xvm; Flags: recursesubdirs ignoreversion; Excludes: "wormuzz_tach.py,__pycache__,*.pyc,\2.*"
 ; Превью компонентов (страница выбора): генератор branding\previews\_build_previews.py
 Source: "branding\previews\*.bmp"; Flags: dontcopy
@@ -135,7 +133,7 @@ Source: "xvm\wg\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py"; DestDir
 Source: "Прицел\reticle_preset_wg.xml"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
-; XVM 14.0.0.0004 + OpenWG common 2.8.5 + battleresults 1.9.0/1.1.0 (БЕЗ Gameface): WG 2.4.0.1 → mods\<версия из version.xml>
+; XVM 14.0.0.0009 + OpenWG common 2.9.0 + battleresults 1.9.0/1.1.0 (БЕЗ Gameface): staging 2.4.0.1 → mods\<версия из version.xml>
 Source: "xvm\wg\mods\2.4.0.1\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "Тащометр\wormuzz_tach.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
 Source: "Тащометр\battleLabels.xc"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
@@ -146,16 +144,17 @@ Source: "Винтик\WG\mods\configs\protanki\smartRepair.json"; DestDir: "{app
 Source: "Винтик\WG\mods\2.4.0.1\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.enemyannouncer_*,tv.protanki.gunmarkscalc_*,tv.protanki.damagestickers*,svetofor.wotmod"
 ; ModsListAPI 1.8.0 (WG) без openwg_gameface делает SystemExit → клиент падает. Ровно одна копия Gameface —
 ;   со всеми, кто ставит ModsListAPI (Винтик, Отметки, окно настроек ниже).
-; WG 2.4.1.0: gameface 1.1.6 не поднимается → нужен 1.2.2.
-Source: "Светофор\WG\mods\2.4.0.1\net.openwg\net.openwg.gameface_1.2.2.wotmod"; DestDir: "{code:GetModsDir}\net.openwg"; Components: "rvf\wintik or rvf\gunmarks or rvf\dispersion or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
+; WG 2.4.1.x: gameface 1.1.6 не поднимается → нужен 1.2.2 (staging: payload, не 2.4.0.1).
+Source: "Светофор\WG\mods\payload\net.openwg\net.openwg.gameface_1.2.2.wotmod"; DestDir: "{code:GetModsDir}\net.openwg"; Components: "rvf\wintik or rvf\gunmarks or rvf\dispersion or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
 ; Карта Gameface 1.1.x (seed без перезапуска). Gameface 1.2.x ведёт res_map нативно — файла под 2.4.1.0 нет, строка пропускается.
 Source: "Gameface\res_map_{#WotClientVersion}.json"; DestDir: "{app}\res_mods\{#WotClientVersion}\gui\unbound"; DestName: "res_map.json"; Components: "rvf\wintik or rvf\gunmarks or rvf\dispersion or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsResMapClient
 ; Окно «Настройка модификаций» (ModsSettingsAPI 1.7.1 + ModsListAPI 1.8.0) — со всеми компонентами, у которых
 ;   там настройки: раньше приезжало только внутри Винтика/Отметок — сняли обе галки, и окна настроек нет вовсе.
 Source: "Винтик\WG\mods\2.4.0.1\izeberg.modssettingsapi_1.7.1.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
 Source: "Винтик\WG\mods\2.4.0.1\me.poliroid.modslistapi_1.8.0.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
-; Отметки WG 2.4.0 (ProTanki): gunmarkscalc 8.1.00 + gundecals; OpenWG только из XVM
+; Отметки WG (ProTanki): gunmarkscalc 8.1.26 (сборка 2.4.2, кладётся в папку клиента) + gundecals; OpenWG только из XVM
 Source: "Отметки на ствол\WG\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
+Source: "Отметки на ствол\WG\mods\configs\protanki\gunmarks\gunmarks.json"; DestDir: "{app}\mods\configs\protanki\gunmarks"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\WG\mods\2.4.0.1\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.smartequipment_*,tv.protanki.enemyannouncer_*,tv.protanki.damagestickers*"
 ; Цветные отметки попадания: WG рисует следы префабами (AP/APCR/HE/HEAT в particles.pkg). Генератор: _build_hit_colors_wg.py
 ; + ProTanki D_*_AM: клиент откатывается на старые стикеры (misc.pkg), когда префаб-эффекты выключены
@@ -166,7 +165,9 @@ Source: "Цветные попадания\WG\mods\2.4.0.1\tv.protanki.damagesti
 Source: "{#DispersionMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\dispersion"; Flags: ignoreversion
 ; Быстрый отклик прицела (wormuZZ.responsive_reticle 0.3.0): тик маркера и размер круга ~каждый кадр; сервер/башня — 10 Гц; Pruszko RR purge on install
 Source: "{#ResponsiveMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\responsive"; Flags: ignoreversion
-; Звуки боя (wormuzz.capture_sound 1.3.0): захват базы — таймер / сердцебиение / сирена / тишина, последние 10 с вдвое
+; Фиксация дистанции: только пока зажата E. Без кнопки точка выстрела не меняется.
+Source: "{#BallisticMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\baldist"; Flags: ignoreversion
+; Звуки боя (wormuzz.capture_sound 1.3.1): захват базы — таймер / сердцебиение / сирена / тишина, последние 10 с вдвое
 ;   чаще, «банкрот»; выстрел арты — курица / «пиу», громкость по пролёту снаряда. Выбор в «Настройка модификаций».
 ;   Звуки — банк XVM (installer\_build_capture_chimes.py) + EXPROMT sounds.xc, поэтому компонент внутри xvm.
 Source: "{#CaptureSoundMod}"; DestDir: "{code:GetModsDir}"; Components: "xvm\capturesound"; Flags: ignoreversion
@@ -211,6 +212,7 @@ Type: filesandordirs; Name: "{code:GetModsDirForUninstall}\net.openwg"
 Type: files; Name: "{app}\mods\configs\protanki\smartRepair.json"
 Type: files; Name: "{app}\mods\configs\protanki\enemyAnnouncer.json"
 Type: files; Name: "{app}\mods\configs\protanki\gunMarksCalculator.json"
+Type: files; Name: "{app}\mods\configs\protanki\gunmarks\gunmarks.json"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.smartequipment_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\tv.protanki.enemyannouncer_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\svetofor.wotmod"
@@ -238,7 +240,7 @@ var
 begin
   Keys := TStringList.Create;
   try
-    Keys.CommaText := 'mods,f10,wintik,clearshot,gunmarks,hits,dispersion,responsive,xpfilter,baldist,noelevate,nidin,advisor,smartcoach,xvm,tach,capture';
+    Keys.CommaText := 'mods,f10,wintik,clearshot,gunmarks,hits,dispersion,responsive,baldist,xpfilter,nidin,smartcoach,xvm,tach,capture';
     PreviewImg.Visible := (Idx >= 0) and (Idx < Keys.Count);
     if not PreviewImg.Visible then
       Exit;
@@ -263,39 +265,29 @@ begin
     1: Txt := 'Нажми F10 в ангаре, чтобы выбрать случайный доступный танк. С XVM над каруселью есть ещё кнопка «Случайный танк» — её можно перетащить мышью. Без этой галки нет ни F10, ни кнопки.';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.02 (WG 2.4.1.0) + smartRepair.json — пробел (57), приоритет как в пресете модпака, «экономить на ремонте» включено. OpenWG не дублируется.';
     3: Txt := 'Прострел на миникарте (wormuZZ): враг, до которого из ствола твоего танка прямо сейчас есть линия огня (не через рельеф, дома и камни), подсвечивается на миникарте и мигает голубым. Не путается с «Внимание» и «Поддержите огнём» от союзников. Видно только тебе; после гибели танка не рисуется. Прицел не трогает.';
-    4: Txt := 'Отметки на ствол (ProTanki / Yusha): gunmarkscalc 8.1.02 для WG 2.4.1.0 — прогресс к 1/2/3 отметкам; плюс gundecals. OpenWG не дублируется.';
+    4: Txt := 'Отметки на ствол (ProTanki / Yusha): gunmarkscalc 8.1.26 — процент и темп к 1/2/3 отметкам; плюс gundecals. OpenWG не дублируется.';
     5: Txt := 'Цветные отметки попадания (wormuZZ, WG 2.4.1.0): пробитие — красный, непробитие — зелёный, фугас без пробития — белый, рикошет — голубой. Только текстуры + ProTanki D_* для старых наклеек; диагностика пишет в game.log, каким путём рисуется след.';
     6: Txt := 'Уменьшение размера прицела (wormuZZ.dispersion 0.1.2).' + #13#10 + #13#10
       + 'Масштаб круга сведения ×0.5814 — реальный разброс WG (вместо раздутого ванильного). Минимальный размер круга (32 px в игре) уменьшен так же — сведённый круг тоже меньше ванильного.' + #13#10 + #13#10
       + 'Без COLLIDE и без липкости к рельефу. При установке pruszko.dispersion_reticle удаляется';
     7: Txt := 'Быстрый отклик прицела (wormuZZ.responsive_reticle 0.3.0).' + #13#10 + #13#10
       + 'Маркер прицела, ствол и размер круга успевают за мышью: обновление каждый кадр вместо 10 раз в секунду (круг раскрывается и сводится плавно, без ступенек). Позиция маркера — как в игре (на поверхности, куда смотрит пушка).' + #13#10 + #13#10
-      + 'Точка на сервер и синхронизация башни — с ванильной частотой; блокировка на выстреле как в игре. Совместим с «Без задирания» и «Фиксацией дистанции». Pruszko Responsive Reticle при установке удаляется.';
-    8: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне перевода боевого опыта в свободный остаются только премиумные, наградные и ивентовые танки — опыт с прокачиваемых веток случайно не уйдёт.' + #13#10 + #13#10
+      + 'Точка на сервер и синхронизация башни — с ванильной частотой; блокировка на выстреле как в игре. Pruszko Responsive Reticle при установке удаляется.';
+    8: Txt := 'Фиксация дистанции (wormuZZ). Пока E не зажата, прицел и снаряд как в игре: мод точку не трогает.' + #13#10 + #13#10
+      + 'Держишь E — дистанция замирает. Если прицел улетел на холм за целью, снаряд ложится на зафиксированные метры, а не за ними. Отпустил E — сразу снова ваниль. Само после потери цели ничего не держит. САУ не трогает. Ближнюю точку (стена) наружу не тянет.';
+    9: Txt := 'Фильтр «Курс обмена» (wormuZZ): в окне перевода боевого опыта в свободный остаются только премиумные, наградные и ивентовые танки — опыт с прокачиваемых веток случайно не уйдёт.' + #13#10 + #13#10
       + 'Ctrl+Shift+X в ангаре — выключить / включить фильтр (запоминается). Выключен — в окне снова все танки, переводи опыт с любого.' + #13#10 + #13#10
       + 'Мод не меняет курс, цену и сам обмен — только список в окне.';
-    9: Txt := 'Фиксация баллистической дистанции (wormuZZ; по мотивам BalCalcMod — своя реализация, чужой код не копировался).' + #13#10 + #13#10
-      + 'ЗАЧЕМ: если за врагом небо или дальний холм, клиент считает траекторию до «далёкой» точки (~600 м) — снаряд перелетает цель. Танк за гребнем холма (видна только башня) или пропал за укрытием — та же история.' + #13#10 + #13#10
-      + 'ЧТО ДЕЛАЕТ: запоминает дистанцию до цели/прицела и удерживает её в расчёте наводки (correctAim): направление прицела то же, баллистика — на зафиксированных метрах. Не автоприцел; разброс и упреждение — на игроке.' + #13#10 + #13#10
-      + 'КАК: наведи → зажми E (цифра «XXX м») → стреляй, пока E зажата; отпустил E — цифра и фиксация снимаются. В снайпере: авто ~3 с после потери засвета (без цифры).' + #13#10 + #13#10
-      + 'Пока нет: меню в ангаре, кнопка мыши, колёсико для арты, настройка индикатора.';
-    10: Txt := 'Без задирания пушки (wormuZZ): без мода игра наводит орудие на ближайшую стену или дом перед тобой — и ствол резко задирается вверх.' + #13#10
-      + 'С модом: если прицел упирается в постройку ближе ~55 м, орудие наводится туда, куда смотрит камера, на рабочую дистанцию.' + #13#10
-      + 'Работает в снайперском режиме; в аркадном у игры своя защита от задирания, и мод ей не мешает (вдвоём прицел прыгал).' + #13#10
-      + 'Близкого врага не трогает. Не путать с фиксацией E (баллистика).';
-    11: Txt := 'NIDIN гид (wormuZZ, WG): подсветка ПМ по nidin.ru.' + #13#10
+    10: Txt := 'NIDIN гид (wormuZZ, WG): подсветка ПМ по nidin.ru.' + #13#10
       + 'Включён автоматически — откройте ПМ, варианты уже подсвечены.' + #13#10
       + 'Ctrl+Shift+N — выключить на этом танке.' + #13#10
       + 'Пресеты с nidin.ru; на WG дерево ПМ у части танков может отличаться.';
-    12: Txt := 'Советник по танку (wormuZZ, автор wormuZZ): в ангаре подсказывает роль, подходит ли танк, как играть и какое оборудование ставить — с цифрами выигрыша/потери.' + #13#10
-      + 'Ctrl+Shift+A или ПКМ по танку → «Советник».' + #13#10
-      + 'Read-only: ничего не ставит и не покупает. Пока только World of Tanks (WG).';
-    13: Txt := 'Позиция на старте боя / Smart Coach (wormuZZ). По умолчанию выключен.' + #13#10 + #13#10
+    11: Txt := 'Позиция на старте боя / Smart Coach (wormuZZ). По умолчанию выключен.' + #13#10 + #13#10
       + 'В начале боя ставит метку на миникарте (видна только тебе) и даёт 3 строки: куда ехать, какой прострел держать, куда откатиться. Учитывает карту, респаун и роль танка.' + #13#10 + #13#10
       + 'Дальше — короткие советы по ситуации и разбор после боя. Где готовой точки на карте нет — на 25–45-й секунде метка туда, куда едут свои твоего класса.';
-    14: Txt := 'XVM + EXPROMT_MAX: уши со статистикой, точка засвета у врагов, миникарта, лог урона. Кнопка «Случайный танк» над каруселью появляется, только если стоит F10. Тащометр — подпункт ниже.';
-    15: Txt := 'Тащометр: шкала «насколько ты тащишь» в бою (урон, фраги, захват, ассисты, танкование). Перетаскивается мышью.';
-    16: Txt := 'Звуки боя (wormuZZ).' + #13#10 + #13#10
+    12: Txt := 'XVM + EXPROMT_MAX: уши со статистикой, точка засвета у врагов, миникарта, лог урона. Кнопка «Случайный танк» над каруселью появляется, только если стоит F10. Тащометр — подпункт ниже.';
+    13: Txt := 'Тащометр: шкала «насколько ты тащишь» в бою (урон, фраги, захват, ассисты, танкование). Перетаскивается мышью.';
+    14: Txt := 'Звуки боя (wormuZZ).' + #13#10 + #13#10
       + 'Захват базы: вместо сирены (похожа на воздушную тревогу) — негромкий «таймер»: «тук» раз в секунду, пока захватывают нашу базу, а последние 10 секунд — вдвое чаще. Базу всё-таки взяли — звук «банкрот». Когда базу захватываем мы — без звука.' + #13#10 + #13#10
       + 'Выстрел арты: курица или детское «пиу» — каждый раз другой звук. Чем ближе к тебе летит снаряд, тем громче: издалека тихо, в тебя — во весь голос. Своя арта молчит.' + #13#10 + #13#10
       + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — звук для нашей базы и базы врага (таймер, сердцебиение, сирена или без звука), «банкрот» и выстрел арты (курица, «пиу», вперемешку или выключено). Окно настроек ставится вместе со звуками.' + #13#10 + #13#10
@@ -311,7 +303,7 @@ var
   L: TNewCheckListBox;
 begin
   WizardForm.Caption := 'v{#ModPackVersion} — ' + WizardForm.Caption;
-  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\clearshot,rvf\gunmarks,rvf\hits,rvf\dispersion,rvf\responsive,rvf\xpfilter,rvf\baldist,rvf\noelevate,rvf\nidin,rvf\advisor,xvm,xvm\tachometer,xvm\capturesound,!rvf\smartcoach');
+  WizardSelectComponents('rvf,rvf\core,rvf\wintik,rvf\clearshot,rvf\gunmarks,rvf\hits,rvf\dispersion,rvf\responsive,rvf\baldist,rvf\xpfilter,rvf\nidin,xvm,xvm\tachometer,xvm\capturesound,!rvf\smartcoach');
 
   { Слева список, справа превью 288x162 + описание с прокруткой. }
   L := WizardForm.ComponentsList;
@@ -1297,13 +1289,19 @@ begin
   if not WizardIsComponentSelected('rvf\xpfilter') then
     DeleteMaskInRel(ModsRel, 'wormuzz.xp_convert_filter*.wotmod');
   if not WizardIsComponentSelected('rvf\baldist') then
+  begin
+    DeleteMaskInAllModsVersions('wormuzz.ballistic_reticle*.wotmod');
     DeleteMaskInRel(ModsRel, 'wormuzz.ballistic_reticle*.wotmod');
-  if not WizardIsComponentSelected('rvf\noelevate') then
-    DeleteMaskInRel(ModsRel, 'wormuzz.no_elevate*.wotmod');
+  end;
+  // Без задирания снято: точка у стены уводила снаряд от прицела.
+  DeleteMaskInAllModsVersions('wormuzz.no_elevate*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.no_elevate*.wotmod');
   if not WizardIsComponentSelected('rvf\nidin') then
     DeleteMaskInRel(ModsRel, 'wormuzz.nidin_setup*.wotmod');
-  if not WizardIsComponentSelected('rvf\advisor') then
-    DeleteMaskInRel(ModsRel, 'wormuzz.tank_advisor*.wotmod');
+  // Советник по танку снят — удаляем всегда (и из старых папок mods\<версия>).
+  DeleteMaskInAllModsVersions('wormuzz.tank_advisor*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.tank_advisor*.wotmod');
+  DeleteFile(ExpandConstant('{app}\res_mods\configs\wormuzz\tank_advisor.json'));
   if not WizardIsComponentSelected('rvf\smartcoach') then
     DeleteMaskInRel(ModsRel, 'wormuzz.smart_guide*.wotmod');
   { coach_marker — и флаг тренера, и голубая вспышка прострела }

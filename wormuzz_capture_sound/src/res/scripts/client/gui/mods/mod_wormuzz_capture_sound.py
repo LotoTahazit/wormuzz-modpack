@@ -15,12 +15,15 @@ BattleTeamsBasesController.invalidateTeamBasePoints подменяем звук 
 XVM wormuzz_arty_<клип>_v<0..3>, installer/_build_capture_chimes.py). Своя арта молчит. Триггер — трассер снаряда
 (PlayerAvatar.showTracer: старт, скорость, гравитация — приходит и от далёкой арты): по траектории считаем, как
 близко снаряд пролетит к игроку, и берём громкость v0 (далеко, тихо) ... v3 («в тебя», громче всего).
+1.3.1: на Lesta один выстрел САУ — это несколько showTracer с разными shotID (залп). Раньше каждый трассер
+включал свой клип, и за один выстрел орали сразу несколько звуков. Теперь один стрелок — один звук, пока
+не пройдёт _ARTY_GAP.
 """
 import random
 import BigWorld
 
 LINKAGE = 'wormuzz.capture_sound'
-VERSION = '1.3.0'
+VERSION = '1.3.1'
 _PREFIX = '[wormuzz.capture_sound] '
 _CHOICES = (  # (подпись, событие); None = сирена клиента
     (u'Таймер', 'wormuzz_capture_timer'),
@@ -35,6 +38,9 @@ _CHICKEN = tuple('wormuzz_arty_chicken_%d' % i for i in range(1, 8))
 _PIU = tuple('wormuzz_arty_piu_%d' % i for i in range(1, 4))
 # пролёт снаряда от игрока, м -> уровень громкости (события *_v0..v3); дальше последнего — v0 (тихо)
 ARTY_LEVELS_M = (120.0, 35.0, 10.0)
+# Lesta: один выстрел САУ — несколько showTracer с разными shotID почти в один миг. Повтор того же
+# стрелка в этом окне — тот же выстрел, второй клип не запускаем. Перезарядка САУ много длиннее.
+_ARTY_GAP = 0.8
 _TRACE_DT = 0.02
 _TRACE_MAX_S = 30.0
 # последние URGENT_S секунд захвата — тот же звук вдвое чаще; сирена и тишина — без ускорения
@@ -54,6 +60,7 @@ _keep = []  # держим «банкрот», пока звучит
 _arty_shots = set()  # shotID, по которым уже кудахтали
 _arty_prev = [None]  # последний клип — не повторяем подряд
 _arty_keep = []
+_arty_last = {}  # shooterID -> время последнего звука
 
 
 def _log(msg):
@@ -254,6 +261,13 @@ def arty_level(dist):
     return lvl
 
 
+def _arty_now():
+    try:
+        return float(BigWorld.time())
+    except Exception:
+        return None
+
+
 def _arty(avatar, kw):
     pool = _arty_pool()
     shooter = kw.get('shooterID')
@@ -267,6 +281,15 @@ def _arty(avatar, kw):
     if len(_arty_shots) > 500:
         _arty_shots.clear()
     _arty_shots.add(shot)
+    now = _arty_now()
+    if now is not None:
+        prev = _arty_last.get(shooter)
+        if prev is not None and 0.0 <= now - prev < _ARTY_GAP:
+            return
+        _arty_last[shooter] = now
+        if len(_arty_last) > 60:
+            _arty_last.clear()
+            _arty_last[shooter] = now
     me = _my_pos(avatar)
     grav = kw.get('gravity', kw.get('acceleration'))
     dist = None

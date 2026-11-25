@@ -1,47 +1,15 @@
 # -*- coding: utf-8 -*-
 """Подсветка на миникарте прострела (wormuZZ).
 
-v1.5.2: «Великая стена» 31.10: едешь вдоль горы — враг за ней мигал (по корпусу 315 м, через секунду
-  гора в 56 м). Одна точная линия проходила в щель коллизии скалы. Теперь прострел — только если
-  линия огня есть хотя бы до _MIN_CLEAR_PARTS точек танка (корпус / центр / башня).
-v1.5.1: враг за горой мигал на 1–2 с (13 раз за вечер 31.10 в WG и «Мире танков»): линия огня
-  находилась до ствола, торчащего над гребнем, или на одну проверку при качке. Ствол — не цель
-  (урона по нему нет): только корпус / центр / башня; вспышка — после _CONFIRM_SCANS проверок
-  подряд (гаснет сразу); в логе why=hit_enemy@<часть>.
-v1.5.0: и «Мир танков» (Lesta 1.46): там рельеф — BigWorld.collideSegment (без wg_, те же
-  аргументы); миникарта, gunRotator и collideDynamicAndStatic те же, что в WG. Голубая вспышка —
-  wormuzz.coach_marker.mtmod (теперь красит FirstTarget* и для Lesta).
-v1.4.2: иконка горит ровно (highlight) и раз в _PULSE_EVERY вспыхивает ванильной анимацией
-  «враг обнаружен» (firstEnemy / enemySPG — getSpottedAnimation). Красная она как «Поддержите
-  огнём» союзника — wormuzz.coach_marker (WG, ставится и с прострелом) красит её в голубой. В 1.4.1
-  мигание highlight/unhighlight на глаз не видно — свет стоял ровно.
-v1.4.1: подсветка иконки ПУЛЬСИРУЕТ (горит _PULSE_ON, гаснет _PULSE_OFF), пока есть прострел.
-v1.4.0: враг с прострелом просто ЗАГОРАЕТСЯ на миникарте — своя подсветка иконки
-  (VehicleMinimapEntry.highlight()/unhighlight(), как при наведении на игрока в ушах).
-  Раньше: ванильный ATTENTION_MARKER + анимация firstEnemy — то же, что пинг союзника
-  «Поддержите огнём», путалось. Союзники так подсветить не могут. Свет включаем один раз
-  при появлении прострела, гасим при пропаже (без мигания).
-v1.3.7: per-enemy `los` log only when an enemy's clear status changes.
-v1.3.6: LOS origin = real world muzzle of OWN tank.
-  1.3.5 used typeDescriptor.activeGunShotPosition raw — that is a LOCAL
-  turret-space offset (VehicleGunRotator.__getShotPosition applies the turret
-  matrix), so rays started near map (0,0,0): «прострел» was random enemies.
-  Now: gunRotator.getShotParams(enemy) / getCurShotPosition -> gun node ->
-  turret joint via vehicle matrix; origin farther than _MUZZLE_MAX_M from own
-  tank is rejected. Only own living tank (after death camera is attached to
-  an ally — no marks). Vehicle.isAlive is a METHOD (was read as attribute).
-v1.3.5: Turret/gun peek counts as clear shot again.
-  1.3.4 hull/center-only was too strict: a tank that only peeks turret (and
-  can be penned there) must mark clear. Expand aim points to hull + center +
-  turret node (+ modest fallback) + gun node. KEEP rock FP guards from 1.3.4:
-    - wg_collideSegment static block BEFORE the enemy
-    - first dynamic hit entity == enemy AND hit near aim distance
-    - air_miss rejects rays that clear over rocks into empty air (no volume)
-  Do NOT restore blind high dy=1.7 tip points from 1.3.3.
-v1.3.4: hull/center only + static/dynamic rock guards (missed turret peeks).
-v1.3.3: require first hit == enemy (still FP over rocks via high points).
-Drawing: VehicleEntry.highlight() + spotted flash (firstEnemy/enemySPG) on the minimap; no ATTENTION entry.
-Does NOT draw 3D tank silhouette (that is vanilla/XVM spotted outline).
+v1.5.6: Lesta collideSegment — физическая сетка, не heightmap WG. Зазор 1 м гасил
+  обычный выстрел (в бою 0.2–0.9 м воздуха). На Lesta зазор 0.15 м и 0.25 м «кожи» сетки.
+  WG (wg_collideSegment) без изменений.
+v1.5.5: независимый QA: 1.5.4 не был в WG-бою; шаг 0.05 на 500 м ≈25 м — узкий гребень
+  между пробами и хвост луча (последние ~10%) без зазора. Теперь: пробы каждые ~4 м до t=0.97;
+  у цели зазор мягче (center/hull ~1 м над землёй); bury_fail/no_seg = блок части (fail-closed).
+v1.5.4: crest_clip (зазор ≥ _CREST_CLEAR_M над heightmap) + сегмент рельефа (128,8).
+v1.5.3: hill_bury + разнос точек по высоте ≥ _PART_SPAN_M.
+Drawing: VehicleEntry.highlight() + spotted flash; no ATTENTION. No 3D silhouette.
 """
 from __future__ import print_function
 
@@ -50,7 +18,7 @@ import logging
 import BigWorld
 import Math
 
-_VERSION = '1.5.2'
+_VERSION = '1.5.6'
 _log = logging.getLogger('wormuzz.clear_shot')
 
 PERIOD = 0.2
@@ -69,6 +37,22 @@ _MUZZLE_MAX_M = 15.0
 _CONFIRM_SCANS = 2
 # Сколько точек танка (корпус / центр / башня) должны быть в линии огня: одна — это щель в скале
 _MIN_CLEAR_PARTS = 2
+# Корпус и center почти одна линия — щель в скале даёт обе. Нужен разнос по Y (башня vs корпус).
+_PART_SPAN_M = 0.85
+# Как AimingSystems / no_elevate: только heightmap (не дома).
+_TERRAIN_FLAGS = (128, 8)
+# Шаг проб по лучу, м (не доля): гребень 4 м не должен прятаться между пробами.
+_RELIEF_STEP_M = 4.0
+_RELIEF_T_MIN = 0.03
+_RELIEF_T_MAX = 0.97
+# Минимальный зазор воздух↔рельеф; у цели (t→1) мягче — иначе center/hull всегда crest_clip.
+# WG: heightmap (wg_collideSegment). Lesta: сетка collideSegment выше, 1 м режет выстрел.
+_CREST_CLEAR_M = 1.0
+_CREST_CLEAR_NEAR_M = 0.35
+_CREST_CLEAR_LESTA_M = 0.15
+_CREST_CLEAR_LESTA_NEAR_M = 0.05
+_RELIEF_SKIN_LESTA_M = 0.25
+_CREST_NEAR_T = 0.85
 
 try:
     from ProjectileMover import collideDynamicAndStatic
@@ -289,36 +273,139 @@ def _collide_segment():
     return getattr(BigWorld, 'wg_collideSegment', None) or getattr(BigWorld, 'collideSegment', None)
 
 
-def _static_blocks(start, end, enemy_dist):
-    """True if terrain/static segment hits clearly BEFORE the enemy."""
+def _seg_hit_dist(hit, start):
     try:
-        space_id = BigWorld.player().spaceID
-        hit = _collide_segment()(space_id, start, end, 128)
-    except Exception:
-        return False, 'static_api_fail'
-    if hit is None:
-        return False, 'static_clear'
-    try:
-        closest = hit.closestPoint
-        dist = float((_vec3(closest) - start).length)
+        return float((_vec3(hit.closestPoint) - start).length)
     except Exception:
         try:
-            dist = float((_vec3(hit) - start).length)
+            return float((_vec3(hit) - start).length)
         except Exception:
-            return False, 'static_parse_fail'
-    if dist + 0.4 < enemy_dist:
-        return True, 'static_block d=%.1f<%.1f' % (dist, enemy_dist)
-    return False, 'static_near_enemy d=%.1f' % dist
+            return None
+
+
+def _static_blocks(start, end, enemy_dist):
+    """True if model/terrain segment hits clearly BEFORE the enemy."""
+    try:
+        space_id = BigWorld.player().spaceID
+        fn = _collide_segment()
+        if fn is None:
+            return True, 'static_api_fail'
+        # Сначала heightmap (рельеф без домов), потом общий сегмент (модели).
+        for flags, tag in ((_TERRAIN_FLAGS, 'terrain'), (128, 'static')):
+            try:
+                hit = fn(space_id, start, end, *flags) if isinstance(flags, tuple) else fn(
+                    space_id, start, end, flags)
+            except Exception:
+                continue
+            if hit is None:
+                continue
+            dist = _seg_hit_dist(hit, start)
+            if dist is None:
+                continue
+            if dist + 0.4 < enemy_dist:
+                return True, '%s_block d=%.1f<%.1f' % (tag, dist, enemy_dist)
+        return False, 'static_clear'
+    except Exception:
+        return True, 'static_api_fail'
+
+
+def _relief_sample_ts(dist):
+    """Fractions along the ray every ~_RELIEF_STEP_M, covering almost to the target."""
+    if dist < 1.0:
+        return (_RELIEF_T_MIN, 0.5, _RELIEF_T_MAX)
+    step_t = _RELIEF_STEP_M / dist
+    # Короткие дистанции: не чаще ~12 точек; длинные — не реже шага в метрах.
+    if step_t > 0.12:
+        step_t = 0.12
+    out = []
+    t = _RELIEF_T_MIN
+    while t <= _RELIEF_T_MAX + 1e-6:
+        out.append(t)
+        t += step_t
+    if out[-1] < _RELIEF_T_MAX - 1e-3:
+        out.append(_RELIEF_T_MAX)
+    return out
+
+
+def _relief_profile():
+    """(full_m, near_m, skin_m). WG heightmap stays 1 m. Lesta mesh gets a skin offset."""
+    if getattr(BigWorld, 'wg_collideSegment', None) is not None:
+        return _CREST_CLEAR_M, _CREST_CLEAR_NEAR_M, 0.0
+    return _CREST_CLEAR_LESTA_M, _CREST_CLEAR_LESTA_NEAR_M, _RELIEF_SKIN_LESTA_M
+
+
+def _crest_need(t, full=None, near=None):
+    """Full clearance mid-ray; softer near the aim point (hull/center ~1 m AGL)."""
+    if full is None:
+        full = _CREST_CLEAR_M
+    if near is None:
+        near = _CREST_CLEAR_NEAR_M
+    if t < _CREST_NEAR_T:
+        return full
+    # t=0.85 → full; t=0.97 → near floor
+    u = (_RELIEF_T_MAX - t) / (_RELIEF_T_MAX - _CREST_NEAR_T)
+    if u < 0.0:
+        u = 0.0
+    if u > 1.0:
+        u = 1.0
+    return near + (full - near) * u
+
+
+def _ray_clips_relief(start, end):
+    """True if the ground leaves too little air under the shot line (hill/ridge)."""
+    try:
+        fn = _collide_segment()
+        if fn is None:
+            return True, 'no_seg'
+        full, near, skin = _relief_profile()
+        space_id = BigWorld.player().spaceID
+        dx = end.x - start.x
+        dy = end.y - start.y
+        dz = end.z - start.z
+        dist = (dx * dx + dy * dy + dz * dz) ** 0.5
+        for t in _relief_sample_ts(dist):
+            px = start.x + dx * t
+            py = start.y + dy * t
+            pz = start.z + dz * t
+            hit = fn(
+                space_id,
+                Math.Vector3(px, py + 80.0, pz),
+                Math.Vector3(px, py - 80.0, pz),
+                *_TERRAIN_FLAGS)
+            if hit is None:
+                continue
+            try:
+                gy = float(hit.closestPoint.y)
+            except Exception:
+                continue
+            # skin: Lesta mesh sits above the WG heightmap; 0 on WG.
+            air = (py - gy) + skin
+            need = _crest_need(t, full, near)
+            if air < need:
+                tag = 'hill_bury' if air < 0.0 else 'crest_clip'
+                return True, '%s t=%.2f g=%.1f ray=%.1f need=%.2f' % (
+                    tag, t, gy, py, need)
+        return False, 'relief_clear'
+    except Exception:
+        return True, 'bury_fail'
+
+
+def _enough_clear_parts(clear):
+    """Need ≥2 parts with vertical span (hull+center in a rock gap share almost the same Y)."""
+    if len(clear) < _MIN_CLEAR_PARTS:
+        return False
+    ys = [c[3] for c in clear]
+    return (max(ys) - min(ys)) >= _PART_SPAN_M
 
 
 def is_in_line_of_fire(player_vehicle, enemy_vehicle):
-    """(clear:bool, reason:str). Clear if hull/center/turret/gun LOS + rock guards."""
+    """(clear:bool, reason:str). Clear if hull/center/turret LOS + rock/hill guards."""
     if not _LOF_OK:
         return False, 'no_lof_api'
     try:
         eb = _vehicle_base(enemy_vehicle)
-        start = _shot_start(
-            player_vehicle, Math.Vector3(eb.x, eb.y + 1.0, eb.z))
+        aim0 = Math.Vector3(eb.x, eb.y + 1.0, eb.z)
+        start = _shot_start(player_vehicle, aim0)
         if start is None:
             return False, 'no_muzzle'
         exclude = (player_vehicle.id,)
@@ -334,6 +421,11 @@ def is_in_line_of_fire(player_vehicle, enemy_vehicle):
             unit = _normalize(direction)
             if unit is None:
                 last_reason = 'bad_dir'
+                continue
+
+            clipped, creason = _ray_clips_relief(start, end)
+            if clipped:
+                last_reason = creason
                 continue
 
             blocked, sreason = _static_blocks(start, end, dist)
@@ -365,12 +457,14 @@ def is_in_line_of_fire(player_vehicle, enemy_vehicle):
                     hit_d, dist)
                 continue
 
-            clear.append((part, hit_d if hit_d is not None else dist, dist))
-            if len(clear) >= _MIN_CLEAR_PARTS:
+            clear.append((
+                part, hit_d if hit_d is not None else dist, dist, float(end.y)))
+            if _enough_clear_parts(clear):
                 return True, 'hit_enemy@%s d=%.1f aim=%.1f' % (
                     '+'.join(c[0] for c in clear), clear[0][1], clear[0][2])
         if clear:
-            return False, 'one_part@%s (gap?) %s' % (clear[0][0], last_reason)
+            return False, 'flat_parts@%s (gap?) %s' % (
+                '+'.join(c[0] for c in clear), last_reason)
         return False, last_reason
     except Exception as ex:
         return False, 'err:%s' % ex

@@ -12,6 +12,8 @@ _SQUARE_RE = re.compile(r'[A-K]\d{1,2}', re.I)
 _MAP_DB = None
 _BASE_COUNT = 0
 _USER_COUNT = 0
+_TANK_FILE = None
+_ROWS_SQ = 'ABCDEFGHJK'
 _ACTIVE = None
 _OPENING_DONE = False
 _LAST_EMIT = 0.0
@@ -178,6 +180,8 @@ _SUBROLE_LOOKUP_ALIASES = {
 }
 
 _MAP_HINTS = (
+    ('north_america_44', ('44_north_america',)),
+    ('north_america_45', ('45_north_america',)),
     ('prokhorovka', ('prohorovka', 'prokhorovka', '07_prohorovka')),
     ('malinovka', ('malinovka', '02_malinovka')),
     ('lakeville', ('lakeville', '04_lakeville')),
@@ -207,10 +211,11 @@ def _log_db(msg):
 
 
 def invalidate_map_db():
-    global _MAP_DB, _BASE_COUNT, _USER_COUNT
+    global _MAP_DB, _BASE_COUNT, _USER_COUNT, _TANK_FILE
     _MAP_DB = None
     _BASE_COUNT = 0
     _USER_COUNT = 0
+    _TANK_FILE = None
 
 
 def _read_json(path):
@@ -238,16 +243,51 @@ def _base_map_paths(name='tactical_maps.json'):
     return paths
 
 
-def _user_map_paths():
+def _extra_paths(name):
     paths = []
     try:
         cwd = os.getcwd()
         if cwd:
             paths.append(os.path.join(
-                cwd, 'res_mods', 'configs', 'wormuzz', 'tactical_maps_user.json'))
+                cwd, 'res_mods', 'configs', 'wormuzz', name))
     except Exception:
         pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    paths.append(os.path.normpath(os.path.join(
+        here, '..', '..', '..', '..', '..', 'configs', 'wormuzz', name)))
     return paths
+
+
+def _user_map_paths():
+    return _extra_paths('tactical_maps_user.json')
+
+
+def _square_of(pos):
+    """Клетка клиента: буква сверху вниз (без I), цифра (столбец+1)%10."""
+    if not pos or len(pos) < 2:
+        return u''
+    try:
+        col = min(9, max(0, int(float(pos[0]) * 10.0)))
+        row = min(9, max(0, int(float(pos[1]) * 10.0)))
+    except Exception:
+        return u''
+    return _ROWS_SQ[row] + str((col + 1) % 10)
+
+
+def _entry_src(entry):
+    src = (entry or {}).get('src') or ''
+    if src in ('hawg', 'wotstat', 'manual', 'hand', 'base'):
+        return src
+    reason = (entry or {}).get('reason') or ''
+    if reason == 'hawg_positions':
+        return 'hawg'
+    if reason == 'wotstat_imported':
+        return 'wotstat'
+    if reason == 'manual_recorded':
+        return 'manual'
+    if reason:
+        return 'hand'
+    return 'base'
 
 
 def _deep_copy_map(db):
@@ -264,7 +304,8 @@ def _deep_copy_map(db):
     return out
 
 
-def _merge_entry_into_db(db, entry):
+def _merge_entry_into_db(db, entry, replace=None):
+    """Ручная запись заменяет слот. Точки архива (WoTStat, Hawg) добавляются рядом."""
     if not isinstance(entry, dict):
         return
     map_key = normalize_map_key(entry.get('map') or '')
@@ -273,19 +314,35 @@ def _merge_entry_into_db(db, entry):
     phase = entry.get('phase') or 'opening'
     if not map_key:
         return
+    src = _entry_src(entry)
+    square = entry.get('square', '') or ''
+    fire_from = entry.get('fireline_from') or ''
+    fallback = entry.get('fallback', '') or ''
+    if src == 'wotstat':
+        fixed = _square_of(entry.get('pos'))
+        if fixed:
+            if fire_from == square:
+                fire_from = fixed
+            square = fixed
+        fb = _square_of(entry.get('fallback_pos'))
+        if fb:
+            fallback = fb
+    if replace is None:
+        replace = src not in ('hawg', 'wotstat')
     slot = {
-        'square': entry.get('square', ''),
+        'square': square,
         'pos': list(entry.get('pos') or []),
         'hold': entry.get('hold', ''),
-        'fallback': entry.get('fallback', ''),
+        'fallback': fallback,
         'fallback_pos': list(entry.get('fallback_pos') or []),
         'reason': entry.get('reason', 'manual_recorded'),
+        'src': src,
     }
     vcls = entry.get('vehicle_class')
     if vcls:
         slot['vehicle_class'] = _normalize_cls(vcls)
-    if entry.get('fireline_from'):
-        slot['fireline_from'] = entry.get('fireline_from')
+    if fire_from:
+        slot['fireline_from'] = fire_from
     if entry.get('fireline_to'):
         slot['fireline_to'] = entry.get('fireline_to')
     if map_key not in db:
@@ -294,8 +351,16 @@ def _merge_entry_into_db(db, entry):
         db[map_key][spawn] = {}
     if subrole not in db[map_key][spawn]:
         db[map_key][spawn][subrole] = {}
-    db[map_key][spawn][subrole][phase] = [slot]
-    _log_db('override map=%s spawn=%s subrole=%s' % (map_key, spawn, subrole))
+    phase_list = db[map_key][spawn][subrole].get(phase)
+    if replace or not phase_list:
+        db[map_key][spawn][subrole][phase] = [slot]
+        if replace:
+            _log_db('override map=%s spawn=%s subrole=%s' % (map_key, spawn, subrole))
+        return
+    for old in phase_list:
+        if old.get('square') == slot.get('square') and (old.get('src') or '') == src:
+            return
+    phase_list.append(slot)
 
 
 def _merge_nested(dst, src):
@@ -323,6 +388,18 @@ def _load_maps():
     db = _deep_copy_map(base)
     _BASE_COUNT = len(base.keys()) if base else 0
     _log_db('base maps loaded=%d' % _BASE_COUNT)
+    hawg_n = 0
+    for path in _extra_paths('hawg_positions.json'):
+        hawg = _read_json(path)
+        if not isinstance(hawg, dict) or not hawg.get('entries'):
+            continue
+        for entry in hawg.get('entries') or []:
+            if isinstance(entry, dict):
+                _merge_entry_into_db(db, entry, replace=False)
+                hawg_n += 1
+        break
+    if hawg_n:
+        _log_db('hawg points=%d' % hawg_n)
     user_entries = []
     for path in _user_map_paths():
         data = _read_json(path)
@@ -330,8 +407,9 @@ def _load_maps():
             continue
         if isinstance(data.get('entries'), list):
             user_entries = data['entries']
-        else:
-            _merge_nested(db, data)
+            break
+        _merge_nested(db, data)
+        break
     if _QA_USER_ENTRIES:
         user_entries = list(user_entries) + list(_QA_USER_ENTRIES)
     for entry in user_entries:
@@ -499,7 +577,23 @@ def _relocate_point(snapshot=None, step_norm=0.075):
         cur = tr.get_current_minimap_pos()
         if not cur:
             return None, u''
+        row, enemy, role, reload_s = _trait_battle(snapshot)
+        lit = (snapshot or {}).get('lit')
+        spotted = int((snapshot or {}).get('team_spot') or 0) > 0
+        from gui.mods.smart_guide import tank_traits as tt
+        creep = (
+            row and row.get('cls') == 'lt' and row.get('view') in ('mid', 'far')
+            and tt.last_enemy() and lit is False)
+        if row and not creep and tt.sit_still(row, lit, spotted, row.get('gun'), reload_s):
+            return None, u''
         attr = _attractor_xy(snapshot)
+        if creep:
+            import BigWorld
+            goal = tr._world_to_norm(
+                BigWorld.player(), tt.last_enemy()[0], tt.last_enemy()[1])
+            step = tt.next_step(cur, goal, 0.05)
+            if step:
+                attr = step
         if attr is None:
             # центр непроезжий и респа нет — шаг вдоль края, не в гору
             nx = cur[0] + step_norm
@@ -535,6 +629,13 @@ def _relocate_point(snapshot=None, step_norm=0.075):
             sq = tr._square_from_norm(npos)
         if _pos_close(npos, cur):
             return None, u''
+        if row and row.get('armor') != 'holds':
+            radius, _drop = tt.opening(row, role, enemy)
+            bush = _cover_snap(
+                npos, row.get('cls'), snapshot, radius=radius, trait_bush=True)
+            if not bush:
+                return None, u''
+            npos, sq = list(bush[0]), bush[1]
         return npos, sq
     except Exception:
         return None, u''
@@ -728,11 +829,36 @@ def ensure_dynamic_marker(plan, snapshot=None):
     pos = plan.get('target_pos') or []
     sq = plan.get('target_square') or u''
     intent = plan.get('dynamic_intent')
+    snapshot = snapshot or {}
+    # Свой захват их базы: не тащи метку на середину / «к своим» / откат с круга.
+    ally_cap = bool(snapshot.get('ally_base_capturing')) or int(
+        snapshot.get('ally_capture_points') or 0) > 0
+    enemy_cap = bool(snapshot.get('enemy_base_capturing'))
+    if (intent == 'hold_cap' or (ally_cap and not enemy_cap and intent in (
+            'break_away', 'fallback_now', 'survival_low_hp', 'rotate_flank',
+            'unseen_reposition', 'no_shot_reposition', 'hold_corner', 'endgame_survive'))):
+        out = dict(plan)
+        out['marker'] = False
+        out['target_square'] = u''
+        out['target_pos'] = []
+        out['movement_blocked'] = True
+        out['confidence'] = max(int(out.get('confidence', 70) or 70), 78)
+        if intent == 'hold_cap' or not (out.get('text') or []):
+            try:
+                from gui.mods.smart_guide.smart_coach import dynamic_intents as di
+                out['text'] = di.build_dynamic_text('hold_cap', snapshot)
+                out['dynamic_intent'] = 'hold_cap'
+            except Exception:
+                out['text'] = [
+                    u'Идёт захват их базы — оставайся в круге.',
+                    u'Не бросай круг ради середины карты.',
+                    u'Размен и отъезд с круга сейчас вредят таймеру.',
+                ]
+        return out
     ambush = intent in ('reset_cap', 'defend_base') and _cap_ambush_point()
     if sq and len(pos) >= 2 and not ambush:
         plan['marker'] = True
         return plan
-    snapshot = snapshot or {}
     if ambush:
         pos, sq = ambush
     elif intent in ('fallback_now', 'survival_low_hp', 'reset_cap', 'defend_base'):
@@ -856,9 +982,69 @@ def _ht_pressed(snapshot):
     return int(live.get('enemies_near') or 0) >= 2
 
 
-def _cover_snap(pos, cls, snapshot=None, radius=None, allow_here=False):
-    """ПТ/ЛТ/СТ/САУ (ТТ под давлением): точку — в ближайший плотный куст → (pos, sq) или None."""
-    if cls == 'ht' and _ht_pressed(snapshot):
+def commit_light_direction(plan, snapshot):
+    """Светляк не остаётся у респа: точка по выбранному направлению, не ближе 180 м."""
+    if not plan or plan.get('vehicle_class') != 'lt' or not plan.get('target_pos'):
+        return plan
+    try:
+        import BigWorld
+        from gui.mods.smart_guide import tactical_recorder as tr
+        p = BigWorld.player()
+        bbox = tr._arena_bbox(p.arena)
+        me = tr.get_current_minimap_pos() or _spawn_pos()
+        if not bbox or not me or len(me) < 2:
+            return plan
+        span = max(float(bbox[2] - bbox[0]), 1.0)
+        leave = 180.0 / span
+        goal = plan['target_pos']
+        dx = float(goal[0]) - float(me[0])
+        dy = float(goal[1]) - float(me[1])
+        dist = (dx * dx + dy * dy) ** 0.5
+        if dist < 1e-4:
+            return plan
+        if dist < leave:
+            scale = leave / dist
+            goal = [
+                round(max(0.06, min(0.94, float(me[0]) + dx * scale)), 4),
+                round(max(0.06, min(0.94, float(me[1]) + dy * scale)), 4),
+            ]
+        bush = _cover_snap(goal, 'lt', snapshot, radius=80.0, allow_here=True, trait_bush=True)
+        if not bush:
+            return plan
+        bx = float(bush[0][0]) - float(me[0])
+        by = float(bush[0][1]) - float(me[1])
+        if (bx * bx + by * by) ** 0.5 < leave * 0.75:
+            return plan
+        old = plan.get('target_square')
+        plan['target_pos'] = list(bush[0])
+        plan['target_square'] = bush[1]
+        plan['marker'] = True
+        if old and old != bush[1] and plan.get('text'):
+            plan['text'] = [l.replace(old, bush[1]) for l in plan['text']]
+        return plan
+    except Exception:
+        return plan
+
+
+def _trait_battle(snapshot):
+    """Строка своего танка, картина врагов и роль. Нет контекста боя — пусто."""
+    try:
+        from gui.mods.smart_guide import tank_traits as tt
+        from gui.mods.smart_guide.smart_coach import coach_runtime
+        ctx = getattr(coach_runtime, '_tactic_ctx', {}) or {}
+        name = ctx.get('own_name') or ''
+        role = ''
+        pr = ctx.get('player_role') or {}
+        if isinstance(pr, dict):
+            role = pr.get('role') or ''
+        return tt.row_for(name), ctx.get('enemy_traits') or {}, role, ctx.get('base_reload')
+    except Exception:
+        return None, {}, '', None
+
+
+def _cover_snap(pos, cls, snapshot=None, radius=None, allow_here=False, trait_bush=False):
+    """ПТ/ЛТ/СТ/САУ (ТТ под давлением или по строке танка): точку — в ближайший плотный куст → (pos, sq) или None."""
+    if cls == 'ht' and (_ht_pressed(snapshot) or trait_bush):
         cls = 'mt'
     if cls not in ('td', 'lt', 'mt', 'spg') or not pos or len(pos) < 2:
         return None
@@ -1398,11 +1584,129 @@ def _near_start(pos, home=None):
     return None
 
 
-def _pick_map_entry(map_key, spawn, subrole, phase, cls=None):
-    """Точки WoTStat: роль → класс; только у своей базы (по реальному респауну). generic = копия точки СТ.
+_SRC_W = {'manual': 6, 'hand': 4, 'base': 3, 'wotstat': 2, 'hawg': 2}
 
-    Точка «прямо перед танком» (у респа) — только если дальше ничего нет, с флагом near_spawn.
+
+def _rc_sq(sq):
+    if not sq or len(sq) != 2 or sq[0] not in _ROWS_SQ or not sq[1].isdigit():
+        return None
+    return _ROWS_SQ.index(sq[0]), (int(sq[1]) - 1) % 10
+
+
+def _player_row():
+    """Досье снятого мода советника: выживание на этом танке, если боёв уже хватает."""
+    global _TANK_FILE
+    if _TANK_FILE is None:
+        _TANK_FILE = False
+        try:
+            cwd = os.getcwd()
+            data = _read_json(os.path.join(
+                cwd, 'res_mods', 'configs', 'wormuzz', 'tank_progress.json'))
+            if isinstance(data, dict) and isinstance(data.get('tanks'), dict):
+                _TANK_FILE = data.get('tanks')
+        except Exception:
+            pass
+    tanks = _TANK_FILE or {}
+    if not tanks:
+        return None
+    veh = None
+    try:
+        from gui.mods.smart_guide.smart_coach import coach_memory as cm
+        veh = (getattr(cm, '_live', None) or {}).get('veh')
+    except Exception:
+        veh = None
+    if not veh:
+        return None
+    row = tanks.get(str(int(veh)))
+    if not isinstance(row, dict):
+        return None
+    try:
+        if int(row.get('battles') or 0) < 12:
+            return None
+    except Exception:
+        return None
+    return row
+
+
+def _fragile_row(row):
+    if not row:
+        return False
+    try:
+        return int(row.get('battles') or 0) >= 12 and float(row.get('survival_rate') or 100) < 30.0
+    except Exception:
+        return False
+
+
+def _score_slots(slots, home=None, row=None):
+    """Одинаковая клетка у двух архивов бьёт одну импортированную. Своя записанная точка сильнее.
+
+    Танк, на котором часто не доживают, среди чужих точек берёт ближнюю. Готовую точку базы не сдвигает.
     """
+    groups = {}
+    for e in slots or []:
+        sq = e.get('square') or u''
+        if _rc_sq(sq) is None:
+            continue
+        g = groups.get(sq)
+        if g is None:
+            g = {'sq': sq, 'srcs': {}, 'entry': e}
+            groups[sq] = g
+        src = _entry_src(e)
+        g['srcs'][src] = _SRC_W.get(src, 1)
+        if (_SRC_W.get(src, 0) > _SRC_W.get(_entry_src(g['entry']), 0)
+                or e.get('hold') or e.get('fireline_to') or e.get('fallback')):
+            if _SRC_W.get(src, 0) >= _SRC_W.get(_entry_src(g['entry']), 0):
+                g['entry'] = e
+    if not groups:
+        return None
+    ranked = []
+    for sq, g in groups.iteritems():
+        score = sum(g['srcs'].itervalues())
+        rc = _rc_sq(sq)
+        if ('hawg' in g['srcs']) != ('wotstat' in g['srcs']):
+            want = 'wotstat' if 'hawg' in g['srcs'] else 'hawg'
+            for other, og in groups.iteritems():
+                if want not in og['srcs']:
+                    continue
+                orc = _rc_sq(other)
+                if orc and max(abs(rc[0] - orc[0]), abs(rc[1] - orc[1])) == 1:
+                    score += 1
+                    break
+        ranked.append((score, g))
+    best = max(s for s, g in ranked)
+    fragile = _fragile_row(row)
+    curated = False
+    for g in groups.itervalues():
+        if g['srcs'].get('hand') or g['srcs'].get('base') or g['srcs'].get('manual'):
+            curated = True
+            break
+    pool = [(s, g) for s, g in ranked if s == best or (fragile and home and not curated)]
+
+    def _key(item):
+        s, g = item
+        srcs = g['srcs']
+        pos = g['entry'].get('pos') or []
+        dist = _dist2(pos, home) if home and len(pos) >= 2 else 0.0
+        if fragile and home and not curated:
+            return (dist, -s, g['sq'])
+        hand = 1 if (srcs.get('hand') or srcs.get('manual')) else 0
+        base = 1 if srcs.get('base') else 0
+        return (-hand, -base, -len(srcs), dist, g['sq'])
+
+    pool.sort(key=_key)
+    entry = dict(pool[0][1]['entry'])
+    if fragile and row:
+        try:
+            entry['note'] = (
+                u'На этом танке %d боёв, выживаешь в %d%% — не вкатывайся первым.'
+                % (int(row.get('battles') or 0), int(round(float(row.get('survival_rate') or 0)))))
+        except Exception:
+            pass
+    return entry
+
+
+def _pick_map_entry(map_key, spawn, subrole, phase, cls=None):
+    """Точка старта: своя база, потом согласие архивов. Ближняя к танку — только если другой нет."""
     cls = cls or _vehicle_cls({'vehicle_subrole': subrole})
     if cls == 'unknown':
         return None
@@ -1414,30 +1718,51 @@ def _pick_map_entry(map_key, spawn, subrole, phase, cls=None):
     tiers = [keys, same_cls]
     if cls not in ('ht', 'spg'):
         tiers.append(('generic',))
-    near = None
-    for tier in tiers:
-        best = None
+
+    def _gather(tier_keys, archive):
+        found = []
+        near_slot = None
         for side in sides:
-            for sk in tier:
+            for sk in tier_keys:
                 blk = (m.get(side) or {}).get(sk) or {}
                 for e in blk.get(phase) or blk.get('opening') or []:
                     ecls = _normalize_cls(e.get('vehicle_class') or '')
                     if ecls not in ('', 'unknown', 'generic') and ecls != cls:
                         continue
-                    if not _own_base_ok(e.get('pos'), home):
+                    if not e.get('pos') or not _own_base_ok(e.get('pos'), home):
                         continue
-                    d = _dist2(e['pos'], home) if home else 0.0
+                    is_arch = _entry_src(e) in ('hawg', 'wotstat')
+                    if archive != is_arch:
+                        continue
                     slot = dict(e)
                     slot['subrole'], slot['vehicle_class'] = sk, cls
                     if _near_start(e.get('pos'), home) is not None:
-                        if near is None:
+                        if near_slot is None:
                             slot['near_spawn'] = True
-                            near = slot
+                            near_slot = slot
                         continue
-                    if best is None or d < best[0]:
-                        best = (d, slot)
-        if best:
-            return best[1]
+                    found.append(slot)
+        return found, near_slot
+
+    near = None
+    curated = []
+    for tier in tiers:
+        found, near_slot = _gather(tier, False)
+        if near is None and near_slot is not None:
+            near = near_slot
+        if found:
+            curated = found
+            break
+    class_keys = []
+    for tier in tiers:
+        class_keys.extend(list(tier))
+    archives, near_arc = _gather(class_keys, True)
+    if near is None:
+        near = near_arc
+    if curated or archives:
+        picked = _score_slots(list(curated) + list(archives), home, _player_row())
+        if picked:
+            return picked
     return near
 
 
@@ -1610,6 +1935,12 @@ def _build_text(subrole, entry, generic=False):
         lines.append(u'Если фланг падает \u2014 откат %s.' % fb)
     while len(lines) < 3:
         lines.append(u'')
+    note = entry.get('note') or u''
+    if note:
+        for i in range(3):
+            if not lines[i]:
+                lines[i] = note
+                break
     return lines[:3]
 
 
@@ -1725,13 +2056,28 @@ def _plan_from_entry(map_key, spawn, phase, snapshot, entry, generic=False, unkn
             and subrole not in _GENERIC_CLASS_ROLES
             and ((waypoint_only and pos) or (sq and pos))),
     }
+    trait_row, trait_enemy, trait_role, _reload_s = _trait_battle(snapshot)
+    from gui.mods.smart_guide import tank_traits as tt
+    trait_radius, trait_drop = tt.opening(trait_row, trait_role, trait_enemy)
     for pk, sk in (('target_pos', 'target_square'), ('fallback_pos', 'fallback_square')):
         if pk == 'target_pos' and entry and entry.get('memory'):
             continue  # своя клетка игрока: он там реально стоял — не тянем в соседний куст
         # старт без слота: куст до 150 м у респа; уже в кусте — ок
         rad = 150.0 if waypoint_only and pk == 'target_pos' else None
-        c = _cover_snap(plan[pk], cls, snapshot, radius=rad, allow_here=bool(waypoint_only))
+        if trait_radius is not None and pk == 'target_pos':
+            rad = trait_radius
+        c = _cover_snap(
+            plan[pk], cls, snapshot, radius=rad,
+            allow_here=bool(waypoint_only or trait_drop), trait_bush=bool(trait_drop))
         if not c or (pk == 'fallback_pos' and c[1] == plan['target_square']):
+            # САУ стреляет с открытой точки: клетка в тексте без флага — нельзя.
+            # Остальным без куста точку убираем и вместе с ней название клетки.
+            if trait_drop and pk == 'target_pos' and cls != 'spg':
+                plan['target_pos'] = []
+                plan['target_square'] = ''
+                plan['marker'] = False
+                plan['movement_blocked'] = True
+                plan['text'] = list(_generic_class_text(cls))
             continue
         old = plan[sk]
         plan[pk], plan[sk] = list(c[0]), c[1]
@@ -1900,6 +2246,10 @@ def choose_current_task(snapshot):
 def _should_fallback(snapshot, plan):
     if plan.get('phase') == 'fallback':
         return False
+    # Свой захват их базы — не уводи с круга «откатом фланга»
+    if (snapshot.get('ally_base_capturing') or int(snapshot.get('ally_capture_points') or 0) > 0) \
+            and not snapshot.get('enemy_base_capturing'):
+        return False
     sa = snapshot.get('support_available')
     fs = snapshot.get('flank_status')
     if sa is False or fs == 'collapsing':
@@ -1968,6 +2318,15 @@ def on_battle_tick(snapshot):
             mmt.update_tactical_marker(plan, reason=reason)
         except Exception:
             pass
+    # Захват их базы / hold_cap: снять старую метку (opening «на середину»), не вести с круга
+    if plan.get('dynamic_intent') == 'hold_cap' or (
+            plan.get('movement_blocked') and not new_sq and old_sq):
+        try:
+            from gui.mods.smart_guide import minimap_tactics as mmt
+            mmt.hide_tactical_marker('hold_cap')
+        except Exception:
+            pass
+        _LAST_SQUARE = u''
     _ACTIVE = plan
     if new_sq:
         _LAST_SQUARE = new_sq
@@ -2196,6 +2555,28 @@ def sanity_run_tactical_tests():
     })
     slot = db['malinovka']['north']['td_sniper']['opening'][0]
     tests.append((slot.get('square') != 'E5', 'user_override_square'))
+    hand = _score_slots([
+        {'square': 'E7', 'pos': [0.6, 0.48], 'reason': 'city_second_line'},
+        {'square': 'A1', 'pos': [0.05, 0.05], 'src': 'hawg', 'reason': 'hawg_positions'},
+    ], home=[0.05, 0.05])
+    tests.append((not hand or hand.get('square') != 'E7', 'hawg_keeps_hand_point'))
+    agreed = _score_slots([
+        {'square': 'E7', 'pos': [0.6, 0.48], 'reason': 'wotstat_imported'},
+        {'square': 'C3', 'pos': [0.22, 0.28], 'src': 'hawg'},
+        {'square': 'C3', 'pos': [0.22, 0.28], 'src': 'wotstat'},
+    ], home=[0.9, 0.9])
+    tests.append((not agreed or agreed.get('square') != 'C3', 'archives_agree_over_import'))
+    fragile = _score_slots([
+        {'square': 'J8', 'pos': [0.8, 0.85], 'src': 'hawg'},
+        {'square': 'B2', 'pos': [0.12, 0.15], 'src': 'hawg'},
+    ], home=[0.1, 0.1], row={'battles': 40, 'survival_rate': 18})
+    tests.append((not fragile or fragile.get('square') != 'B2', 'fragile_picks_closer_archive'))
+    tests.append((not fragile or not fragile.get('note'), 'fragile_note'))
+    stay = _score_slots([
+        {'square': 'E7', 'pos': [0.6, 0.48], 'reason': 'city_second_line'},
+        {'square': 'A1', 'pos': [0.05, 0.05], 'src': 'hawg'},
+    ], home=[0.05, 0.05], row={'battles': 40, 'survival_rate': 18})
+    tests.append((not stay or stay.get('square') != 'E7', 'fragile_keeps_hand_point'))
 
     tests.append((_subrole_lookup_keys('medium_flex') != ('medium_flex', 'mt'), 'flex_lookup_chain'))
     tests.append((resolve_tactical_subrole({
@@ -2203,6 +2584,10 @@ def sanity_run_tactical_tests():
     }) != 'medium_support', 'resolve_medium_support'))
     tests.append((_kind_for_rule('tactical_dynamic_fallback_now', 'ht') != 'retreat', 'dyn_fallback_retreat'))
     tests.append((get_map_key({'arena_geometry': '06_ensk'}) == 'murovanka', 'ensk_not_murovanka'))
+    tests.append((
+        get_map_key({'arena_geometry': '44_north_america'})
+        == get_map_key({'arena_geometry': '45_north_america'}),
+        'america_maps_distinct'))
     tests.append((_ht_pressed({'enemies_near': 1}) or not _ht_pressed({'live': {'enemies_near': 2}})
                   or _cover_snap([0.4, 0.5], 'ht', {'enemies_near': 0}) is not None, 'ht_cover_only_when_pressed'))
     g, saved = globals(), (_cover_snap, _current_pos_sq)
@@ -2262,7 +2647,9 @@ def sanity_run_tactical_tests():
     ht_spawn = choose_opening_position({
         'arena_name': 'lost_city_ctf', 'vehicle_class': 'ht', 'class': 'ht',
         'vehicle_subrole': 'heavy_anchor', 'battle_elapsed': 5}) or {}
-    tests.append((ht_spawn.get('marker') or ht_spawn.get('target_pos'), 'ht_no_marker_at_spawn'))
+    tests.append((
+        bool(ht_spawn.get('target_pos')) and _near_start(ht_spawn.get('target_pos')) is not None,
+        'ht_no_marker_at_spawn'))
     tests.append((bool(_spawn_waypoint_pos('spg')), 'spg_no_waypoint'))
     tests.append((bool(_spawn_waypoint_pos('ht') or _spawn_waypoint_pos('mt')), 'ht_mt_no_blind_waypoint'))
     prev_spawn = g.get('_spawn_pos')
@@ -2292,7 +2679,10 @@ def sanity_run_tactical_tests():
     e = _pick_map_entry('north_america', 'north', 'heavy_anchor', 'opening', 'ht') or {}
     tests.append((e.get('square') != 'A1' or e.get('near_spawn'), 'wotstat_mislabeled_side_used_by_home'))
     _SPAWN_POS = [0.85, 0.92]
-    tests.append((bool(_pick_map_entry('czech', 'south', 'td_support', 'opening', 'td')), 'czech_td_no_enemy_half'))
+    czech = _pick_map_entry('czech', 'south', 'td_support', 'opening', 'td') or {}
+    tests.append((
+        bool(czech.get('pos')) and not _own_base_ok(czech.get('pos'), _SPAWN_POS),
+        'czech_td_no_enemy_half'))
     pk = _plan_from_entry('karelia', 'south', 'opening', {
         'class': 'td', 'vehicle_class': 'td', 'vehicle_subrole': 'td_assault'}, None, generic=True)
     # без BigWorld куст не найти → метки в поле нет, текст класса остаётся списком

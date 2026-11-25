@@ -43,7 +43,7 @@ from math import pi
 import BigWorld
 import constants
 
-_VERSION = '0.3.1'
+_VERSION = '0.3.3'
 _log = logging.getLogger('wormuzz.responsive_reticle')
 
 _TICK_FAST = 0.001
@@ -82,6 +82,33 @@ def _off_reason(rotator):
         return 'replay'
     if not getattr(rotator, _P + 'clientMode', True):
         return 'server reticle'
+    # САУ — ванильный прицел (не ускоряем вообще).
+    try:
+        player = getattr(rotator, '_avatar', None) or BigWorld.player()
+        descrs = []
+        fn = getattr(player, 'getVehicleDescriptor', None)
+        if callable(fn):
+            try:
+                descrs.append(fn())
+            except Exception:
+                pass
+        descrs.append(getattr(player, 'vehicleTypeDescriptor', None))
+        try:
+            vid = getattr(player, 'playerVehicleID', None)
+            if vid:
+                descrs.append(getattr(BigWorld.entity(vid), 'typeDescriptor', None))
+        except Exception:
+            pass
+        for descr in descrs:
+            tags = getattr(getattr(descr, 'type', None), 'tags', None) or ()
+            if 'SPG' in tags or 'spg' in tags:
+                return 'spg vanilla'
+        ih = getattr(player, 'inputHandler', None)
+        mode = unicode(getattr(ih, 'ctrlModeName', '') or '').lower()
+        if 'strategic' in mode or mode.endswith('spg'):
+            return 'spg vanilla'
+    except Exception:
+        pass
     try:
         ctrl = rotator._avatar.inputHandler.ctrl
     except Exception:
