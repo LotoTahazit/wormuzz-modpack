@@ -18,12 +18,16 @@ XVM wormuzz_arty_<клип>_v<0..3>, installer/_build_capture_chimes.py). Сво
 1.3.1: на Lesta один выстрел САУ — это несколько showTracer с разными shotID (залп). Раньше каждый трассер
 включал свой клип, и за один выстрел орали сразу несколько звуков. Теперь один стрелок — один звук, пока
 не пройдёт _ARTY_GAP.
+1.4.0: звук выстрела арты убран из сборки модпака: ARTY_ENABLED = False — трассеры не перехватываются, пункта «Выстрел арты»
+в настройках нет, событий wormuzz_arty_* в банке XVM тоже. Код и клипы оставлены; чтобы вернуть — ARTY_ENABLED = True,
+добавить пункт в окно и положить события в банк (installer/_build_capture_chimes.py, ARTY_ENABLED).
 """
 import random
 import BigWorld
 
 LINKAGE = 'wormuzz.capture_sound'
-VERSION = '1.3.1'
+VERSION = '1.4.0'
+ARTY_ENABLED = False  # выстрел арты вынут из сборки модпака, код оставлен
 _PREFIX = '[wormuzz.capture_sound] '
 _CHOICES = (  # (подпись, событие); None = сирена клиента
     (u'Таймер', 'wormuzz_capture_timer'),
@@ -94,8 +98,7 @@ def apply_settings():
         setattr(tbc, attr, event or _vanilla[attr])
     _patch_ctrl(tbc)
     _patch_avatar()
-    _log('ours=%s enemy=%s arty=%s' % (tuple(getattr(tbc, a, '?') for _, a in _SLOTS)
-                                       + (_settings.get('arty', 0),)))
+    _log('ours=%s enemy=%s' % tuple(getattr(tbc, a, '?') for _, a in _SLOTS))
 
 
 def _patch_ctrl(tbc):
@@ -188,7 +191,7 @@ def _bankrupt(ctrl, base_team, rest):
 
 
 def _patch_avatar():
-    if 'tracer' in _orig:
+    if not ARTY_ENABLED or 'tracer' in _orig:
         return
     try:
         from Avatar import PlayerAvatar
@@ -202,7 +205,7 @@ def _patch_avatar():
 
 
 def _arty_pool():
-    if not _settings.get('enabled', True):
+    if not ARTY_ENABLED or not _settings.get('enabled', True):
         return ()
     try:
         mode = int(_settings.get('arty', 0))
@@ -326,24 +329,27 @@ def _captured_hook(self, base_team, *args, **kwargs):
 
 def _template(templates):
     names = [c[0] for c in _CHOICES]
+    column1 = [
+        templates.createDropdown(u'Захватывают нашу базу', 'ours', names, _settings['ours']),
+        templates.createDropdown(u'Мы захватываем базу врага', 'enemy', names, _settings['enemy']),
+        templates.createCheckbox(u'«Банкрот», когда нашу базу захватили', 'bankrupt',
+                                 bool(_settings.get('bankrupt', True))),
+    ]
+    column2 = [
+        templates.createLabel(u'Таймер и сердцебиение повторяются, пока идёт захват, '
+                              u'а последние 10 секунд — вдвое чаще. «Сирена» — звук самой игры.'),
+    ]
+    if ARTY_ENABLED:
+        column1.append(templates.createDropdown(u'Выстрел арты', 'arty', list(_ARTY_CHOICES),
+                                                _settings.get('arty', 0)))
+        column2.append(templates.createLabel(u'Выстрел арты: каждый раз другой звук, и чем ближе к тебе летит '
+                                             u'снаряд, тем громче. Своя арта молчит, сам выстрел остаётся.'))
     return {
         'modDisplayName': u'wormuZZ · Звук захвата базы',
-        'settingsVersion': 3,
+        'settingsVersion': 4,
         'enabled': bool(_settings.get('enabled', True)),
-        'column1': [
-            templates.createDropdown(u'Захватывают нашу базу', 'ours', names, _settings['ours']),
-            templates.createDropdown(u'Мы захватываем базу врага', 'enemy', names, _settings['enemy']),
-            templates.createCheckbox(u'«Банкрот», когда нашу базу захватили', 'bankrupt',
-                                     bool(_settings.get('bankrupt', True))),
-            templates.createDropdown(u'Выстрел арты', 'arty', list(_ARTY_CHOICES),
-                                     _settings.get('arty', 0)),
-        ],
-        'column2': [
-            templates.createLabel(u'Таймер и сердцебиение повторяются, пока идёт захват, '
-                                  u'а последние 10 секунд — вдвое чаще. «Сирена» — звук самой игры.'),
-            templates.createLabel(u'Выстрел арты: каждый раз другой звук, и чем ближе к тебе летит '
-                                  u'снаряд, тем громче. Своя арта молчит, сам выстрел остаётся.'),
-        ],
+        'column1': column1,
+        'column2': column2,
     }
 
 

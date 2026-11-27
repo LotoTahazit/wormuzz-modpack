@@ -239,11 +239,6 @@ def draw_capture(d):
         pts += [(x, y0), (x + 18, y0), (x + 23, y0 - 13), (x + 28, y0 + 6), (x + 33, y0), (x + 60, y0)]
     d.line(pts, fill=GREEN, width=2)
     ctext(d, (144, 94), 'таймер · сердцебиение · «банкрот»', 12)
-    ctext(d, (144, 115), 'арта: курица / «пиу»', 12, GOLD, True)
-    for i in range(4):
-        x = 60 + i * 9
-        d.rectangle([x, 136 - 4 - i * 3, x + 5, 136], fill=GOLD if i == 3 else GREEN)
-    d.text((104, 128), 'ближе снаряд — громче', font=font(11), fill=WHITE)
     ctext(d, (144, 151), 'выбор — в «Настройка модификаций»', 11, GREY)
 
 
@@ -259,7 +254,7 @@ CARDS = {
     'noelevate': ('Без задирания пушки', draw_noelevate), 'nidin': ('NIDIN — полевая модернизация', draw_nidin),
     'advisor': ('Советник по танку', draw_advisor), 'smartcoach': ('Позиция на старте', draw_smartcoach), 'xvm': ('XVM + EXPROMT_MAX', draw_xvm),
     'expromt': ('EXPROMT_MAX — уши и логи', draw_xvm), 'tach': ('Тащометр', draw_tach),
-    'capture': ('Звуки: захват базы и арта', draw_capture),
+    'capture': ('Звуки: захват базы', draw_capture),
 }
 
 

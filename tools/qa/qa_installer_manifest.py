@@ -279,28 +279,17 @@ def _check_capture_chime(res):
             p += 5 + size
         if ok != set(_CHIME_SOUNDS):
             res.fail('%s: capture sounds missing (XVM siren back?) - run installer/_build_capture_chimes.py' % rel)
-        # выстрел арты: новые события wormuzz_arty_* -> Play -> Sound (PCM, медиа в DIDX)
-        objs, p = {}, o + 4
+        # выстрел арты из сборки убран: событий wormuzz_arty_* (и их Sound/медиа) в банке быть не должно
+        ids = set()
+        p = o + 4
         for _ in range(struct.unpack_from('<I', raw, o)[0]):
-            otype = ord(raw[p:p + 1])
             size, oid = struct.unpack_from('<II', raw, p + 1)
-            objs[oid] = (otype, raw[p + 5:p + 5 + size])
+            ids.add(oid)
             p += 5 + size
-        missing = []
-        for name in _ARTY_EVENTS:
-            try:
-                ev = objs[_fnv(name)]
-                act = objs[struct.unpack_from('<I', ev[1], 5)[0]]
-                snd = objs[struct.unpack_from('<I', act[1], 6)[0]]
-                plugin = struct.unpack_from('<I', snd[1], 4)[0]
-                src, msize = struct.unpack_from('<II', snd[1], 9)
-                if not (ev[0] == 4 and act[0] == 3 and snd[0] == 2 and plugin == 0x00010001
-                        and didx.get(src, (0, -1))[1] == msize):
-                    missing.append(name)
-            except (KeyError, struct.error):
-                missing.append(name)
-        if missing:
-            res.fail('%s: arty sounds missing %s - run installer/_build_capture_chimes.py' % (rel, missing))
+        left = [n for n in _ARTY_EVENTS if _fnv(n) in ids or _fnv(n + '_snd') in ids]
+        if left:
+            res.fail('%s: arty sounds must not be in the bank (%d left) - run installer/_build_capture_chimes.py'
+                     % (rel, len(left)))
 
 
 def _check_lesta_reticle(res):
@@ -558,6 +547,10 @@ def _check_capture_sound_mod(res):
         tbc.BattleTeamsBasesController = _Ctrl
         sg = types.ModuleType('SoundGroups')
         sg.g_instance = type('G', (object,), {'getSound2D': lambda s, name: _Snd(name)})()
+        class _Templates(object):
+            def __getattr__(self, name):
+                return lambda *a, **k: '%s:%s' % (name, a[1] if len(a) > 1 else a)
+
         class _P(object):
             def __init__(self, x, y, z):
                 self.x, self.y, self.z = x, y, z
@@ -606,6 +599,11 @@ def _check_capture_sound_mod(res):
         state = lambda: (tbc._BASE_CAPTURE_SOUND_NAME_ALLY, tbc._BASE_CAPTURE_SOUND_NAME_ENEMY)
         if state() != ('wormuzz_capture_timer', 'wormuzz_capture_off'):
             res.fail('capture_sound defaults must be timer / off, got %s' % (state(),))
+        if mod.ARTY_ENABLED or getattr(_Av.showTracer, '__name__', '') == '_tracer_hook':
+            res.fail('capture_sound: arty sound must be off in the modpack (ARTY_ENABLED = False, no showTracer hook)')
+        tpl_keys = [str(w) for w in mod._template(_Templates())['column1']]
+        if any('arty' in k for k in tpl_keys):
+            res.fail('capture_sound: settings window must not have the arty option: %s' % tpl_keys)
         mod._on_changed(mod.LINKAGE, {'enabled': True, 'ours': 2, 'enemy': 1})
         if state() != ('base_capture_1', 'wormuzz_capture_heartbeat'):
             res.fail('capture_sound siren/heartbeat choice not applied: %s' % (state(),))
@@ -649,7 +647,9 @@ def _check_capture_sound_mod(res):
         c2.invalidateTeamBaseCaptured(1, 1)
         if played:
             res.fail('capture_sound: "bankrupt" off in settings must stay silent')
+        # Код арты оставлен (флаг ARTY_ENABLED): проверяем при включённом флаге, в сборке он выключен.
         # 1.3.0: выстрел арты (кроме своей) — курица / «пиу», без повтора подряд, громкость по пролёту снаряда
+        mod.ARTY_ENABLED = True
         mod._on_changed(mod.LINKAGE, {'arty': 0})
         av = _Av()
         g = 9.81
@@ -734,6 +734,7 @@ def _check_capture_sound_mod(res):
         mod.fini()
         if getattr(_AvL.showTracer, '__name__', '') == '_tracer_hook':
             res.fail('capture_sound: fini must restore Lesta PlayerAvatar.showTracer')
+        mod.ARTY_ENABLED = False
         xc = read_text(os.path.join(INSTALLER_DIR, 'EXPROMT_MAX', 'sounds.xc'))
         for _, ev in mod._CHOICES:
             if ev and not re.search(r'"%s"\s*:' % ev, xc):

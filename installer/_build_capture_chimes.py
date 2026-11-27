@@ -8,8 +8,9 @@ xvm_battleEnd_5_sec / xvm_battleEnd_30_sec / тишину. Эти события
 в банк XVM на их место дорожки по 2 минуты. Последние 10 секунд захвата мод переключает на ту же дорожку
 вдвое чаще (wormuzz_capture_*_fast -> xvm_battleEnd_1_min / _2_min), а захват нашей базы — «банкрот»
 (wormuzz_capture_bankrupt -> xvm_battleEnd_3_min: 7.5 с Weide-темы с начала музыки, sounds/bankrupt_weide.wav).
-Выстрел САУ (тот же мод, «Выстрел арты»): клипы installer/sounds/arty_*.wav (≤1 с, источники — README.txt)
-кладутся в банк XVM как НОВЫЕ события wormuzz_arty_<клип>_v0..v3 (4 уровня громкости; Sound + Play + Event по
+Выстрел САУ (тот же мод, «Выстрел арты») ИЗ СБОРКИ УБРАН (ARTY_ENABLED = False): скрипт вынимает из банков события
+wormuzz_arty_* вместе с их Sound и медиа, клипы installer/sounds/arty_*.wav и код остаются. При ARTY_ENABLED = True
+клипы кладутся в банк XVM как НОВЫЕ события wormuzz_arty_<клип>_v0..v3 (4 уровня громкости; Sound + Play + Event по
 образцу xvm_battleEnd_5_sec, ребёнок того же actor-mixer -> Master Audio Bus). Свои события XVM не трогаем.
 Id новых объектов — FNV-1 от имени (событие вызывается по имени), повторный запуск только обновляет звук. Новых объектов в банк не добавляем: меняются только DIDX/DATA
 и у двух Sound-объектов кодек Vorbis -> PCM и размер. Повторный запуск даёт тот же результат.
@@ -64,6 +65,7 @@ ARTY_CLIPS = ['chicken_%d' % i for i in range(1, 8)] + ['piu_%d' % i for i in ra
 # +6 дБ ≈ 2× ко всем уровням (было -18/-11/-5/0); выше 0 дБ — soft-clip.
 ARTY_GAINS_DB = (-12.0, -5.0, 1.0, 6.0)
 ARTY_EVENTS = ['wormuzz_arty_%s_v%d' % (c, lvl) for c in ARTY_CLIPS for lvl in range(len(ARTY_GAINS_DB))]
+ARTY_ENABLED = False  # звук выстрела арты вынут из модпака (в моде wormuzz.capture_sound — тот же флаг)
 TEMPLATE_EVENT = 'xvm_battleEnd_5_sec'  # Play -> Sound (in-memory) в actor-mixer XVM: образец новых
 MIXER = 609692383  # actor-mixer XVM -> Master Audio Bus
 
@@ -184,7 +186,7 @@ def sounds():
     out = {SOUND_TIMER: _timer(), SOUND_HEARTBEAT: _heartbeat(),
            SOUND_TIMER_FAST: _timer_fast(), SOUND_HEARTBEAT_FAST: _heartbeat_fast(),
            SOUND_BANKRUPT: _bankrupt()}
-    for clip in ARTY_CLIPS:
+    for clip in ARTY_CLIPS if ARTY_ENABLED else ():
         pcm = _clip('arty_%s.wav' % clip)
         n = len(pcm) // 2
         vals = struct.unpack('<%dh' % n, pcm)
@@ -334,6 +336,46 @@ def add_events(raw, names):
     return b''.join(t + struct.pack('<I', len(b)) + b for t, b in secs)
 
 
+def remove_events(raw, names):
+    """Обратное add_events: убирает события names вместе с Play-действием, Sound, строкой в actor-mixer и медиа."""
+    secs = _sections(raw)
+    by_tag = dict((t, i) for i, (t, _) in enumerate(secs))
+    objs = _objects(secs[by_tag[b'HIRC']][1])
+    by_id = dict((o[1], o) for o in objs)
+    drop_ids, drop_media = set(), set()
+    for name in names:
+        eid, aid, sid, mid = arty_ids(name)
+        if eid not in by_id:
+            continue
+        assert by_id[eid][0] == 4 and by_id.get(aid, [0])[0] == 3 and by_id.get(sid, [0])[0] == 2,             'event %s: unexpected objects' % name
+        assert struct.unpack_from('<I', by_id[sid][2], 9)[0] == mid, 'event %s: media id' % name
+        drop_ids.update((eid, aid, sid))
+        drop_media.add(mid)
+    if not drop_ids:
+        return raw
+    kids, tail = _mixer_tail(objs)
+    mixer = by_id[MIXER]
+    assert mixer[0] == 7 and mixer[2].endswith(tail), 'actor-mixer children layout'
+    left = [k for k in kids if k not in drop_ids]
+    mixer[2] = mixer[2][:-len(tail)] + struct.pack('<I', len(left)) + b''.join(struct.pack('<I', k) for k in left)
+    objs = [o for o in objs if o[1] not in drop_ids]
+    didx = secs[by_tag[b'DIDX']][1]
+    data = secs[by_tag[b'DATA']][1]
+    entries = [struct.unpack_from('<III', didx, i) for i in range(0, len(didx), 12)]
+    assert drop_media <= set(e[0] for e in entries), 'media ids'
+    new_didx, new_data = b'', b''
+    for mid, moff, msize in entries:
+        if mid in drop_media:
+            continue
+        new_data += b'\0' * ((-len(new_data)) % 16)
+        new_didx += struct.pack('<III', mid, len(new_data), msize)
+        new_data += data[moff:moff + msize]
+    secs[by_tag[b'HIRC']][1] = _hirc_bytes(objs)
+    secs[by_tag[b'DIDX']][1] = new_didx
+    secs[by_tag[b'DATA']][1] = new_data
+    return b''.join(t + struct.pack('<I', len(b)) + b for t, b in secs)
+
+
 def check_bank(raw):
     """Самопроверка: секции, HIRC, медиа в DIDX/DATA, дети actor-mixer, новые события на месте."""
     secs = dict(_sections(raw))
@@ -351,6 +393,9 @@ def check_bank(raw):
     assert by_id[MIXER][2].endswith(tail), 'actor-mixer children'
     for name in ARTY_EVENTS:
         eid, aid, sid, mid = arty_ids(name)
+        if not ARTY_ENABLED:
+            assert not ({eid, aid, sid} & set(by_id)) and mid not in didx and sid not in kids, 'arty left: ' + name
+            continue
         assert by_id[eid][0] == 4 and by_id[aid][0] == 3 and by_id[sid][0] == 2, name
         assert sid in kids, name
     return True
@@ -401,7 +446,8 @@ def main():
         names = {SOUND_TIMER: 'capture_timer.wav', SOUND_HEARTBEAT: 'capture_heartbeat.wav',
                  SOUND_TIMER_FAST: 'capture_timer_fast.wav', SOUND_HEARTBEAT_FAST: 'capture_heartbeat_fast.wav',
                  SOUND_BANKRUPT: 'capture_bankrupt.wav'}
-        names.update((arty_ids(n)[2], n[len('wormuzz_'):] + '.wav') for n in ARTY_EVENTS if n.endswith('_v3'))
+        if ARTY_ENABLED:
+            names.update((arty_ids(n)[2], n[len('wormuzz_'):] + '.wav') for n in ARTY_EVENTS if n.endswith('_v3'))
         for sid, data in pcm.items():
             if sid not in names:
                 continue
@@ -416,7 +462,8 @@ def main():
             continue
         with open(path, 'rb') as f:
             raw = f.read()
-        out = patch_bank(add_events(raw, ARTY_EVENTS), pcm)
+        raw_arty = add_events(raw, ARTY_EVENTS) if ARTY_ENABLED else remove_events(raw, ARTY_EVENTS)
+        out = patch_bank(raw_arty, pcm)
         check_bank(out)
         if out != raw:
             tmp = path + '.tmp'

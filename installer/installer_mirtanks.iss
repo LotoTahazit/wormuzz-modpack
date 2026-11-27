@@ -6,7 +6,7 @@
 ; Остальное: mir_tanki_mods\ (F10, отметки, светлячок, xp-filter, тащометр).
 ; Сборка: build_installer_mirtanks.cmd
 
-#define ModPackVersion "2.2.5"
+#define ModPackVersion "2.2.6"
 #define LestaClientVersion "1.46.0.0"
 #define ModpackDownloadPage "https://wormuzz-modpack.org/"
 #define RemoteModpackSemverURL "https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest"
@@ -71,7 +71,7 @@ Name: "rvf\smartcoach"; Description: "  • Позиция на старте б�
 Name: "xvm"; Description: "▶ XVM 13 (под Мир танков)"; Types: custom
 Name: "xvm\expromt"; Description: "  • EXPROMT_MAX (основной XVM-конфиг wormuZZ)"; Types: custom
 Name: "xvm\tachometer"; Description: "  • Тащометр (макрос wormuZZ, battleLabels)"; Types: custom
-Name: "xvm\capturesound"; Description: "  • Звуки: захват базы и выстрел арты (wormuZZ)"; Types: custom
+Name: "xvm\capturesound"; Description: "  • Звуки: захват базы (wormuZZ)"; Types: custom
 
 [Files]
 ; Превью компонентов (страница выбора): генератор branding\previews\_build_previews.py
@@ -102,7 +102,7 @@ Source: "Винтик\Lesta\mods\1.45.0.0\me.poliroid.modslistapi_1.6.01.mtmod";
 Source: "mir_tanki_mods\xp_convert_filter\mods\payload\wormuzz.xp_convert_filter.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion skipifsourcedoesntexist
 ; Прострел на миникарте (wormuzz.clear_shot 1.5.0): голубая вспышка — из wormuzz.coach_marker.mtmod (ставится и с этим компонентом).
 Source: "mir_tanki_mods\clear_shot\mods\payload\wormuzz.clear_shot.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\clearshot"; Flags: ignoreversion
-; Звуки боя (wormuzz.capture_sound 1.3.1): захват базы (таймер, 10 с, «банкрот») и выстрел арты;
+; Звуки боя (wormuzz.capture_sound 1.4.0): захват базы (таймер, 10 с, «банкрот»); выстрел арты из сборки убран;
 ;   звуки — банк XVM + EXPROMT sounds.xc, поэтому компонент внутри xvm.
 Source: "mir_tanki_mods\capture_sound\mods\payload\wormuzz.capture_sound.mtmod"; DestDir: "{code:GetModsDir}"; Components: "xvm\capturesound"; Flags: ignoreversion
 ; Голосовая связь (wormuzz.voice_retry 1.0.0, всегда; отдельной галки нет): повтор подключения Vivox при разовом
@@ -248,8 +248,7 @@ begin
     14: Txt := 'Тащометр: шкала «насколько ты тащишь» в бою (урон, фраги, захват, ассисты, танкование). Перетаскивается мышью.';
     15: Txt := 'Звуки боя (wormuZZ).' + #13#10 + #13#10
       + 'Захват базы: вместо сирены (похожа на воздушную тревогу) — негромкий «таймер»: «тук» раз в секунду, пока захватывают нашу базу, а последние 10 секунд — вдвое чаще. Базу всё-таки взяли — звук «банкрот». Когда базу захватываем мы — без звука.' + #13#10 + #13#10
-      + 'Выстрел арты: курица или детское «пиу» — каждый раз другой звук. Чем ближе к тебе летит снаряд, тем громче: издалека тихо, в тебя — во весь голос. Своя арта молчит.' + #13#10 + #13#10
-      + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — звук для нашей базы и базы врага (таймер, сердцебиение, сирена или без звука), «банкрот» и выстрел арты (курица, «пиу», вперемешку или выключено). Окно настроек ставится вместе со звуками.' + #13#10 + #13#10
+      + 'В игре: «Настройка модификаций» → «wormuZZ · Звук захвата базы» — звук для нашей базы и базы врага (таймер, сердцебиение, сирена или без звука) и «банкрот». Окно настроек ставится вместе со звуками.' + #13#10 + #13#10
       + 'Звуки лежат в банке XVM, поэтому нужен XVM с EXPROMT_MAX.';
   end;
   CompDescLabel.Text := Txt;

@@ -1,6 +1,6 @@
 Звуки wormuZZ ModPack в банке XVM (installer/_build_capture_chimes.py)
 
-Выстрел САУ (мод wormuzz.capture_sound, «Выстрел арты»), клипы ≤1 с (обрезка, фильтр, громкость):
+Выстрел САУ (мод wormuzz.capture_sound, «Выстрел арты») — ИЗ СБОРКИ УБРАН, клипы оставлены на случай возврата, клипы ≤1 с (обрезка, фильтр, громкость):
   arty_chicken_1-2 — из записи «Hen announcing shes lain an egg», общественное достояние (Public domain),
     автор alys, pdsounds.org #542: https://commons.wikimedia.org/wiki/File:Hen_announcing_shes_lain_an_egg.ogg
   arty_chicken_3-7 — из записей, предоставленных автором модпака (wormuZZ):
