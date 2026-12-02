@@ -21,10 +21,10 @@
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.2.6"
+#define ModPackVersion "2.2.7"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве.
-#define WotClientVersion "2.4.2.0"
-; Клиент WG 2.4.2.0 (staging-папки 2.4.0.1 — пакеты без привязки к версии): XVM 14.0.0.0009, OpenWG 2.9.0, Винтик 8.1.02, Отметки 8.1.26.
+#define WotClientVersion "2.4.2.1"
+; Клиент WG 2.4.2.1 (staging-папки 2.4.0.1 — пакеты без привязки к версии): XVM 14.0.0.0020, OpenWG 2.9.1, Винтик 8.1.02, Отметки 8.1.29.
 ; clear_shot в составе (rvf\clearshot). Светофор (ProTanki enemyannouncer) снят из модпака — при установке удаляется.
 ; Фиксация дистанции (wormuzz.ballistic_reticle): точка меняется только пока зажата E. Без E — ваниль.
 ; Советник по танку (wormuzz.tank_advisor) снят: разбор в ангаре вешал кадр на несколько секунд. При установке файл удаляется.
@@ -123,7 +123,7 @@ Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\cover_map.json"; DestDir
 Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\tank_traits.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
 ; EXPROMT_MAX целиком (вкл. hitLog/damageLog) — иначе @xvm.xc не собирается и XVM падает в default
 Source: "{#ConfigSource}\*"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: recursesubdirs ignoreversion
-; Конфиг XVM 14.0.0.0009 (WG 2.4.2.0): xvm\wg\res_mods\ → default, py_macro, shared_resources; boot_xvm.xc → EXPROMT_MAX
+; Конфиг XVM 14.0.0.0020 (WG 2.4.2.1): xvm\wg\res_mods\ → default, py_macro, shared_resources; boot_xvm.xc → EXPROMT_MAX
 Source: "xvm\wg\res_mods\*"; DestDir: "{app}\res_mods"; Components: xvm; Flags: recursesubdirs ignoreversion; Excludes: "wormuzz_tach.py,__pycache__,*.pyc,\2.*"
 ; Превью компонентов (страница выбора): генератор branding\previews\_build_previews.py
 Source: "branding\previews\*.bmp"; Flags: dontcopy
@@ -133,7 +133,7 @@ Source: "xvm\wg\res_mods\configs\xvm\py_macro\wormuzz_random_hangar.py"; DestDir
 Source: "Прицел\reticle_preset_wg.xml"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
-; XVM 14.0.0.0009 + OpenWG common 2.9.0 + battleresults 1.9.0/1.1.0 (БЕЗ Gameface): staging 2.4.0.1 → mods\<версия из version.xml>
+; XVM 14.0.0.0020 + OpenWG common 2.9.1 + battleresults 1.9.0/1.1.0 (БЕЗ Gameface): staging 2.4.0.1 → mods\<версия из version.xml>
 Source: "xvm\wg\mods\2.4.0.1\*"; DestDir: "{code:GetModsDir}"; Components: xvm; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "Тащометр\wormuzz_tach.py"; DestDir: "{app}\res_mods\configs\xvm\py_macro"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
 Source: "Тащометр\battleLabels.xc"; DestDir: "{app}\res_mods\configs\xvm\EXPROMT_MAX"; Components: xvm; Flags: ignoreversion; Check: WizardIsComponentSelected('xvm\tachometer')
@@ -152,7 +152,7 @@ Source: "Gameface\res_map_{#WotClientVersion}.json"; DestDir: "{app}\res_mods\{#
 ;   там настройки: раньше приезжало только внутри Винтика/Отметок — сняли обе галки, и окна настроек нет вовсе.
 Source: "Винтик\WG\mods\2.4.0.1\izeberg.modssettingsapi_1.7.1.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
 Source: "Винтик\WG\mods\2.4.0.1\me.poliroid.modslistapi_1.8.0.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
-; Отметки WG (ProTanki): gunmarkscalc 8.1.26 (сборка 2.4.2, кладётся в папку клиента) + gundecals; OpenWG только из XVM
+; Отметки WG (ProTanki): gunmarkscalc 8.1.29 (сборка 2.4.2.1, кладётся в папку клиента) + gundecals; OpenWG только из XVM
 Source: "Отметки на ствол\WG\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\WG\mods\configs\protanki\gunmarks\gunmarks.json"; DestDir: "{app}\mods\configs\protanki\gunmarks"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\WG\mods\2.4.0.1\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.smartequipment_*,tv.protanki.enemyannouncer_*,tv.protanki.damagestickers*"
@@ -265,7 +265,7 @@ begin
     1: Txt := 'Нажми F10 в ангаре, чтобы выбрать случайный доступный танк. С XVM над каруселью есть ещё кнопка «Случайный танк» — её можно перетащить мышью. Без этой галки нет ни F10, ни кнопки.';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.02 (WG 2.4.1.0) + smartRepair.json — пробел (57), приоритет как в пресете модпака, «экономить на ремонте» включено. OpenWG не дублируется.';
     3: Txt := 'Прострел на миникарте (wormuZZ): враг, до которого из ствола твоего танка прямо сейчас есть линия огня (не через рельеф, дома и камни), подсвечивается на миникарте и мигает голубым. Не путается с «Внимание» и «Поддержите огнём» от союзников. Видно только тебе; после гибели танка не рисуется. Прицел не трогает.';
-    4: Txt := 'Отметки на ствол (ProTanki / Yusha): gunmarkscalc 8.1.26 — процент и темп к 1/2/3 отметкам; плюс gundecals. OpenWG не дублируется.';
+    4: Txt := 'Отметки на ствол (ProTanki / Yusha): gunmarkscalc 8.1.29 — процент и темп к 1/2/3 отметкам; плюс gundecals. OpenWG не дублируется.';
     5: Txt := 'Цветные отметки попадания (wormuZZ, WG 2.4.1.0): пробитие — красный, непробитие — зелёный, фугас без пробития — белый, рикошет — голубой. Только текстуры + ProTanki D_* для старых наклеек; диагностика пишет в game.log, каким путём рисуется след.';
     6: Txt := 'Уменьшение размера прицела (wormuZZ.dispersion 0.1.2).' + #13#10 + #13#10
       + 'Масштаб круга сведения ×0.5814 — реальный разброс WG (вместо раздутого ванильного). Минимальный размер круга (32 px в игре) уменьшен так же — сведённый круг тоже меньше ванильного.' + #13#10 + #13#10

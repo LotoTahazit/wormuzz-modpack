@@ -4,6 +4,7 @@
     "alwaysAlternate": false,
     "anchorPoint": "center",
     "backgroundOpacity": 0.44999999999999996,
+    "battleExpanded": true,
     "battleMinimized": false,
     "battleScale": 1.0,
     "enabled": true,
