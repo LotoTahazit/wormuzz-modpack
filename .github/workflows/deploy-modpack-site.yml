@@ -24,6 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Counters invariant (KV COUNTERS + /api/ver)
+        run: python workers/wormuzz-modpack/check_counters_invariant.py
+
       - name: Deploy Worker (static assets + git-backed HTML)
         uses: cloudflare/wrangler-action@v3
         with:

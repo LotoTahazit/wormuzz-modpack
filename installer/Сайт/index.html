@@ -83,10 +83,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
-
-  <script src="https://page-views-api.ratneshc.com/script" data-site="wormuzz-modpack.org" data-path="/" defer></script>
-
-  <style>
+<style>
 
     :root {
 
@@ -1673,59 +1670,25 @@
 
       if (!u || !v) return;
 
-      var SITE = 'wormuzz-modpack.org';
-
-      var API = 'https://page-views-api.ratneshc.com/api/v1';
-
       function fmt(n) { return Number(n).toLocaleString('ru-RU'); }
 
       function show(el, n) { if (n != null && !isNaN(n)) el.textContent = fmt(n); }
 
-      function load(path, el) {
+      fetch('/api/ver')
 
-        fetch(API + '/views?site=' + encodeURIComponent(SITE) + '&path=' + encodeURIComponent(path))
+        .then(function (r) { return r.ok ? r.json() : null; })
 
-          .then(function (r) { return r.json(); })
+        .then(function (d) {
 
-          .then(function (d) { show(el, d && d.views); })
+          if (!d) return;
 
-          .catch(function () {});
+          show(u, d.unique);
 
-      }
+          show(v, d.views);
 
-      function track(path) {
+        })
 
-        return fetch(API + '/track?site=' + encodeURIComponent(SITE) + '&path=' + encodeURIComponent(path), { keepalive: true }).catch(function () {});
-
-      }
-
-      function refresh() { load('/uni', u); load('/', v); }
-
-      try {
-
-        if (!localStorage.getItem('wzv_uni')) {
-
-          track('/uni').finally(function () {
-
-            try { localStorage.setItem('wzv_uni', '1'); } catch (e) {}
-
-            refresh();
-
-          });
-
-        } else {
-
-          refresh();
-
-        }
-
-      } catch (e) {
-
-        track('/uni').finally(refresh);
-
-      }
-
-      setTimeout(refresh, 1500);
+        .catch(function () {});
 
     })();
 

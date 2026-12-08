@@ -12,6 +12,13 @@ directory = "../../installer/Сайт"
 binding = "ASSETS"
 not_found_handling = "404-page"
 
+# Visitor counters in site footer (endpoint /api/ver; /api/counter alias).
+# Namespace: npx wrangler kv namespace create COUNTERS
+# INVARIANT: never deploy this Worker without COUNTERS — footer shows dashes otherwise.
+[[kv_namespaces]]
+binding = "COUNTERS"
+id = "63edfd6e8e0f4d38bd3839fed678f0dc"
+
 [vars]
 GIT_REPO = "LotoTahazit/wormuzz-modpack"
 GIT_BRANCH = "main"
