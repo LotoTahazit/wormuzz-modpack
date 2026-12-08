@@ -103,16 +103,20 @@
       "format": "{{py:xvm.total_hp.mainGun('{{l10n:mainGun}}: ',{{py:xvm.totalDamage}})}}"
     },
     // Полученный: только format={{py:xvm.damageLog.log}}; строки в damageLog.xc.
+    // Не ставить layer:top + широкий hitbox: 580×240 поверх панели снарядов съедает hover
+    // у слотов 1–2 (AP/gold), слот 3 (HE) ещё торчит. Stock XVM: width~300, layer:bottom.
+    // moveInBattle=false → mouseEnabled false, иначе прозрачный hitbox блокирует tooltips.
     "damageLog": {
       "enabled": true,
       "updateEvent": "PY(ON_HIT)",
       "x": "{{pp.mode=0?{{battletype-key=epic_battle?288|288}}|{{py:sum({{pp.widthLeft}}, 44)}}}}",
-      "y": 58,
-      "width": 580,
-      "height": 240,
-      "layer": "top",
+      "y": 90,
+      "width": 360,
+      "height": 210,
+      "layer": "bottom",
       "screenHAlign": "left",
       "screenVAlign": "bottom",
+      "mouseEnabled": false,
       "shadow": {
         "distance": "{{py:xvm.damageLog.log.shadow('distance')}}",
         "angle": "{{py:xvm.damageLog.log.shadow('angle')}}",
@@ -126,13 +130,7 @@
         "quality": "{{py:xvm.damageLog.log.shadow('quality')}}"
       },
       "textFormat": { "color": "0xF4EFE8", "size": 18 },
-      "format": "{{py:xvm.damageLog.log}}",
-      "mouseEvents": {
-        "mouseDown": "damageLog_mouseDown",
-        "mouseUp": "damageLog_mouseUp",
-        "mouseMove": "damageLog_mouseMove",
-        "mouseWheel": "damageLog_mouseWheel"
-      }
+      "format": "{{py:xvm.damageLog.log}}"
     },
     // Background of the log of the received damage (see damageLog.xc).
     // Подложка лога полученного урона (см. damageLog.xc).
