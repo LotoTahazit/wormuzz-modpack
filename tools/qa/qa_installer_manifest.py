@@ -469,6 +469,25 @@ def _check_reticle_preset_lesta(res):
                 sys.modules[n] = m
 
 
+def _check_shell_tooltips_py_macro(res):
+    """XVM tooltips_shell must keep vanilla shell speed/pen even if the vehicle list fails."""
+    for rel in (
+            'xvm/wg/res_mods/configs/xvm/py_macro/tooltips_shell.py',
+            'xvm/lesta/res_mods/configs/xvm/py_macro/tooltips_shell.py',
+            'mir_tanki_mods/xvm/lesta/res_mods/configs/xvm/py_macro/tooltips_shell.py'):
+        path = os.path.join(INSTALLER_DIR, *rel.split('/'))
+        if not os.path.isfile(path):
+            res.fail('shell tooltips py_macro missing: %s' % rel)
+            continue
+        src = read_text(path)
+        if 'CommonStatsBlockConstructor_construct' not in src:
+            res.fail('%s: must wrap CommonStatsBlockConstructor.construct' % rel)
+        if '_MAX_VEHICLES_LISTED' not in src:
+            res.fail('%s: must cap vehicle list (_MAX_VEHICLES_LISTED)' % rel)
+        if 'vehicle list skipped' not in src or 'block = base(self)' not in src:
+            res.fail('%s: must keep vanilla shell tooltip when vehicle list fails' % rel)
+
+
 def _check_settings_window_and_f10(res):
     """Окно «Настройка модификаций» — со всеми компонентами с настройками; кнопка «Случайный танк» — только с F10."""
     need = ('rvf\\smartcoach', 'xvm\\capturesound', 'rvf\\wintik', 'rvf\\gunmarks')
@@ -962,6 +981,7 @@ def run_installer_qa(platform, dry_run, release_mode):
     _check_traffic_removed_and_responsive(res)
     _check_capture_chime(res)
     _check_capture_sound_mod(res)
+    _check_shell_tooltips_py_macro(res)
     _check_settings_window_and_f10(res)
     _check_voice_retry_mod(res)
     _check_lesta_reticle(res)

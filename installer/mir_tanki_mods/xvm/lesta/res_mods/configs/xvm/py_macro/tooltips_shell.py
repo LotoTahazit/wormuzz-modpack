@@ -1,6 +1,17 @@
 """
 SPDX-License-Identifier: GPL-3.0-or-later
-Copyright (c) 2013-2025 XVM Contributors
+Copyright (c) 2013-2026 XVM Contributors
+
+wormuZZ hardened for WG 2.4.2.x / Lesta:
+Vanilla shell tooltips (speed / penetration) must never be lost when the
+extra "vehicles using this shell" block fails.
+
+Root cause of "slots 1-2 dead, only HE works":
+CommonStatsBlockConstructor.construct is wrapped to append every vehicle that
+uses the shell. AP/gold shells map to huge vehicle sets; building that block
+could raise (or produce an oversized tooltip) and discard the whole tooltip
+after vanilla base() already built damage/pen/speed. HE shells stay small,
+so slot 3 still worked.
 """
 
 import ResMgr
@@ -20,6 +31,10 @@ from xfw import *
 
 shells = {}
 myVehicles = set()
+nation = None
+
+# Cap the optional vehicle list so common AP/gold shells cannot blow up the tooltip.
+_MAX_VEHICLES_LISTED = 40
 
 
 def getShots():
@@ -51,38 +66,84 @@ def getGuns():
     return result
 
 
-for nation in nations.NAMES:
-    shots = getShots()
-    guns = getGuns()
-    shells[nation] = {}
-    for k_s, v_s in shots.iteritems():
-        for gun in v_s:
-            shells[nation][k_s] = shells[nation].get(k_s, set()) | guns.get(gun, set())
+def _safe_build_shell_maps():
+    """Build nation->shell->vehicles maps; never abort py_macro load on one bad nation."""
+    global nation
+    built = {}
+    for nat in nations.NAMES:
+        nation = nat
+        try:
+            shots = getShots()
+            guns = getGuns()
+            built[nat] = {}
+            for k_s, v_s in shots.iteritems():
+                for gun in v_s:
+                    built[nat][k_s] = built[nat].get(k_s, set()) | guns.get(gun, set())
+        except Exception:
+            err('py_macro/tooltips_shell: failed to index shells for nation=%s' % nat)
+            built[nat] = {}
+    return built
+
+
+try:
+    shells = _safe_build_shell_maps()
+except Exception:
+    err('py_macro/tooltips_shell: shell index unavailable; vehicle list disabled')
+    shells = {}
+
+
+def _format_vehicle_names(names):
+    ordered = sorted(names)
+    if len(ordered) > _MAX_VEHICLES_LISTED:
+        ordered = ordered[:_MAX_VEHICLES_LISTED] + ['...']
+    return ', '.join(ordered)
 
 
 @overrideMethod(CommonStatsBlockConstructor, 'construct')
 def CommonStatsBlockConstructor_construct(base, self):
+    # Always keep the vanilla block (damage / penetration / speed).
     block = base(self)
-    if self.configuration.params:
+    try:
+        if not self.configuration.params:
+            return block
+        n_shell = shells.get(getattr(self.shell, 'nationName', None))
+        if not n_shell:
+            return block
+        select_shell = n_shell.get(getattr(self.shell, 'name', None), set())
+        if not select_shell:
+            return block
         topPadding = formatters.packPadding(top=5)
-        block.append(formatters.packTitleDescBlock(title=text_styles.middleTitle(makeString('#tooltips:quests/vehicles/header')), padding=formatters.packPadding(top=8)))
-        n_shell = shells.get(self.shell.nationName, None)
-        select_shell = n_shell.get(self.shell.name, set())
+        block.append(formatters.packTitleDescBlock(
+            title=text_styles.middleTitle(makeString('#tooltips:quests/vehicles/header')),
+            padding=formatters.packPadding(top=8)))
         if myVehicles:
-            vehicles = select_shell & myVehicles
-            block.append(formatters.packTitleDescBlock(title=text_styles.stats(', '.join(vehicles)), padding=topPadding))
-            vehicles = select_shell - vehicles
-            block.append(formatters.packTitleDescBlock(title=text_styles.standard(', '.join(vehicles)), padding=topPadding))
+            owned = select_shell & myVehicles
+            others = select_shell - owned
+            if owned:
+                block.append(formatters.packTitleDescBlock(
+                    title=text_styles.stats(_format_vehicle_names(owned)),
+                    padding=topPadding))
+            if others:
+                block.append(formatters.packTitleDescBlock(
+                    title=text_styles.standard(_format_vehicle_names(others)),
+                    padding=topPadding))
         else:
-            block.append(formatters.packTitleDescBlock(title=text_styles.standard(', '.join(select_shell)), padding=topPadding))
+            block.append(formatters.packTitleDescBlock(
+                title=text_styles.standard(_format_vehicle_names(select_shell)),
+                padding=topPadding))
+    except Exception:
+        err('py_macro/tooltips_shell: vehicle list skipped (vanilla shell tooltip kept)')
     return block
 
 
 def updateMyVehicles():
     global myVehicles
-    itemsCache = dependency.instance(IItemsCache)
-    vehicles = itemsCache.items.getVehicles()
-    myVehicles = {v.userName for v in vehicles.itervalues() if v.invID >= 0}
+    try:
+        itemsCache = dependency.instance(IItemsCache)
+        vehicles = itemsCache.items.getVehicles()
+        myVehicles = {v.userName for v in vehicles.itervalues() if v.invID >= 0}
+    except Exception:
+        myVehicles = set()
 
 
 @registerEvent(CarouselDataProvider, 'buildList')
