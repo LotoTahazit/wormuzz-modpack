@@ -13,5 +13,5 @@ binding = "ASSETS"
 not_found_handling = "404-page"
 
 [vars]
-GIT_REPO = "LotoTahazit/wormuzz-mod"
+GIT_REPO = "LotoTahazit/wormuzz-modpack"
 GIT_BRANCH = "main"

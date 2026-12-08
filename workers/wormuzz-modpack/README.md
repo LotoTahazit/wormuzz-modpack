@@ -9,7 +9,7 @@ Push to `main` when `installer/Сайт/**` or `workers/wormuzz-modpack/**` chan
 
 Live `index.html` is also fetched from GitHub raw on branch `main` (`wrangler.toml` `[vars].GIT_BRANCH`).
 
-## One-time GitHub secrets (repo wormuzz-mod)
+## One-time GitHub secrets (repo wormuzz-modpack)
 
 | Secret | Value |
 |--------|--------|

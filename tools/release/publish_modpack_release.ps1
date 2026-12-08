@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $GhRepo = 'LotoTahazit/wormuzz-modpack'
-$GhSourceRepo = 'LotoTahazit/wormuzz-mod'
+$GhSourceRepo = 'LotoTahazit/wormuzz-modpack'
 $SiteWorkflow = 'deploy-modpack-site.yml'
 $GhReleaseBase = 'https://github.com/LotoTahazit/wormuzz-modpack/releases'
 $UpdaterUrl = 'https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest'

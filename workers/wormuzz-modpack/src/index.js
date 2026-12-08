@@ -34,7 +34,7 @@ export default {
 
 /** @param {Env} env @param {string} file @param {ExecutionContext} ctx */
 async function fetchSiteFromGit(env, file, ctx) {
-  const repo = env.GIT_REPO || 'LotoTahazit/wormuzz-mod';
+  const repo = env.GIT_REPO || 'LotoTahazit/wormuzz-modpack';
   const branch = env.GIT_BRANCH || 'main';
   const ghUrl =
     `https://raw.githubusercontent.com/${repo}/${branch}/installer/${SITE_DIR}/${file}`;

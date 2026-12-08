@@ -1,0 +1,42 @@
+{
+  "result": {
+    "placement": {},
+    "compatibility_date": "2024-09-01",
+    "compatibility_flags": [],
+    "usage_model": "standard",
+    "tags": [],
+    "tail_consumers": [],
+    "logpush": false,
+    "annotations": {
+      "workers/triggered_by": "version_upload"
+    },
+    "bindings": [
+      {
+        "name": "ADMIN_KEY",
+        "type": "secret_text"
+      },
+      {
+        "name": "ASSETS",
+        "type": "assets"
+      },
+      {
+        "name": "COUNTERS",
+        "namespace_id": "63edfd6e8e0f4d38bd3839fed678f0dc",
+        "type": "kv_namespace"
+      },
+      {
+        "name": "GIT_BRANCH",
+        "text": "main",
+        "type": "plain_text"
+      },
+      {
+        "name": "GIT_REPO",
+        "text": "LotoTahazit/wormuzz-modpack",
+        "type": "plain_text"
+      }
+    ]
+  },
+  "success": true,
+  "errors": [],
+  "messages": []
+}
