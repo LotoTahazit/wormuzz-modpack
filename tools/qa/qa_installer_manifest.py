@@ -184,7 +184,7 @@ def _pack_list(path):
 
 
 def _check_traffic_removed_and_responsive(res):
-    """Светофор снят из модпака; быстрый отклик (WG) не стирается сразу после установки."""
+    """Светофор и круг сведения сняты; быстрый отклик (WG) не стирается сразу после установки."""
     import io
     for name in ('installer.iss', 'installer_mirtanks.iss'):
         path = os.path.join(INSTALLER_DIR, name)
@@ -193,11 +193,19 @@ def _check_traffic_removed_and_responsive(res):
         txt = io.open(path, 'r', encoding='utf-8-sig').read()
         if u'rvf\\traffic' in txt:
             res.fail('%s: Светофор (rvf\\traffic) must stay removed' % name)
+        if u'Name: "rvf\\dispersion"' in txt or u'Components: "rvf\\dispersion"' in txt:
+            res.fail('%s: wormuzz.dispersion must stay removed from components/Source' % name)
+        if u"WizardIsComponentSelected('rvf\\dispersion')" in txt:
+            res.fail('%s: dispersion must not be a selectable component' % name)
+        if u"DeleteMaskInRel(ModsRel, 'wormuzz.dispersion" not in txt:
+            res.fail('%s: must always purge wormuzz.dispersion leftovers' % name)
         for line in txt.splitlines():
             s = line.strip()
             # Excludes: "…tv.protanki.enemyannouncer_*…" у Винтика/Отметок — это исключение, не поставка.
             if s.startswith(u'Source:') and u'enemyannouncer' in s.split(u'Excludes:')[0].lower():
                 res.fail('%s: ships enemyannouncer again: %s' % (name, s[:80]))
+            if s.startswith(u'Source:') and u'wormuzz.dispersion' in s.lower():
+                res.fail('%s: ships wormuzz.dispersion again: %s' % (name, s[:80]))
     wg = os.path.join(INSTALLER_DIR, 'installer.iss')
     if os.path.isfile(wg):
         txt = io.open(wg, 'r', encoding='utf-8-sig').read()
@@ -293,15 +301,13 @@ def _check_capture_chime(res):
 
 
 def _check_lesta_reticle(res):
-    """«Мир танков»: быстрый отклик и круг сведения — пакеты .mtmod и компоненты в installer_mirtanks.iss."""
+    """«Мир танков»: быстрый отклик — пакет .mtmod и компонент в installer_mirtanks.iss (dispersion снят)."""
     import io
     import zipfile as _zip
     txt = io.open(os.path.join(INSTALLER_DIR, 'installer_mirtanks.iss'), 'r', encoding='utf-8-sig').read()
     for comp, rel, pyc in (
-            ('rvf\\dispersion', 'mir_tanki_mods/dispersion/mods/payload/wormuzz.dispersion.mtmod',
-             'mod_wormuzz_dispersion.pyc'),
             ('rvf\\responsive', 'mir_tanki_mods/responsive_reticle/mods/payload/wormuzz.responsive_reticle.mtmod',
-             'mod_wormuzz_responsive_reticle.pyc')):
+             'mod_wormuzz_responsive_reticle.pyc'),):
         if u'Components: "%s"' % comp not in txt:
             res.fail('installer_mirtanks.iss: %s component/Source missing' % comp)
         if u"if not WizardIsComponentSelected('%s') then" % comp not in txt:

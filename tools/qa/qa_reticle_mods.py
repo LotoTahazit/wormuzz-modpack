@@ -1122,19 +1122,17 @@ def run_reticle_qa():
             br = _load('mod_wormuzz_ballistic_reticle', 'wormuzz_ballistic_reticle')
             br._LOGFILE = os.devnull
             cs = _load('mod_wormuzz_clear_shot', 'wormuzz_clear_shot')
-            disp = _load('mod_wormuzz_dispersion', 'wormuzz_dispersion')
         except Exception as ex:
             res.fail('reticle mods import: %s' % ex)
             return res
+        # wormuzz.dispersion снят из модпака (2.2.8) — unit-тесты круга сведения не гоняем.
         for fn, args in (
                 (_check_no_elevate, (ne, stubs, res)),
                 (_check_ballistic, (br, stubs, res)),
                 (_check_stack, (ne, br, stubs, res)),
                 (_check_clear_shot, (cs, stubs, res)),
-                (_check_dispersion, (disp, stubs, res)),
                 (_check_responsive, (stubs, res)),
-                (_check_responsive_lesta, (stubs, res)),
-                (_check_dispersion_lesta, (res,))):
+                (_check_responsive_lesta, (stubs, res))):
             try:
                 fn(*args)
             except Exception as ex:
