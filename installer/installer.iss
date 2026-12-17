@@ -20,10 +20,10 @@
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.2.8"
+#define ModPackVersion "2.2.9"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве.
-#define WotClientVersion "2.4.2.1"
-; Клиент WG 2.4.2.1 (staging-папки 2.4.0.1 — пакеты без привязки к версии): XVM 14.0.0.0020, OpenWG 2.9.1, Винтик 8.1.02, Отметки 8.1.29.
+#define WotClientVersion "2.4.2.2"
+; Клиент WG 2.4.2.2 (staging-папки 2.4.0.1 — пакеты без привязки к версии): XVM 14.0.0.0024, OpenWG 2.9.1, Винтик 8.1.02, Отметки 8.1.32.
 ; clear_shot в составе (rvf\clearshot). Светофор (ProTanki enemyannouncer) снят из модпака — при установке удаляется.
 ; Фиксация дистанции (wormuzz.ballistic_reticle): точка меняется только пока зажата E. Без E — ваниль.
 ; Советник по танку (wormuzz.tank_advisor) снят: разбор в ангаре вешал кадр на несколько секунд. При установке файл удаляется.
@@ -150,7 +150,7 @@ Source: "Gameface\res_map_{#WotClientVersion}.json"; DestDir: "{app}\res_mods\{#
 ;   там настройки: раньше приезжало только внутри Винтика/Отметок — сняли обе галки, и окна настроек нет вовсе.
 Source: "Винтик\WG\mods\2.4.0.1\izeberg.modssettingsapi_1.7.1.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
 Source: "Винтик\WG\mods\2.4.0.1\me.poliroid.modslistapi_1.8.0.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
-; Отметки WG (ProTanki): gunmarkscalc 8.1.29 (сборка 2.4.2.1, кладётся в папку клиента) + gundecals; OpenWG только из XVM
+; Отметки WG (ProTanki): gunmarkscalc 8.1.32 (сборка 2.4.2.1, кладётся в папку клиента) + gundecals; OpenWG только из XVM
 Source: "Отметки на ствол\WG\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\WG\mods\configs\protanki\gunmarks\gunmarks.json"; DestDir: "{app}\mods\configs\protanki\gunmarks"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\WG\mods\2.4.0.1\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.smartequipment_*,tv.protanki.enemyannouncer_*,tv.protanki.damagestickers*"
@@ -261,7 +261,7 @@ begin
     1: Txt := 'Нажми F10 в ангаре, чтобы выбрать случайный доступный танк. С XVM над каруселью есть ещё кнопка «Случайный танк» — её можно перетащить мышью. Без этой галки нет ни F10, ни кнопки.';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.02 (WG 2.4.1.0) + smartRepair.json — пробел (57), приоритет как в пресете модпака, «экономить на ремонте» включено. OpenWG не дублируется.';
     3: Txt := 'Прострел на миникарте (wormuZZ): враг, до которого из ствола твоего танка прямо сейчас есть линия огня (не через рельеф, дома и камни), подсвечивается на миникарте и мигает голубым. Не путается с «Внимание» и «Поддержите огнём» от союзников. Видно только тебе; после гибели танка не рисуется. Прицел не трогает.';
-    4: Txt := 'Отметки на ствол (ProTanki / Yusha): gunmarkscalc 8.1.29 — процент и темп к 1/2/3 отметкам; плюс gundecals. OpenWG не дублируется.';
+    4: Txt := 'Отметки на ствол (ProTanki / Yusha): gunmarkscalc 8.1.32 — процент и темп к 1/2/3 отметкам; плюс gundecals. OpenWG не дублируется.';
     5: Txt := 'Цветные отметки попадания (wormuZZ, WG 2.4.1.0): пробитие — красный, непробитие — зелёный, фугас без пробития — белый, рикошет — голубой. Только текстуры + ProTanki D_* для старых наклеек; диагностика пишет в game.log, каким путём рисуется след.';
     6: Txt := 'Быстрый отклик прицела (wormuZZ.responsive_reticle 0.3.0).' + #13#10 + #13#10
       + 'Маркер прицела, ствол и размер круга успевают за мышью: обновление каждый кадр вместо 10 раз в секунду (круг раскрывается и сводится плавно, без ступенек). Позиция маркера — как в игре (на поверхности, куда смотрит пушка).' + #13#10 + #13#10

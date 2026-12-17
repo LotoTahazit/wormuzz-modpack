@@ -16,7 +16,7 @@ OUT_MTMOD = os.path.join(OUT_DIR, 'wormuzz.smart_guide.mtmod')
 # API для Lesta — из Винтика (Светофор снят из модпака).
 _LESTA_DEPS = (
     os.path.join(HERE, u'\u0412\u0438\u043d\u0442\u0438\u043a', 'Lesta', 'mods', 'payload',
-                 'izeberg.modssettingsapi_1.7.0.mtmod'),
+                 'izeberg.modssettingsapi_1.7.1.mtmod'),
     os.path.join(HERE, u'\u0412\u0438\u043d\u0442\u0438\u043a', 'Lesta', 'mods', 'payload',
                  'me.poliroid.modslistapi_1.6.01.mtmod'),
 )

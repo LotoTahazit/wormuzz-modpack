@@ -6,8 +6,8 @@
 ; Остальное: mir_tanki_mods\ (F10, отметки, светлячок, xp-filter, тащометр).
 ; Сборка: build_installer_mirtanks.cmd
 
-#define ModPackVersion "2.2.8"
-#define LestaClientVersion "1.46.0.0"
+#define ModPackVersion "2.2.9"
+#define LestaClientVersion "1.47.0.0"
 #define ModpackDownloadPage "https://wormuzz-modpack.org/"
 #define RemoteModpackSemverURL "https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest"
 
@@ -90,12 +90,12 @@ Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.ps1"; DestDir
 Source: "modpack_tools\reticle_preset\wormuzz_apply_reticle_preset.cmd"; DestDir: "{app}\modpack_tools\reticle_preset"; Components: xvm; Flags: ignoreversion
 ; xvm.xc — из sample, только если у пользователя ещё нет своего
 Source: "xvm\lesta\res_mods\configs\xvm\xvm.xc.sample"; DestDir: "{app}\res_mods\configs\xvm"; DestName: "xvm.xc"; Components: xvm; Flags: onlyifdoesntexist
-; ── Винтик Lesta 1.45: smartequipment 8.1.01; OpenWG только из XVM ──
+; ── Винтик Lesta 1.47: smartequipment 8.1.02; OpenWG только из XVM ──
 Source: "Винтик\Lesta\mods\configs\protanki\smartRepair.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\wintik"; Flags: onlyifdoesntexist
 Source: "Винтик\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.enemyannouncer_*,tv.protanki.gunmarkscalc_*,tv.protanki.damagestickers*"
-; Окно «Настройка модификаций» (ModsSettingsAPI 1.7.0 + ModsListAPI 1.6.01) — со всеми компонентами, у которых
+; Окно «Настройка модификаций» (ModsSettingsAPI 1.7.1 + ModsListAPI 1.6.01) — со всеми компонентами, у которых
 ;   там настройки: раньше приезжало только внутри Винтика/Отметок — сняли обе галки, и окна настроек нет вовсе.
-Source: "Винтик\Lesta\mods\1.45.0.0\izeberg.modssettingsapi_1.7.0.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
+Source: "Винтик\Lesta\mods\1.45.0.0\izeberg.modssettingsapi_1.7.1.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
 Source: "Винтик\Lesta\mods\1.45.0.0\me.poliroid.modslistapi_1.6.01.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\wintik or rvf\gunmarks or rvf\smartcoach or xvm\capturesound"; Flags: ignoreversion
 ; ── Фильтр «Курс обмена» (wormuZZ) → mods\<актуальная_версия> ──
 Source: "mir_tanki_mods\xp_convert_filter\mods\payload\wormuzz.xp_convert_filter.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\xpfilter"; Flags: ignoreversion skipifsourcedoesntexist
@@ -118,7 +118,7 @@ Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\tactical_maps_user.json"
 Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\hawg_positions.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
 Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\cover_map_lesta.json"; DestDir: "{app}\res_mods\configs\wormuzz"; DestName: "cover_map.json"; Components: "rvf\smartcoach"; Flags: ignoreversion
 Source: "..\wormuzz_smart_guide\src\res\configs\wormuzz\tank_traits.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\smartcoach"; Flags: ignoreversion
-; ── Отметки (ProTanki) Lesta: gunmarkscalc 8.1.28 для клиента 1.46 ──
+; ── Отметки (ProTanki) Lesta: gunmarkscalc 8.1.32 для клиента 1.47 ──
 Source: "Отметки на ствол\Lesta\mods\configs\protanki\gunMarksCalculator.json"; DestDir: "{app}\mods\configs\protanki"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\Lesta\mods\configs\protanki\gunmarks\gunmarks.json"; DestDir: "{app}\mods\configs\protanki\gunmarks"; Components: "rvf\gunmarks"; Flags: onlyifdoesntexist
 Source: "Отметки на ствол\Lesta\mods\1.45.0.0\*"; DestDir: "{code:GetModsDir}"; Components: "rvf\gunmarks"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "net.openwg*,tv.protanki.smartequipment_*,tv.protanki.enemyannouncer_*,tv.protanki.damagestickers*"
@@ -219,9 +219,9 @@ begin
   case Idx of
     0: Txt := 'Игровые моды (.mtmod) — ставятся в mods\<версия клиента>\. Можно включать по одному. Вместе с любыми компонентами всегда ставится wormuzz.voice_retry: если голосовая связь при входе не подключилась с первого раза (сбой сервера голоса), игра тихо пробует ещё раз (без мода голос пропадает до перезахода).';
     1: Txt := 'F10 + кнопка «Случайный танк» над каруселью (XVM, нужен xvm\expromt) + иконка в фильтрах карусели. Логика — wormuzz.random_vehicle (.mtmod).';
-    2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.01 (Lesta 1.45) + smartRepair.json — пробел (57), пресет модпака, «экономить на ремонте». OpenWG только из XVM.';
+    2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.02 (Lesta 1.47) + smartRepair.json — пробел (57), пресет модпака, «экономить на ремонте». OpenWG только из XVM.';
     3: Txt := 'Прострел на миникарте (wormuZZ): враг, до которого из ствола твоего танка прямо сейчас есть линия огня (не через рельеф, дома и камни), подсвечивается на миникарте и мигает голубым. Не путается с «Внимание» и «Поддержите огнём» от союзников. Видно только тебе; после гибели танка не рисуется. Прицел не трогает.';
-    4: Txt := 'Отметки на орудие (ProTanki / Yusha): gunmarkscalc 8.1.28 для Мира танков 1.46 — процент и темп к 1/2/3 отметкам в бою.';
+    4: Txt := 'Отметки на орудие (ProTanki / Yusha): gunmarkscalc 8.1.32 для Мира танков 1.47 — процент и темп к 1/2/3 отметкам в бою.';
     5: Txt := 'Цветные отметки попадания (wormuZZ, как на WG): пробитие — красное, непробитие и рикошет — зелёные, фугас без пробития — белый. Вместо стандартных серых следов.';
     6: Txt := 'Быстрый отклик прицела (wormuZZ.responsive_reticle 0.3.1).' + #13#10 + #13#10
       + 'Маркер прицела, ствол и размер круга успевают за мышью: обновление каждый кадр вместо 10 раз в секунду (круг раскрывается и сводится плавно, сведение не ускоряется). Позиция маркера — как в игре.' + #13#10 + #13#10

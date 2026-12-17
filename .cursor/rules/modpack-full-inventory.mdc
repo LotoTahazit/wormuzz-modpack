@@ -3,7 +3,7 @@ description: Полный инвентарь модов wormuZZ ModPack 2.2.6 �
 alwaysApply: true
 ---
 
-# Полный состав модпака **2.2.8** (все компоненты)
+# Полный состав модпака **2.2.9** (все компоненты)
 
 Источник правды: `installer.iss` / `installer_mirtanks.iss`. При любом обновлении **сохранять весь список**; не снимать компонент «для упрощения». Исключения — только явно отмеченные ниже.
 
@@ -34,7 +34,7 @@ alwaysApply: true
 
 | | WG | Lesta |
 |--|----|-------|
-| XVM | **14.0.0.0020** (`xvm\wg\mods\2.4.0.1\`, клиент **2.4.2.1**) | **14.0.0.0004** (`xvm\lesta\mods\1.46.0.0\` → payload, клиент 1.46; 0084 вешал ангар; nightly 0009 есть, Lesta пока на 0004) |
+| XVM | **14.0.0.0024** (`xvm\wg\mods\2.4.0.1\`, клиент **2.4.2.2**) | **14.0.0.0024** (`xvm\lesta\mods\1.47.0.0\` → payload, клиент 1.47.0.0) |
 | XFW crashfix | 12.0.0 | 12.0.0 |
 | OpenWG common | **2.9.1** (из XVM 0009) | **2.8.5** (из XVM 14, один экземпляр) |
 | OpenWG battleResults* | cache 1.8.1 + replays 1.0.5 | то же |
@@ -46,7 +46,7 @@ alwaysApply: true
 
 | Компонент | Пакет | WG | Lesta | Конфиг (`onlyifdoesntexist`) |
 |-----------|-------|----|-------|------------------------------|
-| `rvf\wintik` | smartequipment | **8.1.02** | **8.1.01** | `smartRepair.json` (пробел 57, экономить ремонт) |
+| `rvf\wintik` | smartequipment | **8.1.02** | **8.1.02** | `smartRepair.json` (пробел 57, экономить ремонт) |
 | `rvf\gunmarks` | gunmarkscalc **8.1.02** WG / 8.1.00 Lesta (+ gundecals WG) | да | да | `gunMarksCalculator.json` |
 | `rvf\hits` | WG: `wormuzz.hit_colors` **≥1.5.0** (только текстуры AP/APCR/HE/HEAT, префабы НЕ подменять; диагностика `[hit_colors]` в game.log, `_build_hit_colors_wg.py`) + `tv.protanki.damagestickers` (старые `D_*`); Lesta: `wormuzz.hit_colors.mtmod` **1.0.0** (старые `D_*_AM.dds`, DXT5, `_build_hit_colors_lesta.py`; пробитие красное, непробитие/рикошет зелёные — один след, фугас без пробития белый), ProTanki damagestickers НЕ ставить (те же файлы) | да | да | — |
 | deps | ModsSettingsAPI 1.7.1 WG / 1.7.0 Lesta, ModsListAPI | WG **1.8.0** (одна) | Lesta **1.6.01** | — |
