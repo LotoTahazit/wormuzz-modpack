@@ -576,6 +576,49 @@ def wormuzz_random_pick_animated(on_step=None, on_done=None):
     _run(0)
 
 
+def _reserve_state():
+    """(множество intCD танков в резерве, включён ли показ «только резерв»). Резерв — мод wormuzz.reserve_filter."""
+    try:
+        import sys
+        for name in ('gui.mods.mod_wormuzz_reserve_filter', 'mod_wormuzz_reserve_filter'):
+            m = sys.modules.get(name)
+            if m is not None and hasattr(m, '_ensure_loaded'):
+                m._ensure_loaded()
+                return set(m._st.get('cds') or ()), bool(m._st.get('view'))
+    except Exception as e:
+        _log('reserve module err: %s' % e)
+    try:
+        import os
+        with open(os.path.join(os.getcwd(), 'res_mods', 'configs', 'wormuzz', 'reserve_tanks.json'), 'rb') as f:
+            data = json.loads(f.read().decode('utf-8'))
+        dbid = getattr(BigWorld.player(), 'databaseID', None)
+        return set(int(x) for x in data.get(str(int(dbid)), [])), False
+    except Exception:
+        return set(), False
+
+
+def _apply_reserve(ids):
+    """Танки в резерве в случайный выбор не попадают. Если в ангаре включён «Показать резерв» — берём только их."""
+    if not ids:
+        return ids
+    cds, view = _reserve_state()
+    if not cds:
+        return ids
+    out = []
+    for iid in ids:
+        cd = _veh_int_cd(iid)
+        if cd is None:
+            continue
+        try:
+            in_res = int(cd) in cds
+        except (TypeError, ValueError):
+            in_res = False
+        if in_res == bool(view):
+            out.append(iid)
+    _log('reserve: pool %s -> %s (view=%s)' % (len(ids), len(out), view))
+    return out
+
+
 def _random_pool_and_pick():
     try:
         from CurrentVehicle import g_currentVehicle
@@ -614,6 +657,7 @@ def _random_pool_and_pick():
             _log('playlist: empty after clip (pool was %s)' % len(ids))
             return None, None
         _log('playlist clip pool=%s' % len(ids))
+    ids = _apply_reserve(ids)
     if not ids:
         _log('nothing to choose from')
         return None, None
@@ -815,7 +859,7 @@ def init():
     if _initialized:
         return
     _initialized = True
-    _log('init v2.2.1 (Lesta CarouselFilter scaleform path)')
+    _log('init v2.3.0 (Lesta CarouselFilter scaleform path, reserve excluded)')
     if not _try_xfw_register_keys():
         _log('xfw N/A — game.handleKeyEvent only')
     _wire_game_keys()

@@ -339,6 +339,8 @@ def _check_reserve_filter_mod(res):
     try:
         import qa_reserve_new_hangar
         qa_reserve_new_hangar.run(src, res)
+        import qa_random_reserve
+        qa_random_reserve.run(res)
     except Exception as ex:
         res.fail('reserve_filter new hangar QA failed to run: %s' % ex)
     names = ('BigWorld', cp, cm) + pkgs
