@@ -184,7 +184,7 @@ def _pack_list(path):
 
 
 def _check_traffic_removed_and_responsive(res):
-    """Светофор и круг сведения сняты; быстрый отклик (WG) не стирается сразу после установки."""
+    """Светофор снят из модпака; быстрый отклик (WG) не стирается сразу после установки."""
     import io
     for name in ('installer.iss', 'installer_mirtanks.iss'):
         path = os.path.join(INSTALLER_DIR, name)
@@ -193,19 +193,11 @@ def _check_traffic_removed_and_responsive(res):
         txt = io.open(path, 'r', encoding='utf-8-sig').read()
         if u'rvf\\traffic' in txt:
             res.fail('%s: Светофор (rvf\\traffic) must stay removed' % name)
-        if u'Name: "rvf\\dispersion"' in txt or u'Components: "rvf\\dispersion"' in txt:
-            res.fail('%s: wormuzz.dispersion must stay removed from components/Source' % name)
-        if u"WizardIsComponentSelected('rvf\\dispersion')" in txt:
-            res.fail('%s: dispersion must not be a selectable component' % name)
-        if u"DeleteMaskInRel(ModsRel, 'wormuzz.dispersion" not in txt:
-            res.fail('%s: must always purge wormuzz.dispersion leftovers' % name)
         for line in txt.splitlines():
             s = line.strip()
             # Excludes: "…tv.protanki.enemyannouncer_*…" у Винтика/Отметок — это исключение, не поставка.
             if s.startswith(u'Source:') and u'enemyannouncer' in s.split(u'Excludes:')[0].lower():
                 res.fail('%s: ships enemyannouncer again: %s' % (name, s[:80]))
-            if s.startswith(u'Source:') and u'wormuzz.dispersion' in s.lower():
-                res.fail('%s: ships wormuzz.dispersion again: %s' % (name, s[:80]))
     wg = os.path.join(INSTALLER_DIR, 'installer.iss')
     if os.path.isfile(wg):
         txt = io.open(wg, 'r', encoding='utf-8-sig').read()
@@ -300,14 +292,190 @@ def _check_capture_chime(res):
                      % (rel, len(left)))
 
 
+def _check_reserve_filter_mod(res):
+    """wormuzz.reserve_filter: пакеты, компонент в обоих установщиках, кнопка XVM; логика карусели/меню на заглушках."""
+    import imp
+    import io
+    import shutil
+    import sys
+    import tempfile
+    import types
+    import zipfile as _zip
+    for rel, iss, src, comp in (
+            ('wormuzz.reserve_filter.wotmod', 'installer.iss', u'Source: "{#ReserveMod}"', u'rvf\\reserve'),
+            ('mir_tanki_mods/reserve_filter/mods/payload/wormuzz.reserve_filter.mtmod', 'installer_mirtanks.iss',
+             u'Source: "mir_tanki_mods\\reserve_filter\\mods\\payload\\wormuzz.reserve_filter.mtmod"', u'rvf\\reserve')):
+        path = os.path.join(INSTALLER_DIR, *rel.split('/'))
+        if not os.path.isfile(path):
+            res.fail('reserve_filter package missing: %s' % rel)
+        elif 'res/scripts/client/gui/mods/mod_wormuzz_reserve_filter.pyc' not in _zip.ZipFile(path).namelist():
+            res.fail('reserve_filter package without pyc: %s' % rel)
+        txt = io.open(os.path.join(INSTALLER_DIR, iss), 'r', encoding='utf-8-sig').read()
+        line = [l for l in txt.splitlines() if l.startswith(src)]
+        if not line or 'Components: "%s"' % comp not in line[0]:
+            res.fail('%s: reserve_filter Source must belong to component %s' % (iss, comp))
+        if u'Name: "rvf\\reserve"' not in txt:
+            res.fail('%s: component rvf\\reserve missing' % iss)
+        if u'wormuzz.reserve_filter*' not in txt:
+            res.fail('%s: reserve_filter missing in cleanup' % iss)
+        if u'wormuzz_reserve_hangar.py' not in txt:
+            res.fail('%s: XVM button py_macro missing' % iss)
+    for rel in ('xvm/wg/res_mods/configs/xvm/py_macro/wormuzz_reserve_hangar.py',
+                'xvm/lesta/res_mods/configs/xvm/py_macro/wormuzz_reserve_hangar.py',
+                'mir_tanki_mods/xvm/lesta/res_mods/configs/xvm/py_macro/wormuzz_reserve_hangar.py',
+                'EXPROMT_MAX/wormuzzReserveWidget.xc'):
+        if not os.path.isfile(os.path.join(INSTALLER_DIR, *rel.split('/'))):
+            res.fail('reserve_filter file missing: %s' % rel)
+    wtxt = io.open(os.path.join(INSTALLER_DIR, 'EXPROMT_MAX', 'widgets.xc'), 'r', encoding='utf-8-sig').read()
+    if u'wormuzzReserveWidget.xc' not in wtxt:
+        res.fail('widgets.xc: reserve widget not included')
+    src = os.path.join(INSTALLER_DIR, '..', 'wormuzz_reserve_filter', 'src', 'res', 'scripts', 'client', 'gui', 'mods',
+                       'mod_wormuzz_reserve_filter.py')
+    cp = 'gui.Scaleform.daapi.view.common.vehicle_carousel.carousel_data_provider'
+    cm = 'gui.Scaleform.daapi.view.lobby.hangar.hangar_cm_handlers'
+    pkgs = ('gui', 'gui.Scaleform', 'gui.Scaleform.daapi', 'gui.Scaleform.daapi.view', 'gui.Scaleform.daapi.view.common',
+            'gui.Scaleform.daapi.view.common.vehicle_carousel', 'gui.Scaleform.daapi.view.lobby',
+            'gui.Scaleform.daapi.view.lobby.hangar')
+    try:
+        import qa_reserve_new_hangar
+        qa_reserve_new_hangar.run(src, res)
+    except Exception as ex:
+        res.fail('reserve_filter new hangar QA failed to run: %s' % ex)
+    names = ('BigWorld', cp, cm) + pkgs
+    saved = dict((n, sys.modules.get(n)) for n in names)
+    cwd = os.getcwd()
+    tmp = tempfile.mkdtemp(prefix='qa_reserve_')
+    try:
+        bw = types.ModuleType('BigWorld')
+
+        class _P(object):
+            databaseID = 777
+        bw.player = lambda: _P()
+        bw.callback = lambda t, f: 1
+        sys.modules['BigWorld'] = bw
+        for n in pkgs:
+            m = types.ModuleType(n)
+            m.__path__ = []
+            sys.modules[n] = m
+
+        class _V(object):
+            def __init__(self, cd, inv):
+                self.intCD = cd
+                self.invID = inv
+
+        class _DP(object):
+            def __init__(self):
+                self._vehicles = [_V(1, 11), _V(2, 12), _V(3, 13), _V(4, 14)]
+                self._currentVehicleInvID = 11
+                self.last = None
+
+            def _getCurrentVehicles(self):
+                return list(self._vehicles)
+
+            def applyFilter(self, forceApply=False):
+                self.last = [v.intCD for v in self._getCurrentVehicles()]
+
+        mc = types.ModuleType(cp)
+        mc.CarouselDataProvider = _DP
+        sys.modules[cp] = mc
+
+        class _CM(object):
+            class itemsCache(object):
+                class items(object):
+                    @staticmethod
+                    def getVehicle(i):
+                        return _V(2, i)
+
+            def __init__(self):
+                self.sel = []
+
+            def getVehInvID(self):
+                return 12
+
+            def getVehCD(self):
+                return 2
+
+            def _makeItem(self, i, l, d=None):
+                return {'id': i, 'label': l}
+
+            def _makeSeparator(self):
+                return {'id': 'sep'}
+
+            def _generateOptions(self, ctx=None):
+                return [{'id': 'info'}, {'id': 'confirmReserveVehicle'}, {'id': 'uncheckReserveVehicle'}, {'id': 'vehicleCheck'}, {'id': 'vehicleUncheck'}]
+
+            def onOptionSelect(self, o):
+                self.sel.append(o)
+        mm = types.ModuleType(cm)
+        mm.VehicleContextMenuHandler = _CM
+        sys.modules[cm] = mm
+        os.chdir(tmp)
+        mod = imp.load_source('_qa_reserve_filter', src)
+        mod.init()
+        dp = _DP()
+        dp.applyFilter()
+        if dp.last != [1, 2, 3, 4]:
+            res.fail('reserve_filter: empty reserve must not hide anything: %s' % dp.last)
+        cmh = _CM()
+        ids = [o['id'] for o in cmh._generateOptions()]
+        if mod.MENU_TOGGLE not in ids:
+            res.fail('reserve_filter: context menu has no reserve item: %s' % ids)
+        if 'vehicleCheck' not in ids or 'vehicleUncheck' not in ids:
+            res.fail('reserve_filter: WG favorite items (osnovnoy) must stay in the tank menu: %s' % ids)
+        if 'confirmReserveVehicle' in ids or 'uncheckReserveVehicle' in ids:
+            res.fail('reserve_filter: built-in XVM reserve items must be removed from the tank menu: %s' % ids)
+        cmh.onOptionSelect(mod.MENU_TOGGLE)
+        if not mod.is_reserve(2) or dp.last != [1, 3, 4]:
+            res.fail('reserve_filter: marked tank must leave the normal carousel: %s' % dp.last)
+        cmh.onOptionSelect(mod.MENU_VIEW)
+        if dp.last != [2]:
+            res.fail('reserve_filter: reserve view must show only reserve tanks: %s' % dp.last)
+        cmh.onOptionSelect('info')
+        if cmh.sel != ['info']:
+            res.fail('reserve_filter: foreign menu options must go to the original handler: %s' % cmh.sel)
+        mod.toggle_vehicle(1)
+        mod.set_view(False)
+        if dp.last != [1, 3, 4]:
+            res.fail('reserve_filter: current tank must stay visible in the normal carousel: %s' % dp.last)
+        mod.set_view(True)
+        mod.toggle_vehicle(1)
+        mod.toggle_vehicle(2)
+        if mod.view_reserve() or dp.last != [1, 2, 3, 4]:
+            res.fail('reserve_filter: empty reserve must drop the reserve view: %s' % dp.last)
+        mod.toggle_vehicle(3)
+        _P.databaseID = 888
+        mod._st['loaded'] = False
+        if mod.reserve_count() != 0:
+            res.fail('reserve_filter: reserve list must be per account')
+        _P.databaseID = 777
+        mod._st['loaded'] = False
+        if not mod.is_reserve(3):
+            res.fail('reserve_filter: reserve list must survive reload')
+        mod.fini()
+        if getattr(_DP, '_wormuzz_reserve_hooked', False):
+            res.fail('reserve_filter: fini must unhook the carousel')
+    except Exception as ex:
+        res.fail('reserve_filter mod test crashed: %s' % ex)
+    finally:
+        os.chdir(cwd)
+        shutil.rmtree(tmp, ignore_errors=True)
+        for n, m in saved.items():
+            if m is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = m
+
+
 def _check_lesta_reticle(res):
-    """«Мир танков»: быстрый отклик — пакет .mtmod и компонент в installer_mirtanks.iss (dispersion снят)."""
+    """«Мир танков»: быстрый отклик и круг сведения — пакеты .mtmod и компоненты в installer_mirtanks.iss."""
     import io
     import zipfile as _zip
     txt = io.open(os.path.join(INSTALLER_DIR, 'installer_mirtanks.iss'), 'r', encoding='utf-8-sig').read()
     for comp, rel, pyc in (
+            ('rvf\\dispersion', 'mir_tanki_mods/dispersion/mods/payload/wormuzz.dispersion.mtmod',
+             'mod_wormuzz_dispersion.pyc'),
             ('rvf\\responsive', 'mir_tanki_mods/responsive_reticle/mods/payload/wormuzz.responsive_reticle.mtmod',
-             'mod_wormuzz_responsive_reticle.pyc'),):
+             'mod_wormuzz_responsive_reticle.pyc')):
         if u'Components: "%s"' % comp not in txt:
             res.fail('installer_mirtanks.iss: %s component/Source missing' % comp)
         if u"if not WizardIsComponentSelected('%s') then" % comp not in txt:
@@ -990,6 +1158,7 @@ def run_installer_qa(platform, dry_run, release_mode):
     _check_shell_tooltips_py_macro(res)
     _check_settings_window_and_f10(res)
     _check_voice_retry_mod(res)
+    _check_reserve_filter_mod(res)
     _check_lesta_reticle(res)
     _check_reticle_preset_lesta(res)
 

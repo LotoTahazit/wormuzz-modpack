@@ -16,11 +16,13 @@ set "PY27=%HERE%.cache\py27\tools\python.exe"
 if exist "%PY27%" (
   "%PY27%" "%HERE%..\wormuzz_xp_convert_filter\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_xp_convert_filter\output\wormuzz.xp_convert_filter.wotmod" "%HERE%wormuzz.xp_convert_filter.wotmod" >nul
-  "%PY27%" "%HERE%..\wormuzz_ballistic_reticle\_pack.py" || exit /b 1
-  copy /Y "%HERE%..\wormuzz_ballistic_reticle\output\wormuzz.ballistic_reticle.wotmod" "%HERE%wormuzz.ballistic_reticle.wotmod" >nul
+  rem wormuzz.ballistic_reticle снят из модпака — не паковать
+  "%PY27%" "%HERE%..\wormuzz_reserve_filter\_pack.py" || exit /b 1
+  copy /Y "%HERE%..\wormuzz_reserve_filter\output\wormuzz.reserve_filter.wotmod" "%HERE%wormuzz.reserve_filter.wotmod" >nul
   "%PY27%" "%HERE%..\wormuzz_clear_shot\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_clear_shot\output\wormuzz.clear_shot.wotmod" "%HERE%wormuzz.clear_shot.wotmod" >nul
-  rem wormuzz.dispersion снят с 2.2.8 — не паковать и не класть в installer\
+  "%PY27%" "%HERE%..\wormuzz_dispersion\_pack.py" || exit /b 1
+  copy /Y "%HERE%..\wormuzz_dispersion\output\wormuzz.dispersion.wotmod" "%HERE%wormuzz.dispersion.wotmod" >nul
   rem wormuzz.responsive_reticle 0.2.0: vanilla marker position (0.1.x broke sniper/arcade sync)
   "%PY27%" "%HERE%..\wormuzz_responsive_reticle\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_responsive_reticle\output\wormuzz.responsive_reticle.wotmod" "%HERE%wormuzz.responsive_reticle.wotmod" >nul

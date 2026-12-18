@@ -37,7 +37,7 @@ def key_cap(d, x, y, s, w=30):
 
 
 def draw_mods(d):
-    for i, s in enumerate(['F10', 'Винтик', 'Светофор', 'Отметки', 'Попадания', 'Фикс E']):
+    for i, s in enumerate(['F10', 'Винтик', 'Светофор', 'Отметки', 'Попадания', 'Резерв']):
         x, y = 14 + (i % 3) * 90, 40 + (i // 3) * 58
         d.rounded_rectangle([x, y, x + 80, y + 48], 6, fill='#252A31', outline=GOLD if i == 0 else GREY)
         ctext(d, (x + 40, y + 24), s, 13, WHITE, True)
@@ -228,6 +228,17 @@ def draw_responsive(d):
 
 
 
+def draw_reserve(d):
+    for i, s in enumerate(['Т-54', 'Объект 140', 'Е 100', 'Leopard 1']):
+        x = 10 + i * 69
+        d.rounded_rectangle([x, 62, x + 64, 112], 5, fill='#252A31', outline=GREY)
+        ctext(d, (x + 32, 87), s, 10, WHITE, True)
+    ctext(d, (144, 40), 'в обычной карусели резерва нет', 11, GREEN)
+    d.rounded_rectangle([10, 120, 100, 144], 4, fill='#000000', outline='#666666')
+    ctext(d, (55, 132), 'Резерв: 2', 13, WHITE, True)
+    ctext(d, (190, 132), 'ПКМ по танку — «В резерв»', 11, GREY)
+
+
 def draw_capture(d):
     ctext(d, (144, 37), 'захватывают нашу базу: 60%', 12)
     d.rounded_rectangle([24, 45, 264, 55], 4, fill='#2B3038', outline=GREY)
@@ -255,6 +266,7 @@ CARDS = {
     'advisor': ('Советник по танку', draw_advisor), 'smartcoach': ('Позиция на старте', draw_smartcoach), 'xvm': ('XVM + EXPROMT_MAX', draw_xvm),
     'expromt': ('EXPROMT_MAX — уши и логи', draw_xvm), 'tach': ('Тащометр', draw_tach),
     'capture': ('Звуки: захват базы', draw_capture),
+    'reserve': ('Танки в резерве', draw_reserve),
 }
 
 
