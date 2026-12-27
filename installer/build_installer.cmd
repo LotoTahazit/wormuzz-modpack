@@ -30,6 +30,8 @@ if exist "%PY27%" (
   copy /Y "%HERE%..\wormuzz_capture_sound\output\wormuzz.capture_sound.wotmod" "%HERE%wormuzz.capture_sound.wotmod" >nul
   "%PY27%" "%HERE%..\wormuzz_voice_retry\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_voice_retry\output\wormuzz.voice_retry.wotmod" "%HERE%wormuzz.voice_retry.wotmod" >nul
+  "%PY27%" "%HERE%..\wormuzz_server_pick\_pack.py" || exit /b 1
+  copy /Y "%HERE%..\wormuzz_server_pick\output\wormuzz.server_pick.wotmod" "%HERE%wormuzz.server_pick.wotmod" >nul
   "%PY27%" "%HERE%_pack_nidin_mt.py" || exit /b 1
   "%PY27%" "%HERE%..\wormuzz_tank_advisor_probe\_pack.py" || exit /b 1
   copy /Y "%HERE%..\wormuzz_tank_advisor_probe\diag_output\wormuzz.tank_advisor.wotmod" "%HERE%wormuzz.tank_advisor.wotmod" >nul || exit /b 1

@@ -16,12 +16,13 @@
 #define ResponsiveMod "wormuzz.responsive_reticle.wotmod"
 #define CaptureSoundMod "wormuzz.capture_sound.wotmod"
 #define VoiceRetryMod "wormuzz.voice_retry.wotmod"
+#define ServerPickMod "wormuzz.server_pick.wotmod"
 #define NidinMod "wormuzz.nidin_setup.wotmod"
 #define ReserveMod "wormuzz.reserve_filter.wotmod"
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.3.1"
+#define ModPackVersion "2.3.2"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве.
 #define WotClientVersion "2.4.2.2"
 ; Клиент WG 2.4.2.2 (staging-папки 2.4.0.1 — пакеты без привязки к версии): XVM 14.0.0.0024, OpenWG 2.9.1, Винтик 8.1.02, Отметки 8.1.32.
@@ -175,6 +176,9 @@ Source: "{#CaptureSoundMod}"; DestDir: "{code:GetModsDir}"; Components: "xvm\cap
 ; Голосовая связь (wormuzz.voice_retry 1.0.0, всегда; отдельной галки нет): клиент при первой неудаче Vivox сразу
 ;   показывает «сервис временно недоступен» и не повторяет — мод повторяет подключение (3/8/15 с), окно — только если не помогло.
 Source: "{#VoiceRetryMod}"; DestDir: "{code:GetModsDir}"; Flags: ignoreversion
+; Автовыбор сервера (wormuzz.server_pick 1.0.0, всегда; отдельной галки нет): при автоматическом выборе сервера при входе
+;   клиент берёт самый быстрый, часто EU5 — мод оставляет для автовыбора только EU1, EU2, EU3 (если их нет — как у клиента).
+Source: "{#ServerPickMod}"; DestDir: "{code:GetModsDir}"; Flags: ignoreversion
 ; Утилита проверки обновления (всегда; отдельного компонента в мастере нет)
 Source: "ModPackUpdateChecker\wormuZZ_check_update.cmd"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
 Source: "ModPackUpdateChecker\wormuZZ_check_update.ps1"; DestDir: "{app}\modpack_tools\update_check"; Flags: ignoreversion
@@ -205,6 +209,7 @@ Type: files; Name: "{code:GetModsDirForUninstall}\pruszko.responsive_reticle_*.w
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.responsive_reticle*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.capture_sound*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.voice_retry*.wotmod"
+Type: files; Name: "{code:GetModsDirForUninstall}\wormuzz.server_pick*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\izeberg.modssettingsapi_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\me.poliroid.modslistapi_*.wotmod"
 Type: files; Name: "{code:GetModsDirForUninstall}\net.openwg.gameface_1.1.5.wotmod"
@@ -263,7 +268,7 @@ begin
   Idx := WizardForm.ComponentsList.ItemIndex;
   Txt := '';
   case Idx of
-    0: Txt := 'Игровые моды — ставятся в mods\<версия клиента>\ и работают без XVM. Можно включать по одному. Вместе с любыми компонентами всегда ставится wormuzz.voice_retry: если голосовая связь при входе не подключилась с первого раза (сбой сервера голоса), игра тихо пробует ещё раз вместо окна «сервис временно недоступен».';
+    0: Txt := 'Игровые моды — ставятся в mods\<версия клиента>\ и работают без XVM. Можно включать по одному. Вместе с любыми компонентами всегда ставится wormuzz.voice_retry: если голосовая связь при входе не подключилась с первого раза (сбой сервера голоса), игра тихо пробует ещё раз вместо окна «сервис временно недоступен». Ещё всегда ставится wormuzz.server_pick: при автоматическом выборе сервера при входе берутся только EU1, EU2, EU3 (если их нет — как решит клиент); ручной выбор в списке не меняется.';
     1: Txt := 'Нажми F10 в ангаре, чтобы выбрать случайный доступный танк. С XVM над каруселью есть ещё кнопка «Случайный танк» — её можно перетащить мышью. Без этой галки нет ни F10, ни кнопки.';
     2: Txt := 'Винтик (ProTanki / Yusha): smartequipment 8.1.02 (WG 2.4.1.0) + smartRepair.json — пробел (57), приоритет как в пресете модпака, «экономить на ремонте» включено. OpenWG не дублируется.';
     3: Txt := 'Прострел на миникарте (wormuZZ): враг, до которого из ствола твоего танка прямо сейчас есть линия огня (не через рельеф, дома и камни), подсвечивается на миникарте и мигает голубым. Не путается с «Внимание» и «Поддержите огнём» от союзников. Видно только тебе; после гибели танка не рисуется. Прицел не трогает.';
@@ -1421,6 +1426,7 @@ begin
   DeleteMaskInRel(ModsRel, 'wormuzz.coach_marker*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.capture_sound*.wotmod');
   DeleteMaskInRel(ModsRel, 'wormuzz.voice_retry*.wotmod');
+  DeleteMaskInRel(ModsRel, 'wormuzz.server_pick*.wotmod');
   DeleteMaskInRel(ModsRel, 'com.modxvm.xvm_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.smartequipment_*.wotmod');
   DeleteMaskInRel(ModsRel, 'tv.protanki.enemyannouncer_*.wotmod');

@@ -103,15 +103,14 @@
       "format": "{{py:xvm.total_hp.mainGun('{{l10n:mainGun}}: ',{{py:xvm.totalDamage}})}}"
     },
     // Полученный: только format={{py:xvm.damageLog.log}}; строки в damageLog.xc.
-    // Не ставить layer:top + широкий hitbox: 580×240 поверх панели снарядов съедает hover
-    // у слотов 1–2 (AP/gold), слот 3 (HE) ещё торчит. Stock XVM: width~300, layer:bottom.
-    // moveInBattle=false → mouseEnabled false, иначе прозрачный hitbox блокирует tooltips.
+    // Ширина 580 нужна: в damageLog.xc колонки табуляции идут до 580 px (стрелок | снаряд | урон | HP) — при 360
+    // колонка урона обрезается. Hover слотов снарядов не страдает: layer:bottom + mouseEnabled:false.
     "damageLog": {
       "enabled": true,
       "updateEvent": "PY(ON_HIT)",
       "x": "{{pp.mode=0?{{battletype-key=epic_battle?288|288}}|{{py:sum({{pp.widthLeft}}, 44)}}}}",
       "y": 90,
-      "width": 360,
+      "width": 580,
       "height": 210,
       "layer": "bottom",
       "screenHAlign": "left",
