@@ -339,6 +339,8 @@ def _check_reserve_filter_mod(res):
     try:
         import qa_reserve_new_hangar
         qa_reserve_new_hangar.run(src, res)
+        import qa_reserve_xvm_sync
+        qa_reserve_xvm_sync.run(src, res)
         import qa_random_reserve
         qa_random_reserve.run(res)
         import qa_server_pick

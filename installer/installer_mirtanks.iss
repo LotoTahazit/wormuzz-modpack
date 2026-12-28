@@ -6,7 +6,7 @@
 ; Остальное: mir_tanki_mods\ (F10, отметки, светлячок, xp-filter, тащометр).
 ; Сборка: build_installer_mirtanks.cmd
 
-#define ModPackVersion "2.3.2"
+#define ModPackVersion "2.3.3"
 #define LestaClientVersion "1.47.0.0"
 #define ModpackDownloadPage "https://wormuzz-modpack.org/"
 #define RemoteModpackSemverURL "https://api.github.com/repos/LotoTahazit/wormuzz-modpack/releases/latest"
@@ -111,7 +111,7 @@ Source: "mir_tanki_mods\capture_sound\mods\payload\wormuzz.capture_sound.mtmod";
 Source: "mir_tanki_mods\voice_retry\mods\payload\wormuzz.voice_retry.mtmod"; DestDir: "{code:GetModsDir}"; Flags: ignoreversion
 Source: "mir_tanki_mods\nidin_setup\mods\payload\wormuzz.nidin_setup.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
-; Танки в резерве (wormuzz.reserve_filter 1.0.0): фильтр карусели + пункт в меню танка; кнопка над каруселью — py_macro XVM
+; Танки в резерве (wormuzz.reserve_filter 1.0.1): фильтр карусели + пункт в меню танка; кнопка над каруселью — py_macro XVM
 Source: "mir_tanki_mods\reserve_filter\mods\payload\wormuzz.reserve_filter.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\reserve"; Flags: ignoreversion
 ; Smart Coach: по умолчанию выключен; окно настроек (ModsSettings/ModsList) — строки выше, без него тренер работает на JSON
 Source: "mir_tanki_mods\smart_guide\mods\payload\wormuzz.smart_guide.mtmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartcoach"; Flags: ignoreversion

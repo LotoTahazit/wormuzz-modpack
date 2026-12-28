@@ -26,7 +26,7 @@ import weakref
 import BigWorld
 
 LINKAGE = 'wormuzz.reserve_filter'
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 _PREFIX = '[wormuzz.reserve_filter] '
 
 MENU_TOGGLE = 'wormuzzReserveToggle'
@@ -37,7 +37,7 @@ _VFC_MODULE = 'gui.impl.lobby.hangar.base.vehicles_filter_component'
 _XVM_RESERVE = ('confirmReserveVehicle', 'uncheckReserveVehicle')   # id пунктов меню от xvm_tankcarousel
 
 # cds — множество intCD резервных танков текущего аккаунта; acc — чей это список; view — режим «только резерв»
-_st = {'cds': set(), 'acc': None, 'view': False, 'db': {}, 'loaded': False}
+_st = {'cds': set(), 'acc': None, 'view': False, 'db': {}, 'loaded': False, 'synced': False}
 _dps = []          # weakref.ref на CarouselDataProvider (старая карусель Scaleform)
 _comps = []        # weakref.ref на VehiclesFilterComponent нового ангара WG
 _hooked = {'cp': False, 'cm': False, 'vfc': False, 'cur': False}
@@ -88,20 +88,70 @@ def _read_db():
 def _ensure_loaded():
     """Список резерва текущего аккаунта (перечитывается, если сменился аккаунт)."""
     acc = _account_key()
-    if _st['loaded'] and _st['acc'] == acc:
-        return
-    db = _read_db()
-    _st['db'] = db
-    _st['acc'] = acc
-    _st['loaded'] = True
-    _st['view'] = False
-    cds = set()
+    if not (_st['loaded'] and _st['acc'] == acc):
+        db = _read_db()
+        _st['db'] = db
+        _st['acc'] = acc
+        _st['loaded'] = True
+        _st['view'] = False
+        _st['synced'] = False
+        cds = set()
+        try:
+            for v in db.get(acc, []):
+                cds.add(int(v))
+        except Exception:
+            pass
+        _st['cds'] = cds
+    _sync_xvm()
+
+
+# ---------------------------------------------------------------- синхронизация со встроенным резервом XVM
+# XVM хранит свои пометки «резерв» отдельно (xvm/users/<id>/tankcarousel/reserve.dat). Пометки, поставленные
+# раньше через меню XVM, наш список не знал — такие танки выбирал F10. Теперь списки объединяются, а любое
+# изменение через наше меню пишется в оба.
+
+def _xvm_reserve():
     try:
-        for v in db.get(acc, []):
-            cds.add(int(v))
+        import xvm_main.reserve as xr
+        if xr._reserve.accountDBID is None:
+            return None
+        return xr
     except Exception:
-        pass
-    _st['cds'] = cds
+        return None
+
+
+def _sync_xvm():
+    if _st.get('synced'):
+        return
+    xr = _xvm_reserve()
+    if xr is None:
+        return
+    try:
+        theirs = set(int(x) for x in xr._reserve.reserve_cache)
+        _st['synced'] = True
+        added = theirs - _st['cds']
+        if added:
+            _st['cds'] |= added
+            _save()
+            _log('merged %d tank(s) from XVM reserve -> %d total' % (len(added), len(_st['cds'])))
+            try:
+                BigWorld.callback(0.0, refresh)
+            except Exception:
+                pass
+        for cd in _st['cds'] - theirs:
+            xr.set_reserved(cd, True)
+    except Exception as ex:
+        _log('xvm sync: %s' % ex)
+
+
+def _mirror_xvm(cd, state):
+    xr = _xvm_reserve()
+    if xr is None:
+        return
+    try:
+        xr.set_reserved(int(cd), bool(state))
+    except Exception as ex:
+        _log('xvm mirror: %s' % ex)
 
 
 def _save():
@@ -192,6 +242,7 @@ def toggle_vehicle(int_cd):
         _st['cds'].add(cd)
         state = True
     _save()
+    _mirror_xvm(cd, state)
     # режим «только резерв» с пустым списком смысла не имеет
     if _st['view'] and not _st['cds']:
         _st['view'] = False
@@ -288,7 +339,8 @@ def _current_inv_id():
 
 
 def _filter_dict(vehicles):
-    """Новый ангар WG: словарь {intCD: танк}. Танк, на котором сидишь, остаётся всегда."""
+    """Новый ангар WG: словарь {intCD: танк}. В обычной карусели танк, на котором сидишь, остаётся всегда;
+    в режиме «Показать резерв» — только если он сам в резерве."""
     _ensure_loaded()
     cds = _st['cds']
     if not cds:
@@ -302,7 +354,7 @@ def _filter_dict(vehicles):
     for cd, v in vehicles.items():
         in_res = cd in cds
         is_cur = bool(cur) and getattr(v, 'invID', None) == cur
-        if is_cur or (in_res if view else not in_res):
+        if (is_cur and not view) or (in_res if view else not in_res):
             out[cd] = v
     return out
 

@@ -138,8 +138,8 @@ def run(src, res):
             res.fail('reserve_filter new hangar: reserve view must list reserve tanks: %s' % keys(hangar.a))
         _CV.invID = 102
         cv.g_currentVehicle.onChanged()
-        if keys(hangar.a) != [1, 2, 3]:
-            res.fail('reserve_filter new hangar: after switching tank the new current must stay: %s' % keys(hangar.a))
+        if keys(hangar.a) != [1, 3]:
+            res.fail('reserve_filter new hangar: reserve view must not list a current tank that is not in reserve: %s' % keys(hangar.a))
         mod.set_view(False)
         if keys(hangar.a) != [2, 4, 5]:
             res.fail('reserve_filter new hangar: back to normal view: %s' % keys(hangar.a))

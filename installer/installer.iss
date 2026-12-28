@@ -22,7 +22,7 @@
 ; Версия модпака (см. #define ModPackVersion).
 ; Поднимать только при осознанном релизе / заметных фичах; мелкие исправления конфига — без смены номера.
 ;   2.0.x — линейка EXPROMT_MAX; 2.1.x, 2.2.0 — без «глобальной» новой линейки.
-#define ModPackVersion "2.3.2"
+#define ModPackVersion "2.3.3"
 ; Только запасное имя для GetModsDir, если нет version.xml и пусто mods\*. Не путь к файлам в дистрибутиве.
 #define WotClientVersion "2.4.2.2"
 ; Клиент WG 2.4.2.2 (staging-папки 2.4.0.1 — пакеты без привязки к версии): XVM 14.0.0.0024, OpenWG 2.9.1, Винтик 8.1.02, Отметки 8.1.32.
@@ -113,7 +113,7 @@ Source: "{#XpConvertFilterMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\
 Source: "{#ClearShotMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\clearshot"; Flags: ignoreversion
 Source: "{#NidinMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\wormuzz_nidin_setup\src\res\configs\wormuzz\nidin_presets.json"; DestDir: "{app}\res_mods\configs\wormuzz"; Components: "rvf\nidin"; Flags: ignoreversion skipifsourcedoesntexist
-; Танки в резерве (wormuzz.reserve_filter 1.0.0): фильтр карусели + пункт в меню танка; кнопка над каруселью — py_macro XVM
+; Танки в резерве (wormuzz.reserve_filter 1.0.1): фильтр карусели + пункт в меню танка; кнопка над каруселью — py_macro XVM
 Source: "{#ReserveMod}"; DestDir: "{code:GetModsDir}"; Components: "rvf\reserve"; Flags: ignoreversion
 ; Smart Coach: по умолчанию выключен (нет в WizardSelectComponents); конфиги внутри .wotmod
 Source: "wormuzz.smart_guide.wotmod"; DestDir: "{code:GetModsDir}"; Components: "rvf\smartcoach"; Flags: ignoreversion
